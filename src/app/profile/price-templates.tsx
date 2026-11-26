@@ -162,18 +162,27 @@ export default function PriceTemplatesScreen() {
                 onPress={() => setExpandedId(expanded ? null : item.id)}
                 className="flex-row items-center gap-2.5"
               >
-                <MaterialCommunityIcons name="file-table-outline" size={18} color={colors.primary} />
+                <MaterialCommunityIcons
+                  name={item.source === "erpnext" ? "sync" : "file-table-outline"}
+                  size={18}
+                  color={colors.primary}
+                />
                 <View style={{ flex: 1 }}>
                   <Text className="text-sm font-bold" style={{ color: colors.text }} numberOfLines={1}>
                     {item.title}
                   </Text>
                   <Text className="text-[11px] mt-0.5" style={{ color: colors.textSecondary }}>
-                    {item.items.length} items · uploaded {format(item.uploadedAt)}
+                    {item.source === "erpnext"
+                      ? `${item.items.length} items · synced ${format(item.syncedAt ?? item.uploadedAt)} · read-only`
+                      : `${item.items.length} items · uploaded ${format(item.uploadedAt)}`}
                   </Text>
                 </View>
-                <Pressable onPress={() => handleDelete(item)} hitSlop={8}>
-                  <MaterialCommunityIcons name="trash-can-outline" size={16} color={colors.error} />
-                </Pressable>
+                {/* A synced list is managed in the facility's ERP, not here. */}
+                {item.source !== "erpnext" && (
+                  <Pressable onPress={() => handleDelete(item)} hitSlop={8}>
+                    <MaterialCommunityIcons name="trash-can-outline" size={16} color={colors.error} />
+                  </Pressable>
+                )}
                 <MaterialCommunityIcons
                   name={expanded ? "chevron-up" : "chevron-down"}
                   size={18}

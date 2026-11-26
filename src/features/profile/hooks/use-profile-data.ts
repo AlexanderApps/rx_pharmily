@@ -370,7 +370,17 @@ function mapCoverLetterRow(row: any): CoverLetterTemplate {
 }
 
 function mapPriceTemplateItemRow(row: any): PriceTemplateItem {
-  return { id: row.id, product: row.product, rate: Number(row.rate), unit: row.unit ?? undefined };
+  return {
+    id: row.id,
+    product: row.product,
+    rate: Number(row.rate),
+    unit: row.unit ?? undefined,
+    itemCode: row.item_code ?? undefined,
+    genericName: row.generic_name ?? undefined,
+    atcCode: row.atc_code ?? undefined,
+    packSize: row.pack_size ?? undefined,
+    currency: row.currency ?? undefined,
+  };
 }
 
 function mapPriceTemplateRow(row: any): PriceTemplate {
@@ -380,7 +390,13 @@ function mapPriceTemplateRow(row: any): PriceTemplate {
     title: row.title,
     fileName: row.file_name,
     uploadedAt: new Date(row.uploaded_at),
-    items: (row.price_template_items ?? []).map(mapPriceTemplateItemRow),
+    source: row.source ?? "upload",
+    syncedAt: row.synced_at ? new Date(row.synced_at) : undefined,
+    // Lines switched off by the ERP sync stay in the database (past quotes
+    // refer to them) but aren't offered anywhere in the app.
+    items: (row.price_template_items ?? [])
+      .filter((item: any) => item.is_active !== false)
+      .map(mapPriceTemplateItemRow),
   };
 }
 
@@ -2083,6 +2099,7 @@ export const useProfileStore = create<ProfileStore>((set, get) => ({
       title: title.trim(),
       fileName,
       uploadedAt: new Date(templateRow.uploaded_at),
+      source: "upload",
       items: items.map((item, i) => ({ id: `pending-${i}`, ...item })),
     };
     set((state) => ({ priceTemplates: [template, ...state.priceTemplates] }));

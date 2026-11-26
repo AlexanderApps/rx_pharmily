@@ -456,16 +456,29 @@ export interface CoverLetterTemplateFormData {
 
 export interface PriceTemplateItem {
   id: string;
-  product: string;
+  product: string; // the facility's own item name
   rate: number;
   unit?: string;
+  // Set on lines synced from the facility's ERP: its own item code plus
+  // what the app uses to suggest matches when quoting.
+  itemCode?: string;
+  genericName?: string;
+  atcCode?: string;
+  packSize?: number;
+  currency?: string;
 }
+
+// "upload": a CSV a member uploaded. "erpnext": the facility's ERP price
+// list, kept in sync by its connector and read-only in the app.
+export type PriceTemplateSource = "upload" | "erpnext";
 
 export interface PriceTemplate {
   id: string;
   facilityId: string;
   title: string;
   fileName: string;
-  items: PriceTemplateItem[];
+  items: PriceTemplateItem[]; // active lines only
   uploadedAt: Date;
+  source: PriceTemplateSource;
+  syncedAt?: Date;
 }
