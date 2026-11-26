@@ -17,6 +17,9 @@ import {
 import { useCatalogStore } from "@/features/catalog/hooks/use-catalog-data";
 import CommentInput from "@/shared/components/bs/comment-input";
 import PriceComboBox from "@/shared/components/price-combobox";
+import { supabase } from "@/lib/supabase";
+import { useProfileStore } from "@/features/profile/hooks/use-profile-data";
+import { itemKey, PriceSuggestion, suggestPriceLines } from "@/features/rxrfqs/utils/suggest-price-lines";
 import ActiveCheckbox from "@/features/donations/components/temp/active-checkbox";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -67,6 +70,10 @@ function useResponseItemForm(
         offeredAlternative: initialData.offeredAlternative,
         alternativeProductDetails: initialData.alternativeProductDetails || "",
         comment: initialData.comment || "",
+        facilityItemCode: initialData.facilityItemCode,
+        facilityItemName: initialData.facilityItemName,
+        unitsPerPack: initialData.unitsPerPack,
+        matchConfidence: initialData.matchConfidence,
       });
       setRateInput(initialData.rate === 0 ? "" : initialData.rate.toString());
     } else {
@@ -91,6 +98,33 @@ function useResponseItemForm(
     setRateInput(value);
     const num = parseFloat(value);
     setField("rate", isNaN(num) ? 0 : num);
+  };
+
+  // A suggested price line was picked: its rate (in the RFQ's unit) and a
+  // record of what was offered. Typing another rate keeps the record.
+  const pickSuggestion = (sg: PriceSuggestion | null) => {
+    if (!sg) {
+      setFormData((prev) => ({
+        ...prev,
+        facilityItemCode: undefined,
+        facilityItemName: undefined,
+        unitsPerPack: undefined,
+        matchConfidence: undefined,
+      }));
+      return;
+    }
+    setRateInput(sg.ratePerRfqUnit.toString());
+    setFormData((prev) => ({
+      ...prev,
+      rate: sg.ratePerRfqUnit,
+      facilityItemCode: sg.line.itemCode,
+      facilityItemName: sg.line.product,
+      unitsPerPack: sg.unitsPerPack,
+      matchConfidence: sg.confidence,
+      offeredAlternative: sg.alternative ? true : prev.offeredAlternative,
+      alternativeProductDetails:
+        sg.alternative && !prev.alternativeProductDetails ? sg.line.product : prev.alternativeProductDetails,
+    }));
   };
 
   const handleQuantityStep = (delta: number) =>
@@ -139,6 +173,7 @@ function useResponseItemForm(
     setField,
     rateInput,
     handleRateChange,
+    pickSuggestion,
     handleQuantityStep,
     handleQuantityInput,
     amount,
@@ -146,6 +181,112 @@ function useResponseItemForm(
     handleSave,
     handleSheetChange,
   };
+}
+
+// Top matches from this facility's own price lists (synced from its ERP, or
+// uploaded). Suggestions only: the person picks, or types a rate.
+function PriceSuggestions({
+  rfqItem,
+  facilityId,
+  currency,
+  selectedKey,
+  onPick,
+}: {
+  rfqItem: RxRfqItem;
+  facilityId?: string;
+  currency?: string;
+  selectedKey?: string;
+  onPick: (sg: PriceSuggestion | null) => void;
+}) {
+  const { colors } = useTheme();
+  const product = useCatalogStore((state) => state.products.find((p) => p.id === rfqItem.productId));
+  const priceTemplates = useProfileStore((state) => state.priceTemplates);
+  const [remembered, setRemembered] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    if (!facilityId) return;
+    let live = true;
+    supabase
+      .from("facility_quote_choices")
+      .select("item_key")
+      .eq("facility_id", facilityId)
+      .eq("product_id", rfqItem.productId)
+      .then(({ data }) => {
+        if (live) setRemembered(new Set((data ?? []).map((r: any) => r.item_key)));
+      });
+    return () => {
+      live = false;
+    };
+  }, [facilityId, rfqItem.productId]);
+
+  const suggestions = useMemo(
+    () =>
+      suggestPriceLines({
+        product,
+        rfqUom: rfqItem.uom,
+        allowAlternatives: rfqItem.allowAlternatives,
+        templates: priceTemplates.filter((t) => t.facilityId === facilityId),
+        remembered,
+      }),
+    [product, rfqItem, priceTemplates, facilityId, remembered],
+  );
+
+  if (!facilityId || suggestions.length === 0) return null;
+  const money = (n: number) => `${currency ?? ""} ${n.toFixed(2)}`.trim();
+
+  return (
+    <View className="w-full gap-2">
+      <Text className="text-sm font-semibold" style={{ color: colors.text }}>
+        From your price lists
+      </Text>
+      {suggestions.map((sg) => {
+        const key = itemKey(sg.line);
+        const on = key === selectedKey;
+        return (
+          <TouchableOpacity
+            key={`${sg.templateTitle}-${key}`}
+            onPress={() => onPick(on ? null : sg)}
+            className="flex-row items-center gap-3 px-3 py-2.5 rounded-lg border"
+            style={{
+              borderColor: on ? colors.primary : colors.border,
+              backgroundColor: on ? colors.backgroundElement : "transparent",
+            }}
+          >
+            <MaterialCommunityIcons
+              name={on ? "radiobox-marked" : "radiobox-blank"}
+              size={18}
+              color={on ? colors.primary : colors.textSecondary}
+            />
+            <View className="flex-1">
+              <Text className="text-sm font-medium" style={{ color: colors.text }} numberOfLines={1}>
+                {sg.line.product}
+              </Text>
+              <Text className="text-[11px] mt-0.5" style={{ color: colors.textSecondary }} numberOfLines={2}>
+                {[
+                  sg.line.itemCode,
+                  sg.unitNote
+                    ? `${money(sg.line.rate)} / ${sg.line.unit} · ${sg.unitNote}`
+                    : `${money(sg.line.rate)}${sg.line.unit ? ` / ${sg.line.unit}` : ""}`,
+                  sg.remembered ? "used before" : undefined,
+                  sg.alternative ? "alternative" : undefined,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </Text>
+            </View>
+            <View className="items-end">
+              <Text className="text-sm font-semibold" style={{ color: colors.text }}>
+                {money(sg.ratePerRfqUnit)}
+              </Text>
+              <Text className="text-[10px]" style={{ color: sg.confidence >= 80 ? colors.primary : colors.textSecondary }}>
+                {sg.confidence}% match
+              </Text>
+            </View>
+          </TouchableOpacity>
+        );
+      })}
+    </View>
+  );
 }
 
 // ─── Subcomponents ────────────────────────────────────────────────────────────
@@ -285,6 +426,7 @@ const RxRfqResponseItemModal = forwardRef<
     setField,
     rateInput,
     handleRateChange,
+    pickSuggestion,
     handleQuantityStep,
     handleQuantityInput,
     amount,
@@ -321,6 +463,18 @@ const RxRfqResponseItemModal = forwardRef<
               error={errors.quantity}
             />
           </View>
+
+          {/* Suggested lines from this facility's price lists */}
+          <PriceSuggestions
+            rfqItem={rfqItem}
+            facilityId={facilityId}
+            currency={currency}
+            selectedKey={
+              formData.facilityItemCode ||
+              (formData.facilityItemName ? formData.facilityItemName.toLowerCase().replace(/\s+/g, " ").trim() : undefined)
+            }
+            onPick={pickSuggestion}
+          />
 
           {/* Unit Rate */}
           <View className="w-full gap-2">

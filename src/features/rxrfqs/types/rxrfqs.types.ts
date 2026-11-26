@@ -124,6 +124,12 @@ export interface RxRfqResponseItem {
   offeredAlternative: boolean;
   alternativeProductDetails?: string;
   comment?: string;
+  // Which of the facility's own price lines was offered (a suggestion the
+  // person picked), and how its unit was converted. A record, not a link.
+  facilityItemCode?: string;
+  facilityItemName?: string;
+  unitsPerPack?: number;
+  matchConfidence?: number;
 }
 
 export interface RxRfqResponseFormData {

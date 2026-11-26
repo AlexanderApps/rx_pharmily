@@ -93,6 +93,10 @@ function mapResponseItemRow(row: any) {
     offeredAlternative: row.offered_alternative,
     alternativeProductDetails: row.alternative_product_details ?? undefined,
     comment: row.comment ?? undefined,
+    facilityItemCode: row.facility_item_code ?? undefined,
+    facilityItemName: row.facility_item_name ?? undefined,
+    unitsPerPack: row.units_per_pack != null ? Number(row.units_per_pack) : undefined,
+    matchConfidence: row.match_confidence ?? undefined,
   };
 }
 
@@ -524,8 +528,26 @@ export const useRxRfqsStore = create<RxRfqsStore>((set, get) => ({
           offered_alternative: item.offeredAlternative,
           alternative_product_details: item.alternativeProductDetails ?? null,
           comment: item.comment ?? null,
+          facility_item_code: item.facilityItemCode ?? null,
+          facility_item_name: item.facilityItemName ?? null,
+          units_per_pack: item.unitsPerPack ?? null,
+          match_confidence: item.matchConfidence ?? null,
         })),
       );
+      // Remember the picked lines: they rank first next time this product is quoted.
+      const choices = data.items
+        .filter((item) => item.facilityItemCode || item.facilityItemName)
+        .map((item) => ({
+          product_id: item.productId,
+          item_key: item.facilityItemCode || (item.facilityItemName ?? "").toLowerCase().replace(/\s+/g, " ").trim(),
+        }));
+      if (choices.length > 0) {
+        const { error: choicesError } = await supabase.rpc("record_quote_choices", {
+          p_facility_id: data.vendorFacility,
+          p_choices: choices,
+        });
+        if (choicesError) console.warn("[rxrfq] record_quote_choices failed:", choicesError.message);
+      }
     }
     if (data.additionalCosts.length > 0) {
       await supabase.from("rxrfq_additional_costs").insert(
