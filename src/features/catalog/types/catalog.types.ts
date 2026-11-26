@@ -13,6 +13,12 @@ export interface Product {
   // product can have more than one, separated by "/". Free text rather
   // than a strict format, since coverage/conventions vary.
   atcCode?: string;
+  // Matching fields: what a facility's own items are matched against when
+  // the app suggests price lines for an RFQ. Suggestions only, never links.
+  genericName?: string; // active ingredient(s), no strength/form
+  strength?: string; // normalised, e.g. "10mg", "250mg/5ml"
+  dosageForm?: string; // Tablet, Capsule, Syrup, ...
+  packSize?: number; // units per pack when the product is a pack
   description?: string;
   // Audit trail — who touched this row and when, for a catalog that
   // multiple admins/superadmins can edit.
@@ -76,5 +82,9 @@ export interface FormularyMergeFormData {
   category?: string;
   defaultUnit?: string;
   atcCode?: string;
+  genericName?: string;
+  strength?: string;
+  dosageForm?: string;
+  packSize?: number;
   description?: string;
 }

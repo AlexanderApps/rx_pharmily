@@ -8,6 +8,22 @@ import {
   Product,
 } from "@/features/catalog/types/catalog.types";
 
+// The matching columns, shared by insert/update/merge. Strength is stored
+// without spaces and lower-case so "10 MG" and "10mg" compare equal.
+function matchingColumns(data: {
+  genericName?: string;
+  strength?: string;
+  dosageForm?: string;
+  packSize?: number;
+}) {
+  return {
+    generic_name: data.genericName?.trim() || null,
+    strength: data.strength?.replace(/\s+/g, "").toLowerCase() || null,
+    dosage_form: data.dosageForm?.trim() || null,
+    pack_size: data.packSize && data.packSize > 0 ? Math.round(data.packSize) : null,
+  };
+}
+
 // Row <-> app-type mapping. Supabase/Postgres columns are snake_case; the
 // app's existing types (unchanged, so every consuming screen keeps
 // working) are camelCase.
@@ -18,6 +34,10 @@ function mapProductRow(row: any): Product {
     category: row.category ?? undefined,
     defaultUnit: row.default_unit ?? undefined,
     atcCode: row.atc_code ?? undefined,
+    genericName: row.generic_name ?? undefined,
+    strength: row.strength ?? undefined,
+    dosageForm: row.dosage_form ?? undefined,
+    packSize: row.pack_size ?? undefined,
     description: row.description ?? undefined,
     createdBy: row.created_by ?? undefined,
     createdAt: row.created_at ? new Date(row.created_at) : undefined,
@@ -160,6 +180,7 @@ export const useCatalogStore = create<CatalogStore>((set, get) => ({
         category: data.category,
         default_unit: data.defaultUnit,
         atc_code: data.atcCode || null,
+        ...matchingColumns(data),
         description: data.description || null,
         created_by: userId,
       })
@@ -181,6 +202,7 @@ export const useCatalogStore = create<CatalogStore>((set, get) => ({
         category: data.category,
         default_unit: data.defaultUnit,
         atc_code: data.atcCode || null,
+        ...matchingColumns(data),
         description: data.description || null,
         updated_by: userId,
         // updated_at is set automatically by the touch_updated_at trigger.
@@ -326,6 +348,7 @@ export const useCatalogStore = create<CatalogStore>((set, get) => ({
         category: data.category?.trim() || null,
         default_unit: data.defaultUnit?.trim() || null,
         atc_code: data.atcCode?.trim() || null,
+        ...matchingColumns(data),
         description: data.description?.trim() || null,
         created_by: userId,
         source_formulary_request_id: id,

@@ -9,6 +9,7 @@ import {
   Modal,
   KeyboardAvoidingView,
   Platform,
+  ScrollView,
 } from "react-native";
 import { router, Redirect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -61,6 +62,10 @@ export default function AdminProductsScreen() {
     [referenceUnits],
   );
   const [atcCode, setAtcCode] = useState("");
+  const [genericName, setGenericName] = useState("");
+  const [strength, setStrength] = useState("");
+  const [dosageForm, setDosageForm] = useState("");
+  const [packSize, setPackSize] = useState("");
   const [description, setDescription] = useState("");
   const [mergeTarget, setMergeTarget] = useState<Product | null>(null);
   const [mergeSearch, setMergeSearch] = useState("");
@@ -106,6 +111,10 @@ export default function AdminProductsScreen() {
     setCategory("");
     setDefaultUnit("");
     setAtcCode("");
+    setGenericName("");
+    setStrength("");
+    setDosageForm("");
+    setPackSize("");
     setDescription("");
     setShowForm(true);
   };
@@ -116,6 +125,10 @@ export default function AdminProductsScreen() {
     setCategory(product.category ?? "");
     setDefaultUnit(product.defaultUnit ?? "");
     setAtcCode(product.atcCode ?? "");
+    setGenericName(product.genericName ?? "");
+    setStrength(product.strength ?? "");
+    setDosageForm(product.dosageForm ?? "");
+    setPackSize(product.packSize ? String(product.packSize) : "");
     setDescription(product.description ?? "");
     setShowForm(true);
   };
@@ -130,6 +143,10 @@ export default function AdminProductsScreen() {
       category: category.trim() || undefined,
       defaultUnit: defaultUnit.trim() || undefined,
       atcCode: atcCode.trim() || undefined,
+      genericName: genericName.trim() || undefined,
+      strength: strength.trim() || undefined,
+      dosageForm: dosageForm.trim() || undefined,
+      packSize: Number.parseInt(packSize, 10) || undefined,
       description: description.trim() || undefined,
     };
     if (editingProduct) {
@@ -276,8 +293,9 @@ export default function AdminProductsScreen() {
                   )}
                 </Text>
                 <Text className="text-[11px] mt-0.5" style={{ color: colors.textSecondary }}>
-                  {[item.category, item.defaultUnit].filter(Boolean).join(" · ") ||
-                    "Uncategorized"}
+                  {[item.genericName, item.strength, item.dosageForm, item.category]
+                    .filter(Boolean)
+                    .join(" · ") || "Uncategorized"}
                 </Text>
               </View>
               {isDeleted ? (
@@ -347,6 +365,7 @@ export default function AdminProductsScreen() {
             <Text className="text-base font-bold mb-3" style={{ color: colors.text }}>
               {editingProduct ? "Edit Product" : "New Product"}
             </Text>
+            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
 
             <Text className="text-xs font-semibold" style={{ color: colors.text }}>
               Name
@@ -404,6 +423,47 @@ export default function AdminProductsScreen() {
               }}
             />
 
+            <Text className="text-xs font-semibold mt-4" style={{ color: colors.textSecondary }}>
+              MATCHING (helps facilities' items find this product)
+            </Text>
+            <FormInput
+              label="Generic name"
+              value={genericName}
+              onChangeText={setGenericName}
+              placeholder="e.g. Amlodipine"
+              colors={colors}
+            />
+            <View className="flex-row gap-2.5">
+              <View className="flex-1">
+                <FormInput
+                  label="Strength"
+                  value={strength}
+                  onChangeText={setStrength}
+                  placeholder="e.g. 10mg"
+                  colors={colors}
+                />
+              </View>
+              <View className="flex-1">
+                <FormInput
+                  label="Form"
+                  value={dosageForm}
+                  onChangeText={setDosageForm}
+                  placeholder="e.g. Tablet"
+                  colors={colors}
+                />
+              </View>
+              <View className="w-[80px]">
+                <FormInput
+                  label="Pack"
+                  value={packSize}
+                  onChangeText={(t) => setPackSize(t.replace(/[^0-9]/g, ""))}
+                  placeholder="28"
+                  keyboardType="number-pad"
+                  colors={colors}
+                />
+              </View>
+            </View>
+
             <Text className="text-xs font-semibold mt-3" style={{ color: colors.text }}>
               Description
             </Text>
@@ -421,6 +481,8 @@ export default function AdminProductsScreen() {
                 textAlignVertical: "top",
               }}
             />
+
+            </ScrollView>
 
             <View className="flex-row gap-2.5 mt-[18px]">
               <Pressable
@@ -505,5 +567,30 @@ export default function AdminProductsScreen() {
         </View>
       </Modal>
     </SafeAreaView>
+  );
+}
+
+// A labelled text input in the product form's style.
+function FormInput({
+  label,
+  colors,
+  ...input
+}: React.ComponentProps<typeof TextInput> & { label: string; colors: any }) {
+  return (
+    <>
+      <Text className="text-xs font-semibold mt-3" style={{ color: colors.text }}>
+        {label}
+      </Text>
+      <TextInput
+        placeholderTextColor={colors.textSecondary}
+        className="border rounded-lg px-3 py-2.5 text-sm mt-1.5"
+        style={{
+          backgroundColor: colors.backgroundElement,
+          color: colors.text,
+          borderColor: colors.border,
+        }}
+        {...input}
+      />
+    </>
   );
 }
