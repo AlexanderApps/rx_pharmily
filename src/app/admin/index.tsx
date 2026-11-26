@@ -200,6 +200,16 @@ export default function AdminHubScreen() {
       route: "/admin/facility-org-requests",
     },
     {
+      key: "erp-connectors",
+      title: "ERP Connectors",
+      description: "Link a facility's ERPNext to its dedicated connector account.",
+      icon: "link-variant" as const,
+      color: "#7c3aed",
+      count: 0,
+      countLabel: "manage",
+      route: "/admin/erp-connectors",
+    },
+    {
       key: "products",
       title: "Product Catalog",
       description: "Edit, merge, or remove catalog products.",

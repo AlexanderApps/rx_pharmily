@@ -787,13 +787,14 @@ export const useProfileStore = create<ProfileStore>((set, get) => ({
   fetchFacilityMembers: async (facilityId) => {
     const { data, error } = await supabase
       .from("facility_memberships")
-      .select("*, profiles(full_name, email, avatar_color)")
+      .select("*, profiles(full_name, email, avatar_color, is_connector)")
       .eq("facility_id", facilityId);
     if (error) {
       console.warn("[profile] fetchFacilityMembers failed:", error.message);
       return;
     }
-    const fetched = (data ?? []).map(mapMembershipRow);
+    // The facility's ERP connector is a member for access, not a person to list.
+    const fetched = (data ?? []).filter((row: any) => !row.profiles?.is_connector).map(mapMembershipRow);
     set((state) => ({
       facilityMemberships: [
         ...state.facilityMemberships.filter((m) => m.facilityId !== facilityId),

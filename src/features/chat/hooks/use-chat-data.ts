@@ -305,6 +305,7 @@ export const useChatStore = create<ChatStore>((set, get) => ({
       .from("profiles")
       .select("id, full_name, avatar_color, facility_memberships(facilities(name))")
       .ilike("full_name", `%${trimmed}%`)
+      .eq("is_connector", false) // ERP connector accounts aren't people
       .neq("id", myId)
       .limit(20);
     if (error) {
