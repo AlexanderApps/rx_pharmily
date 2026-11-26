@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { supabase } from "@/lib/supabase";
 import { View, Text, ScrollView, Pressable, Platform} from "react-native";
 import { MaterialCommunityIcons, Ionicons } from "@expo/vector-icons";
 import { router, Redirect } from "expo-router";
@@ -109,6 +110,16 @@ export default function AdminHubScreen() {
     () => posts.filter((p) => p.status === "suspended").length,
     [posts],
   );
+  // ERP connection requests waiting for review (Admin › ERP Connectors).
+  const [pendingErpRequests, setPendingErpRequests] = useState(0);
+  useEffect(() => {
+    supabase
+      .from("erp_connection_requests")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "pending")
+      .then(({ count }) => setPendingErpRequests(count ?? 0));
+  }, []);
+
   const pendingKycCount = useMemo(() => {
     const kycStatuses = [
       user.kyc.status,
@@ -202,11 +213,10 @@ export default function AdminHubScreen() {
     {
       key: "erp-connectors",
       title: "ERP Connectors",
-      description: "Link a facility's ERPNext to its dedicated connector account.",
+      description: "Approve facilities' requests to connect their ERPNext.",
       icon: "link-variant" as const,
       color: "#7c3aed",
-      count: 0,
-      countLabel: "manage",
+      count: pendingErpRequests,
       route: "/admin/erp-connectors",
     },
     {
