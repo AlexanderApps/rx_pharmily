@@ -17,6 +17,11 @@ import MaxWidthLayout from "@/shared/components/max-width-layout";
 import FilterBar from "@/shared/components/filter-bar";
 import ViewToggle from "@/shared/components/view-toggle";
 import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
+import SidePanelLayout from "@/shared/components/side-panel";
+import PanelButton from "@/shared/components/panel-button";
+import Badge from "@/shared/components/badge";
+import MediscopeDetailPanel from "@/features/mediscope/components/mediscope-detail-panel";
+import { STATUS_META } from "@/features/mediscope/components/mediscope-status-meta";
 
 const MEDISCOPE_FILTERS = ["All", "Published", "Draft", "Fulfilled", "Closed", "Cancelled", "Responded"] as const;
 type FilterType = (typeof MEDISCOPE_FILTERS)[number];
@@ -24,7 +29,7 @@ type FilterType = (typeof MEDISCOPE_FILTERS)[number];
 // Mirrors app/rfqs/my-rfqs.tsx's structure exactly — same filter-tab
 // pattern, same query-param-driven active filter, same createdBy scope.
 export default function MyMediscopeScreen() {
-  const { filter } = useLocalSearchParams<{ filter?: string }>();
+  const { filter, selected } = useLocalSearchParams<{ filter?: string; selected?: string }>();
   const { colors } = useTheme();
   const requests = useMediscopeStore((state) => state.requests);
 
@@ -95,6 +100,17 @@ export default function MyMediscopeScreen() {
     );
   }, [filteredRequests, query, useWebTableLayout]);
 
+  // The row shown in the side panel lives in the URL (?selected=<id>), so it
+  // survives reload and back/forward. It is looked up in all of the user's
+  // requests, not the filtered list, so changing a filter never closes it.
+  const selectedRequest = React.useMemo(() => {
+    if (!selected) return null;
+    const match = myRequests.find((r) => r.id === selected);
+    return match ? convertToCardData(match) : null;
+  }, [selected, myRequests]);
+  const selectRequest = (id: string) => router.setParams({ selected: id });
+  const closePanel = React.useCallback(() => router.setParams({ selected: undefined }), []);
+
   if (useWebTableLayout) {
     const activeFilters = [
       ...(activeFilter !== "All"
@@ -115,57 +131,87 @@ export default function MyMediscopeScreen() {
             contentSize="wide"
           />
 
-          <View style={{ paddingHorizontal: 24, paddingTop: 16, paddingBottom: 12 }}>
-            <MaxWidthLayout size="wide">
-              <FilterBar
-                searchValue={query}
-                onSearchChange={setQuery}
-                searchPlaceholder="Search code, product or facility"
-                statusOptions={MEDISCOPE_FILTERS.map((f) => ({ value: f, label: f }))}
-                statusValue={activeFilter}
-                onStatusChange={handleFilterPress}
-                activeFilters={activeFilters}
-                onClearAll={() => {
-                  setQuery("");
-                  handleFilterPress("All");
-                }}
-                resultCount={displayRequests.length}
-                resultNoun={{ singular: "request", plural: "requests" }}
-                trailing={
-                  <ViewToggle<ListView>
-                    accessibilityLabel="Display as"
-                    value={view}
-                    onChange={setView}
-                    options={[
-                      { value: "table", label: "Table", icon: "table" },
-                      { value: "cards", label: "Cards", icon: "view-grid-outline" },
-                    ]}
-                  />
-                }
-              />
-            </MaxWidthLayout>
-          </View>
-
-          {view === "table" ? (
-            <ScrollView
-              style={{ flex: 1 }}
-              contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 40 }}
-            >
+          <SidePanelLayout
+            open={!!selectedRequest}
+            onClose={closePanel}
+            title={selectedRequest?.code ?? ""}
+            subtitle={selectedRequest?.product}
+            headerAccessory={
+              selectedRequest && STATUS_META[selectedRequest.status] ? (
+                <Badge
+                  label={STATUS_META[selectedRequest.status].label}
+                  icon={STATUS_META[selectedRequest.status].icon}
+                  tone={STATUS_META[selectedRequest.status].tone}
+                  size="sm"
+                />
+              ) : undefined
+            }
+            panel={selectedRequest ? <MediscopeDetailPanel request={selectedRequest} /> : null}
+            footer={
+              selectedRequest ? (
+                <PanelButton
+                  label="Open full details"
+                  icon="open-in-new"
+                  onPress={() => openRequest(selectedRequest.id)}
+                />
+              ) : undefined
+            }
+          >
+            <View style={{ flex: 1 }}>
+            <View style={{ paddingHorizontal: 24, paddingTop: 16, paddingBottom: 12 }}>
               <MaxWidthLayout size="wide">
-                <MediscopeListTable
-                  requests={displayRequests}
-                  isCreatorView
-                  onRowPress={openRequest}
-                  loading={isLoading}
-                  emptyMessage="No MediScope requests found"
+                <FilterBar
+                  searchValue={query}
+                  onSearchChange={setQuery}
+                  searchPlaceholder="Search code, product or facility"
+                  statusOptions={MEDISCOPE_FILTERS.map((f) => ({ value: f, label: f }))}
+                  statusValue={activeFilter}
+                  onStatusChange={handleFilterPress}
+                  activeFilters={activeFilters}
+                  onClearAll={() => {
+                    setQuery("");
+                    handleFilterPress("All");
+                  }}
+                  resultCount={displayRequests.length}
+                  resultNoun={{ singular: "request", plural: "requests" }}
+                  trailing={
+                    <ViewToggle<ListView>
+                      accessibilityLabel="Display as"
+                      value={view}
+                      onChange={setView}
+                      options={[
+                        { value: "table", label: "Table", icon: "table" },
+                        { value: "cards", label: "Cards", icon: "view-grid-outline" },
+                      ]}
+                    />
+                  }
                 />
               </MaxWidthLayout>
-            </ScrollView>
-          ) : (
-            <ThemedView style={{ flex: 1 }}>
-              <MediscopeListContainer requests={displayRequests} isCreatorView onCardPress={openRequest} />
-            </ThemedView>
-          )}
+            </View>
+
+            {view === "table" ? (
+              <ScrollView
+                style={{ flex: 1 }}
+                contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 40 }}
+              >
+                <MaxWidthLayout size="wide">
+                  <MediscopeListTable
+                    requests={displayRequests}
+                    isCreatorView
+                    onRowPress={selectRequest}
+                    selectedId={selectedRequest?.id ?? null}
+                    loading={isLoading}
+                    emptyMessage="No MediScope requests found"
+                  />
+                </MaxWidthLayout>
+              </ScrollView>
+            ) : (
+              <ThemedView style={{ flex: 1 }}>
+                <MediscopeListContainer requests={displayRequests} isCreatorView onCardPress={openRequest} />
+              </ThemedView>
+            )}
+            </View>
+          </SidePanelLayout>
         </SafeAreaView>
       </ThemedView>
     );

@@ -5,31 +5,19 @@ import { useTheme } from "@/shared/hooks/use-theme";
 import { Typography } from "@/shared/constants/typography";
 import DataTable from "@/shared/components/data-table";
 import type { DataTableColumn, DataTableSort } from "@/shared/components/data-table";
-import Badge, { type BadgeTone } from "@/shared/components/badge";
+import Badge from "@/shared/components/badge";
 import EmptyState from "@/shared/components/empty-state";
 import { formatShortDate, toTime } from "@/shared/utils/format-date";
 import { getMediscopeEffectiveDeadline } from "@/shared/utils/deadline";
 import { useAppSettingsStore } from "@/features/app-settings/hooks/use-app-settings";
-import type { MediscopeCardData, MediscopeStatus } from "@/features/mediscope/types/mediscope.types";
+import type { MediscopeCardData } from "@/features/mediscope/types/mediscope.types";
+import { STATUS_META } from "@/features/mediscope/components/mediscope-status-meta";
 import type { MediscopeListTableProps } from "@/features/mediscope/components/mediscope-list-table.types";
-
-// Same label / icon / tone per status as MediscopeListCard's private
-// STATUS_META. Kept in sync by hand because the card does not export its map.
-const STATUS_META: Record<
-  MediscopeStatus,
-  { label: string; icon: React.ComponentProps<typeof Badge>["icon"]; tone: BadgeTone }
-> = {
-  draft: { label: "Draft", icon: "file-outline", tone: "info" },
-  published: { label: "Published", icon: "eye-outline", tone: "success" },
-  fulfilled: { label: "Fulfilled", icon: "trophy-outline", tone: "success" },
-  closed: { label: "Closed", icon: "lock-outline", tone: "warning" },
-  cancelled: { label: "Cancelled", icon: "cancel", tone: "error" },
-  expired: { label: "Expired", icon: "clock-alert-outline", tone: "error" },
-};
 
 const MediscopeListTable: React.FC<MediscopeListTableProps> = ({
   requests,
   onRowPress,
+  selectedId = null,
   isCreatorView = false,
   loading = false,
   emptyMessage,
@@ -171,6 +159,7 @@ const MediscopeListTable: React.FC<MediscopeListTableProps> = ({
       onRowPress={(r) => onRowPress(r.id)}
       sort={sort}
       onSortChange={setSort}
+      selectedKey={selectedId}
       loading={loading}
       emptyState={<EmptyState icon="file-search-outline" message={emptyMessage} />}
     />
