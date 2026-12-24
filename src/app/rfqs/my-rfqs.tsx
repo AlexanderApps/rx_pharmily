@@ -15,6 +15,11 @@ import MaxWidthLayout from "@/shared/components/max-width-layout";
 import FilterBar from "@/shared/components/filter-bar";
 import ViewToggle from "@/shared/components/view-toggle";
 import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
+import SidePanelLayout from "@/shared/components/side-panel";
+import PanelButton from "@/shared/components/panel-button";
+import Badge from "@/shared/components/badge";
+import RxRfqDetailPanel from "@/features/rxrfqs/components/rxrfq-detail-panel";
+import { STATUS_META } from "@/features/rxrfqs/components/rxrfq-status-meta";
 import { useRxRfqsStore } from "@/features/rxrfqs/hooks/use-rxrfq-data";
 import { useProfileStore } from "@/features/profile/hooks/use-profile-data";
 
@@ -22,7 +27,7 @@ const RFQ_FILTERS = ["All", "Published", "Draft", "Closed", "Awarded", "Cancelle
 type FilterType = (typeof RFQ_FILTERS)[number];
 
 export default function MyRxRfqScreen() {
-  const { filter } = useLocalSearchParams<{ filter?: string }>();
+  const { filter, selected } = useLocalSearchParams<{ filter?: string; selected?: string }>();
   const { colors } = useTheme();
   const rxrfqMarketPlace = useRxRfqsStore((state) => state.rxrfqMarketPlace);
   const rxrfqs = useRxRfqsStore((state) => state.rxrfqs);
@@ -99,6 +104,16 @@ export default function MyRxRfqScreen() {
     );
   }, [filteredRfqs, query, useWebTableLayout]);
 
+  // The row shown in the side panel lives in the URL (?selected=<id>), so it
+  // survives reload and back/forward. It is looked up in all of the user's
+  // RxRFQs, not the filtered list, so changing a filter never closes it.
+  const selectedRfq = React.useMemo(
+    () => (selected ? (myRfqs.find((r) => r.id === selected) ?? null) : null),
+    [selected, myRfqs],
+  );
+  const selectRfq = (id: string) => router.setParams({ selected: id });
+  const closePanel = React.useCallback(() => router.setParams({ selected: undefined }), []);
+
   if (useWebTableLayout) {
     const activeFilters = [
       ...(activeFilter !== "All"
@@ -119,60 +134,86 @@ export default function MyRxRfqScreen() {
             contentSize="wide"
           />
 
-          <View style={{ paddingHorizontal: 24, paddingTop: 16, paddingBottom: 12 }}>
-            <MaxWidthLayout size="wide">
-              <FilterBar
-                searchValue={query}
-                onSearchChange={setQuery}
-                searchPlaceholder="Search code or facility"
-                statusOptions={RFQ_FILTERS.map((f) => ({ value: f, label: f }))}
-                statusValue={activeFilter}
-                onStatusChange={handleFilterPress}
-                activeFilters={activeFilters}
-                onClearAll={() => {
-                  setQuery("");
-                  handleFilterPress("All");
-                }}
-                resultCount={displayRfqs.length}
-                resultNoun={{ singular: "RxRFQ", plural: "RxRFQs" }}
-                trailing={
-                  <ViewToggle<RxRfqView>
-                    accessibilityLabel="Display as"
-                    value={view}
-                    onChange={setView}
-                    options={[
-                      { value: "table", label: "Table", icon: "table" },
-                      { value: "cards", label: "Cards", icon: "view-grid-outline" },
-                    ]}
-                  />
-                }
-              />
-            </MaxWidthLayout>
-          </View>
-
-          {view === "table" ? (
-            // One vertical scroller for the whole table (rows are rendered
-            // directly, not virtualised); the table's sticky header sticks
-            // to this ScrollView.
-            <ScrollView
-              style={{ flex: 1 }}
-              contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 40 }}
-            >
+          <SidePanelLayout
+            open={!!selectedRfq}
+            onClose={closePanel}
+            title={selectedRfq?.code ?? ""}
+            subtitle={selectedRfq ? `${selectedRfq.facilityName}${selectedRfq.facilityLocation ? ` · ${selectedRfq.facilityLocation}` : ""}` : undefined}
+            headerAccessory={
+              selectedRfq && STATUS_META[selectedRfq.status] ? (
+                <Badge
+                  label={STATUS_META[selectedRfq.status].label}
+                  icon={STATUS_META[selectedRfq.status].icon}
+                  tone={STATUS_META[selectedRfq.status].tone}
+                  size="sm"
+                />
+              ) : undefined
+            }
+            panel={selectedRfq ? <RxRfqDetailPanel rfq={selectedRfq} /> : null}
+            footer={
+              selectedRfq ? (
+                <PanelButton label="Open full details" icon="open-in-new" onPress={() => openRfq(selectedRfq.id)} />
+              ) : undefined
+            }
+          >
+            <View style={{ flex: 1 }}>
+            <View style={{ paddingHorizontal: 24, paddingTop: 16, paddingBottom: 12 }}>
               <MaxWidthLayout size="wide">
-                <RxRfqListTable
-                  rfqs={displayRfqs}
-                  isCreatorView
-                  onRowPress={openRfq}
-                  loading={isLoading}
-                  emptyMessage="No RxRFQs found"
+                <FilterBar
+                  searchValue={query}
+                  onSearchChange={setQuery}
+                  searchPlaceholder="Search code or facility"
+                  statusOptions={RFQ_FILTERS.map((f) => ({ value: f, label: f }))}
+                  statusValue={activeFilter}
+                  onStatusChange={handleFilterPress}
+                  activeFilters={activeFilters}
+                  onClearAll={() => {
+                    setQuery("");
+                    handleFilterPress("All");
+                  }}
+                  resultCount={displayRfqs.length}
+                  resultNoun={{ singular: "RxRFQ", plural: "RxRFQs" }}
+                  trailing={
+                    <ViewToggle<RxRfqView>
+                      accessibilityLabel="Display as"
+                      value={view}
+                      onChange={setView}
+                      options={[
+                        { value: "table", label: "Table", icon: "table" },
+                        { value: "cards", label: "Cards", icon: "view-grid-outline" },
+                      ]}
+                    />
+                  }
                 />
               </MaxWidthLayout>
-            </ScrollView>
-          ) : (
-            <ThemedView style={{ flex: 1 }}>
-              <RxRfqListContainer rfqs={displayRfqs} isCreatorView onCardPress={openRfq} />
-            </ThemedView>
-          )}
+            </View>
+
+            {view === "table" ? (
+              // One vertical scroller for the whole table (rows are rendered
+              // directly, not virtualised); the table's sticky header sticks
+              // to this ScrollView.
+              <ScrollView
+                style={{ flex: 1 }}
+                contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 40 }}
+              >
+                <MaxWidthLayout size="wide">
+                  <RxRfqListTable
+                    rfqs={displayRfqs}
+                    isCreatorView
+                    onRowPress={selectRfq}
+                    selectedId={selectedRfq?.id ?? null}
+                    loading={isLoading}
+                    emptyMessage="No RxRFQs found"
+                  />
+                </MaxWidthLayout>
+              </ScrollView>
+            ) : (
+              <ThemedView style={{ flex: 1 }}>
+                <RxRfqListContainer rfqs={displayRfqs} isCreatorView onCardPress={openRfq} />
+              </ThemedView>
+            )}
+            </View>
+          </SidePanelLayout>
         </SafeAreaView>
       </ThemedView>
     );

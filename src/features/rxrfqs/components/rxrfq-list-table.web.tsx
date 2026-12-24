@@ -5,27 +5,12 @@ import { useTheme } from "@/shared/hooks/use-theme";
 import { Typography } from "@/shared/constants/typography";
 import DataTable from "@/shared/components/data-table";
 import type { DataTableColumn, DataTableSort } from "@/shared/components/data-table";
-import Badge, { type BadgeTone } from "@/shared/components/badge";
+import Badge from "@/shared/components/badge";
 import EmptyState from "@/shared/components/empty-state";
 import { formatShortDate, toTime } from "@/shared/utils/format-date";
-import type { RxRfqCardData, RxRfqStatusType } from "@/features/rxrfqs/types/rxrfqs.types";
+import type { RxRfqCardData } from "@/features/rxrfqs/types/rxrfqs.types";
+import { STATUS_META } from "@/features/rxrfqs/components/rxrfq-status-meta";
 import type { RxRfqListTableProps } from "@/features/rxrfqs/components/rxrfq-list-table.types";
-
-// Same label / icon / tone per status as RxRfqCard's private STATUS_META
-// (the badge the My RxRFQs card shows today). Badge's tones are the same
-// success / warning / error / info set the card resolves from the theme.
-// Kept in sync by hand because the card does not export its map.
-const STATUS_META: Record<
-  RxRfqStatusType,
-  { label: string; icon: React.ComponentProps<typeof Badge>["icon"]; tone: BadgeTone }
-> = {
-  draft: { label: "Draft", icon: "file-outline", tone: "info" },
-  published: { label: "Published", icon: "eye-outline", tone: "success" },
-  closed: { label: "Closed", icon: "lock-outline", tone: "warning" },
-  awarded: { label: "Awarded", icon: "trophy-outline", tone: "success" },
-  cancelled: { label: "Cancelled", icon: "cancel", tone: "error" },
-  expired: { label: "Expired", icon: "clock-alert-outline", tone: "error" },
-};
 
 // Same "Mon D" formatting and fallback as RxRfqCard's private formatDate.
 const formatDate = formatShortDate;
@@ -45,6 +30,7 @@ const COMPARATORS: Record<string, Comparator> = {
 const RxRfqListTable: React.FC<RxRfqListTableProps> = ({
   rfqs,
   onRowPress,
+  selectedId = null,
   isCreatorView = false,
   loading = false,
   emptyMessage,
@@ -181,6 +167,7 @@ const RxRfqListTable: React.FC<RxRfqListTableProps> = ({
       onRowPress={(r) => onRowPress(r.id)}
       sort={sort}
       onSortChange={setSort}
+      selectedKey={selectedId}
       loading={loading}
       emptyState={<EmptyState icon="file-document-outline" message={emptyMessage} />}
     />
