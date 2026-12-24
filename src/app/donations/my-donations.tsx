@@ -17,6 +17,11 @@ import MaxWidthLayout from "@/shared/components/max-width-layout";
 import FilterBar from "@/shared/components/filter-bar";
 import ViewToggle from "@/shared/components/view-toggle";
 import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
+import SidePanelLayout from "@/shared/components/side-panel";
+import PanelButton from "@/shared/components/panel-button";
+import Badge from "@/shared/components/badge";
+import { STATUS_META } from "@/features/donations/components/donation-status-meta";
+import DonationDetailPanel from "@/features/donations/components/donation-detail-panel";
 
 // Donations has a simpler status model than RxRFQ/MediScope (no draft/
 // published distinction, no awarded/fulfilled) — "Opened" and "Hidden"
@@ -28,7 +33,7 @@ type FilterType = (typeof DONATION_FILTERS)[number];
 // structure exactly — same filter-tab pattern, same query-param-driven
 // active filter, same createdBy scope.
 export default function MyDonationsScreen() {
-  const { filter } = useLocalSearchParams<{ filter?: string }>();
+  const { filter, selected } = useLocalSearchParams<{ filter?: string; selected?: string }>();
   const { colors } = useTheme();
   const donations = useDonationStore((state) => state.donations);
 
@@ -98,6 +103,17 @@ export default function MyDonationsScreen() {
     );
   }, [filteredDonations, query, useWebTableLayout]);
 
+  // The row shown in the side panel lives in the URL (?selected=<id>), so it
+  // survives reload and back/forward. It is looked up in all of the user's
+  // donations, not the filtered list, so changing a filter never closes it.
+  const selectedDonation = React.useMemo(() => {
+    if (!selected) return null;
+    const match = myDonations.find((d) => d.id === selected);
+    return match ? convertToCardData(match) : null;
+  }, [selected, myDonations]);
+  const selectDonation = (id: string) => router.setParams({ selected: id });
+  const closePanel = React.useCallback(() => router.setParams({ selected: undefined }), []);
+
   if (useWebTableLayout) {
     const activeFilters = [
       ...(activeFilter !== "All"
@@ -118,56 +134,86 @@ export default function MyDonationsScreen() {
             contentSize="wide"
           />
 
-          <View style={{ paddingHorizontal: 24, paddingTop: 16, paddingBottom: 12 }}>
-            <MaxWidthLayout size="wide">
-              <FilterBar
-                searchValue={query}
-                onSearchChange={setQuery}
-                searchPlaceholder="Search code or facility"
-                statusOptions={DONATION_FILTERS.map((f) => ({ value: f, label: f }))}
-                statusValue={activeFilter}
-                onStatusChange={handleFilterPress}
-                activeFilters={activeFilters}
-                onClearAll={() => {
-                  setQuery("");
-                  handleFilterPress("All");
-                }}
-                resultCount={displayDonations.length}
-                resultNoun={{ singular: "donation", plural: "donations" }}
-                trailing={
-                  <ViewToggle<ListView>
-                    accessibilityLabel="Display as"
-                    value={view}
-                    onChange={setView}
-                    options={[
-                      { value: "table", label: "Table", icon: "table" },
-                      { value: "cards", label: "Cards", icon: "view-grid-outline" },
-                    ]}
-                  />
-                }
-              />
-            </MaxWidthLayout>
-          </View>
-
-          {view === "table" ? (
-            <ScrollView
-              style={{ flex: 1 }}
-              contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 40 }}
-            >
+          <SidePanelLayout
+            open={!!selectedDonation}
+            onClose={closePanel}
+            title={selectedDonation?.code ?? ""}
+            subtitle={selectedDonation ? `${selectedDonation.facilityName}${selectedDonation.location ? ` · ${selectedDonation.location}` : ""}` : undefined}
+            headerAccessory={
+              selectedDonation && STATUS_META[selectedDonation.status] ? (
+                <Badge
+                  label={STATUS_META[selectedDonation.status].label}
+                  icon={STATUS_META[selectedDonation.status].icon}
+                  tone={STATUS_META[selectedDonation.status].tone}
+                  size="sm"
+                />
+              ) : undefined
+            }
+            panel={selectedDonation ? <DonationDetailPanel donation={selectedDonation} /> : null}
+            footer={
+              selectedDonation ? (
+                <PanelButton
+                  label="Open full details"
+                  icon="open-in-new"
+                  onPress={() => openDonation(selectedDonation.id)}
+                />
+              ) : undefined
+            }
+          >
+            <View style={{ flex: 1 }}>
+            <View style={{ paddingHorizontal: 24, paddingTop: 16, paddingBottom: 12 }}>
               <MaxWidthLayout size="wide">
-                <DonationListTable
-                  donations={displayDonations}
-                  onRowPress={openDonation}
-                  loading={isLoading}
-                  emptyMessage="No donations found"
+                <FilterBar
+                  searchValue={query}
+                  onSearchChange={setQuery}
+                  searchPlaceholder="Search code or facility"
+                  statusOptions={DONATION_FILTERS.map((f) => ({ value: f, label: f }))}
+                  statusValue={activeFilter}
+                  onStatusChange={handleFilterPress}
+                  activeFilters={activeFilters}
+                  onClearAll={() => {
+                    setQuery("");
+                    handleFilterPress("All");
+                  }}
+                  resultCount={displayDonations.length}
+                  resultNoun={{ singular: "donation", plural: "donations" }}
+                  trailing={
+                    <ViewToggle<ListView>
+                      accessibilityLabel="Display as"
+                      value={view}
+                      onChange={setView}
+                      options={[
+                        { value: "table", label: "Table", icon: "table" },
+                        { value: "cards", label: "Cards", icon: "view-grid-outline" },
+                      ]}
+                    />
+                  }
                 />
               </MaxWidthLayout>
-            </ScrollView>
-          ) : (
-            <ThemedView style={{ flex: 1 }}>
-              <DonationList donations={displayDonations} onCardPress={openDonation} />
-            </ThemedView>
-          )}
+            </View>
+
+            {view === "table" ? (
+              <ScrollView
+                style={{ flex: 1 }}
+                contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 40 }}
+              >
+                <MaxWidthLayout size="wide">
+                  <DonationListTable
+                    donations={displayDonations}
+                    onRowPress={selectDonation}
+                    selectedId={selectedDonation?.id ?? null}
+                    loading={isLoading}
+                    emptyMessage="No donations found"
+                  />
+                </MaxWidthLayout>
+              </ScrollView>
+            ) : (
+              <ThemedView style={{ flex: 1 }}>
+                <DonationList donations={displayDonations} onCardPress={openDonation} />
+              </ThemedView>
+            )}
+            </View>
+          </SidePanelLayout>
         </SafeAreaView>
       </ThemedView>
     );

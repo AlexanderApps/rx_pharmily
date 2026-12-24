@@ -5,22 +5,12 @@ import { useTheme } from "@/shared/hooks/use-theme";
 import { Typography } from "@/shared/constants/typography";
 import DataTable from "@/shared/components/data-table";
 import type { DataTableColumn, DataTableSort } from "@/shared/components/data-table";
-import Badge, { type BadgeTone } from "@/shared/components/badge";
+import Badge from "@/shared/components/badge";
 import EmptyState from "@/shared/components/empty-state";
 import { formatShortDate, toTime } from "@/shared/utils/format-date";
-import type { DonationCardData, DonationStatus } from "@/features/donations/types/donation.types";
+import type { DonationCardData } from "@/features/donations/types/donation.types";
+import { STATUS_META } from "@/features/donations/components/donation-status-meta";
 import type { DonationListTableProps } from "@/features/donations/components/donation-list-table.types";
-
-// Same label / icon / tone per status as DonationListCard's private
-// STATUS_META. Kept in sync by hand because the card does not export its map.
-const STATUS_META: Record<
-  DonationStatus,
-  { label: string; icon: React.ComponentProps<typeof Badge>["icon"]; tone: BadgeTone }
-> = {
-  opened: { label: "Open", icon: "eye-outline", tone: "success" },
-  hidden: { label: "Hidden", icon: "eye-off-outline", tone: "warning" },
-  closed: { label: "Closed", icon: "lock-outline", tone: "error" },
-};
 
 type Comparator = (a: DonationCardData, b: DonationCardData) => number;
 const COMPARATORS: Record<string, Comparator> = {
@@ -36,6 +26,7 @@ const COMPARATORS: Record<string, Comparator> = {
 const DonationListTable: React.FC<DonationListTableProps> = ({
   donations,
   onRowPress,
+  selectedId = null,
   loading = false,
   emptyMessage,
 }) => {
@@ -154,6 +145,7 @@ const DonationListTable: React.FC<DonationListTableProps> = ({
       onRowPress={(r) => onRowPress(r.id)}
       sort={sort}
       onSortChange={setSort}
+      selectedKey={selectedId}
       loading={loading}
       emptyState={<EmptyState icon="hand-heart-outline" message={emptyMessage} />}
     />
