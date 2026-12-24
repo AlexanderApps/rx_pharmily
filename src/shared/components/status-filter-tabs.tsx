@@ -40,13 +40,16 @@ const StatusFilterTabs: React.FC<StatusFilterTabsProps> = ({ options, selected, 
           <Pressable
             key={option.key}
             onPress={() => onSelect(option.key)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: active }}
+            aria-pressed={active}
             className="flex-row items-center gap-1.5 px-3 py-[7px] rounded-[18px] border"
             style={{
               backgroundColor: active ? colors.primary : colors.backgroundSecondary,
               borderColor: active ? colors.primary : colors.border,
             }}
           >
-            <Text style={{ color: active ? "#fff" : colors.text, fontSize: 12, fontWeight: "600" }}>
+            <Text style={{ color: active ? colors.onPrimary : colors.text, fontSize: 12, fontWeight: "600" }}>
               {option.label}
             </Text>
             {option.count !== undefined && (
@@ -54,7 +57,7 @@ const StatusFilterTabs: React.FC<StatusFilterTabsProps> = ({ options, selected, 
                 className="min-w-4 h-4 rounded-lg px-1 items-center justify-center"
                 style={{ backgroundColor: active ? "rgba(255,255,255,0.25)" : colors.backgroundElement }}
               >
-                <Text style={{ color: active ? "#fff" : colors.textSecondary, fontSize: 10, fontWeight: "700" }}>
+                <Text style={{ color: active ? colors.onPrimary : colors.textSecondary, fontSize: 10, fontWeight: "700" }}>
                   {option.count}
                 </Text>
               </View>
