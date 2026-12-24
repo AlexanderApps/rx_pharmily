@@ -15,11 +15,36 @@ import { useProfileStore } from "@/features/profile/hooks/use-profile-data";
 import { IncotermOption } from "@/shared/types/shared.types";
 
 const INCOTERM_OPTIONS_LIST: IncotermOption[] = [
-  { code: "EXW", label: "EXW — Ex Works" },
-  { code: "FOB", label: "FOB — Free On Board" },
-  { code: "CIF", label: "CIF — Cost, Insurance & Freight" },
-  { code: "DDP", label: "DDP — Delivered Duty Paid" },
-  { code: "FCA", label: "FCA — Free Carrier" },
+  {
+    code: "EXW",
+    label: "EXW — Ex Works",
+    description: "The seller makes the goods available at their own premises; the buyer bears all costs and risks from that point.",
+    category: "Any Mode",
+  },
+  {
+    code: "FOB",
+    label: "FOB — Free On Board",
+    description: "The seller delivers the goods on board the vessel the buyer nominates at the named port of shipment; risk passes once they are on board.",
+    category: "Sea/Waterway Only",
+  },
+  {
+    code: "CIF",
+    label: "CIF — Cost, Insurance & Freight",
+    description: "The seller pays the cost, insurance and freight to the named destination port; risk passes to the buyer once the goods are on board at the port of shipment.",
+    category: "Sea/Waterway Only",
+  },
+  {
+    code: "DDP",
+    label: "DDP — Delivered Duty Paid",
+    description: "The seller delivers the goods cleared for import at the named destination and bears all costs and risks, including duties and taxes.",
+    category: "Any Mode",
+  },
+  {
+    code: "FCA",
+    label: "FCA — Free Carrier",
+    description: "The seller delivers the goods, cleared for export, to the carrier or other party the buyer names; risk passes at that point.",
+    category: "Any Mode",
+  },
 ];
 
 function generateRfqCode(id: string) {
@@ -74,7 +99,6 @@ function mapRfqRow(row: any): RxRfqMarketPlaceData {
     responseCount: row.response_count,
     awardedVendorId: row.awarded_vendor_id ?? undefined,
     awardDate: row.award_date ? new Date(row.award_date) : undefined,
-    justificationNotes: row.justification_notes ?? undefined,
     isRemoved: row.is_removed ?? false,
     removedReason: row.removed_reason ?? undefined,
     removedBy: row.removed_by ?? undefined,

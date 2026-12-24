@@ -29,7 +29,10 @@ import Constants from "expo-constants";
 // banner outside the notifications screen itself.
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
-    shouldShowAlert: true,
+    // shouldShowAlert is deprecated in expo-notifications 56 in favour of
+    // these two (banner on screen + entry in the notification list).
+    shouldShowBanner: true,
+    shouldShowList: true,
     shouldPlaySound: true,
     shouldSetBadge: true,
   }),

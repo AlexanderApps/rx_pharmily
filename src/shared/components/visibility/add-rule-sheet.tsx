@@ -6,7 +6,6 @@ import { RxRfqRuleTypeSelector } from "@/features/rxrfqs/components/rxrfq-rule-t
 import { VisibilityTargetList } from "@/shared/components/visibility/target-list";
 import { useReferenceDataStore } from "@/features/reference-data/hooks/use-reference-data";
 import { useProfileStore } from "@/features/profile/hooks/use-profile-data";
-import { FACILITY_TYPES } from "@/features/profile/types/profile.types";
 
 interface AddVisibilityRuleSheetProps {
   visible: boolean;
@@ -32,6 +31,7 @@ export const AddVisibilityRuleSheet: React.FC<AddVisibilityRuleSheetProps> = ({
 }) => {
   const { colors } = useTheme();
   const regions = useReferenceDataStore((state) => state.regions);
+  const facilityTypes = useReferenceDataStore((state) => state.facilityTypes);
   const facilities = useProfileStore((state) => state.facilities);
 
   const [selectedRuleType, setSelectedRuleType] = useState<VisibilityRuleType>("Region");
@@ -78,14 +78,14 @@ export const AddVisibilityRuleSheet: React.FC<AddVisibilityRuleSheetProps> = ({
   };
 
   // Same source-per-rule-type as rxrfq-add-rule-sheet.tsx: the real
-  // regions table, the shared FACILITY_TYPES list, and every facility
+  // regions table, the admin-managed facility types, and every facility
   // (not just the current user's own — this restricts visibility to
   // specific *other* facilities).
   const currentData = useMemo(() => {
     if (selectedRuleType === "Region") return regions.map((r) => r.name);
-    if (selectedRuleType === "Facility Type") return FACILITY_TYPES;
+    if (selectedRuleType === "Facility Type") return facilityTypes.map((t) => t.name);
     return facilities.map((f) => f.name);
-  }, [selectedRuleType, regions, facilities]);
+  }, [selectedRuleType, regions, facilityTypes, facilities]);
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={resetAndClose}>

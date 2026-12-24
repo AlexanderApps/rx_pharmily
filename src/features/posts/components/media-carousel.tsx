@@ -33,7 +33,7 @@ const SingleVideoAttachment: React.FC<{ uri: string }> = ({ uri }) => {
         player={player}
         style={{ width: "100%", height: CAROUSEL_HEIGHT }}
         nativeControls
-        allowsFullscreen
+        fullscreenOptions={{ enable: true }}
         contentFit="cover"
       />
     </View>

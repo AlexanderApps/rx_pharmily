@@ -1,11 +1,11 @@
 import { wrapPdfDocument } from "@/shared/utils/pdf";
 import { formatAmount } from "@/shared/utils/format";
 import {
-  Facility,
   RxRfqMarketPlaceData,
   RxRfqResponseData,
   RxRfqsData,
-} from "@/features/rxrfqs/hooks/use-rxrfq-data";
+} from "@/features/rxrfqs/types/rxrfqs.types";
+import { FacilityProfile } from "@/features/profile/types/profile.types";
 import { Product } from "@/features/catalog/types/catalog.types";
 
 const fmtDate = (d?: Date) =>
@@ -32,7 +32,7 @@ function productName(products: Product[], productId: string): string {
 export function buildRfqQuoteHtml(
   rfq: RxRfqMarketPlaceData | RxRfqsData,
   response: RxRfqResponseData,
-  facility: Facility | undefined,
+  facility: FacilityProfile | undefined,
   products: Product[],
 ): string {
   const itemRows = response.items
@@ -98,7 +98,7 @@ export function buildRfqQuoteHtml(
 export function buildRfqSummaryHtml(
   rfq: RxRfqsData,
   responses: RxRfqResponseData[],
-  facility: Facility | undefined,
+  facility: FacilityProfile | undefined,
   products: Product[],
 ): string {
   const itemRows = rfq.items

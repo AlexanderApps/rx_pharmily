@@ -26,6 +26,16 @@ const CATEGORY_ICON: Record<NotificationCategory, keyof typeof MaterialCommunity
   facility_member_added: "account-group-outline",
   facility_added_to_organization: "domain",
   formulary_request_decision: "pill",
+  rxlink_new_entry: "link-variant",
+  rxlink_response_received: "message-reply-text-outline",
+  facility_creation_decision: "domain-plus",
+  organization_creation_decision: "office-building-outline",
+  facility_membership_request_received: "account-plus-outline",
+  facility_membership_decision: "account-check-outline",
+  facility_organization_request_received: "office-building-plus-outline",
+  facility_organization_decision: "domain",
+  ownership_transfer_decision: "swap-horizontal",
+  ownership_transferred: "account-switch-outline",
 };
 
 interface NotificationListItemProps {
