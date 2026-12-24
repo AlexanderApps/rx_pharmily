@@ -15,6 +15,7 @@ import MaxWidthLayout from "@/shared/components/max-width-layout";
 import FilterBar from "@/shared/components/filter-bar";
 import ViewToggle from "@/shared/components/view-toggle";
 import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
+import Chip from "@/shared/components/chip";
 import SidePanelLayout from "@/shared/components/side-panel";
 import PanelButton from "@/shared/components/panel-button";
 import Badge from "@/shared/components/badge";
@@ -259,32 +260,17 @@ export default function MyRxRfqScreen() {
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            style={{ flexGrow: 0, maxHeight: 56 }}
-            contentContainerStyle={{ paddingHorizontal: 20, gap: 10 }}
+            style={{ flexGrow: 0 }}
+            contentContainerStyle={{ paddingHorizontal: 20, gap: 10, alignItems: "center" }}
           >
-            {RFQ_FILTERS.map((filterItem) => {
-              const isActive = activeFilter === filterItem;
-
-              return (
-                <Pressable
-                  key={filterItem}
-                  onPress={() => handleFilterPress(filterItem)}
-                  className="px-[18px] py-2 rounded-full border-[1.5px] items-center justify-center"
-                  style={
-                    isActive
-                      ? { backgroundColor: colors.secondary, borderColor: colors.secondary }
-                      : { backgroundColor: "transparent", borderColor: "rgba(128,128,128,0.2)" }
-                  }
-                >
-                  <ThemedText
-                    className="text-sm font-semibold"
-                    style={isActive ? { color: "#FFFFFF" } : undefined}
-                  >
-                    {filterItem}
-                  </ThemedText>
-                </Pressable>
-              );
-            })}
+            {RFQ_FILTERS.map((filterItem) => (
+              <Chip
+                key={filterItem}
+                label={filterItem}
+                selected={activeFilter === filterItem}
+                onPress={() => handleFilterPress(filterItem)}
+              />
+            ))}
           </ScrollView>
         </ThemedView>
 

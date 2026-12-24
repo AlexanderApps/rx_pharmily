@@ -74,7 +74,7 @@ const RxRfqListContainer: React.FC<RxRfqListProps> = ({
           )}
           ListEmptyComponent={
             <View className="p-8 items-center justify-center">
-              <Text style={{ color: colors.textSecondary }}>No RxRfqs found</Text>
+              <Text style={{ color: colors.textSecondary }}>No RxRFQs found</Text>
             </View>
           }
         />

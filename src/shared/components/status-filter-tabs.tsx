@@ -26,7 +26,7 @@ const StatusFilterTabs: React.FC<StatusFilterTabsProps> = ({ options, selected, 
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      className="h-[52px] grow-0 shrink-0"
+      className="grow-0 shrink-0"
       // NativeWind v4 has documented issues with gap-* and
       // items-center/justify-center inside contentContainerClassName
       // specifically (nativewind/nativewind#671, #700) — kept as a
@@ -43,13 +43,14 @@ const StatusFilterTabs: React.FC<StatusFilterTabsProps> = ({ options, selected, 
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
             aria-pressed={active}
+            hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
             className="flex-row items-center gap-1.5 px-3 py-[7px] rounded-[18px] border"
             style={{
               backgroundColor: active ? colors.primary : colors.backgroundSecondary,
               borderColor: active ? colors.primary : colors.border,
             }}
           >
-            <Text style={{ color: active ? colors.onPrimary : colors.text, fontSize: 12, fontWeight: "600" }}>
+            <Text maxFontSizeMultiplier={1.3} style={{ color: active ? colors.onPrimary : colors.text, fontSize: 12, fontWeight: "600" }}>
               {option.label}
             </Text>
             {option.count !== undefined && (
