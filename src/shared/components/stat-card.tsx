@@ -26,11 +26,11 @@ export default function StatCard({
   const getBackgroundColor = () => {
     switch (type) {
       case "success":
-        return colors.successBackground || "#E6F4EA";
+        return colors.successContainer || "#E6F4EA";
       case "info":
-        return colors.infoBackground || "#E8F0FE";
+        return colors.infoContainer || "#E8F0FE";
       case "warning":
-        return colors.warningBackground || "#FEF7E0";
+        return colors.warningContainer || "#FEF7E0";
     }
   };
 

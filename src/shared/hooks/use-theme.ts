@@ -24,7 +24,8 @@ export function useTheme() {
   // actually chosen, which made a manual choice get silently discarded
   // the moment the OS scheme changed (or effectively on every render,
   // since the effect's own dependency included the scheme itself).
-  const resolvedTheme = themeMode === "system" ? (scheme ?? "light") : themeMode;
+  const resolvedTheme: "light" | "dark" =
+    (themeMode === "system" ? scheme : themeMode) === "dark" ? "dark" : "light";
 
   return {
     colors: Colors[resolvedTheme],

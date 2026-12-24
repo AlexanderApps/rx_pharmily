@@ -35,6 +35,25 @@ export const Colors = {
     primary: "#0066cc", // Rich, modern blue
     primaryDark: "#0052a3",
     primaryLight: "#e6f2ff",
+
+    // --- Additive design-system roles (see docs/DESIGN_DIRECTION.md) ---
+    canvas: "#F6F7F9", // desktop page background
+    surface: "#FFFFFF",
+    surfaceRaised: "#FFFFFF",
+    surfaceSunken: "#F0F1F4",
+    borderStrong: "#878D99",
+    textMuted: "#656C7A",
+    onPrimary: "#FFFFFF",
+    primaryContainer: "#E6F2FF",
+    onPrimaryContainer: "#004A99",
+    successContainer: "#E7F6EF",
+    onSuccessContainer: "#065F46", // derived (not in proposal table)
+    warningContainer: "#FDF1DC",
+    onWarningContainer: "#92400E", // derived (not in proposal table)
+    errorContainer: "#FCE8E8",
+    onErrorContainer: "#991B1B", // derived (not in proposal table)
+    infoContainer: "#E6F2FF", // info == primary today, so shares primaryContainer
+    focusRing: "#0066CC",
   },
   dark: {
     text: "#ffffff",
@@ -63,6 +82,25 @@ export const Colors = {
     primary: "#6ba3ff", // Light, readable blue
     primaryDark: "#5a92e6",
     primaryLight: "#1a3d7a", // Dark blue for tints
+
+    // --- Additive design-system roles (see docs/DESIGN_DIRECTION.md) ---
+    canvas: "#0E1013",
+    surface: "#16181C",
+    surfaceRaised: "#1D2025",
+    surfaceSunken: "#121418",
+    borderStrong: "#6B7280",
+    textMuted: "#8A919D",
+    onPrimary: "#0B1B33",
+    primaryContainer: "#14305A",
+    onPrimaryContainer: "#BCD6FF",
+    successContainer: "#12301F",
+    onSuccessContainer: "#A7F3D0", // derived (not in proposal table)
+    warningContainer: "#33250B",
+    onWarningContainer: "#FDE68A", // derived (not in proposal table)
+    errorContainer: "#3A1717",
+    onErrorContainer: "#FECACA", // derived (not in proposal table)
+    infoContainer: "#14305A", // info == primary today, so shares primaryContainer
+    focusRing: "#8DBBFF",
   },
 } as const;
 
@@ -101,6 +139,9 @@ export const Spacing = {
   four: 24,
   five: 32,
   six: 64,
+  // Additive steps from the proposed scale (2,4,8,12,16,24,32,48,64)
+  twelve: 12,
+  fortyEight: 48,
 } as const;
 
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
