@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, FlatList, Pressable, TextInput, ActivityIndicator, StyleSheet, Platform} from "react-native";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
@@ -13,10 +13,18 @@ import ChatListItem from "@/features/chat/components/chat-list-item";
 import ChatListSkeleton from "@/features/chat/components/chat-list-skeleton";
 import { useChatStore, UserSearchResult } from "@/features/chat/hooks/use-chat-data";
 import PermissionGate from "@/shared/components/permission-gate";
+import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
+import { ChatThread } from "@/app/chat/thread";
 
 export default function ChatListScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const breakpoint = useBreakpoint();
+  const { selected } = useLocalSearchParams<{ selected?: string }>();
+  // Wide web shows the list and the open thread side by side. The open
+  // conversation lives in the URL (?selected=<id>) so it survives reload and
+  // back/forward. Every other size keeps the list -> /chat/thread navigation.
+  const twoPane = Platform.OS === "web" && breakpoint === "wide";
   const conversations = useChatStore((state) => state.conversations);
   const messagesByConversation = useChatStore(
     (state) => state.messagesByConversation,
@@ -69,6 +77,10 @@ export default function ChatListScreen() {
 
   const openThread = (conversationId: string) => {
     markConversationRead(conversationId);
+    if (twoPane) {
+      router.setParams({ selected: conversationId });
+      return;
+    }
     router.push({ pathname: "/chat/thread", params: { id: conversationId } });
   };
 
@@ -90,8 +102,18 @@ export default function ChatListScreen() {
   return (
     <PermissionGate permission="chat.use" featureName="RxChat">
     <View
+      style={{
+        flex: 1,
+        flexDirection: "row",
+        backgroundColor: colors.background,
+      }}
+    >
+    <View
       className="flex-1"
       style={{
+        ...(twoPane
+          ? { flex: 0, flexBasis: 380, flexShrink: 0, borderRightWidth: 1, borderRightColor: colors.border }
+          : null),
         backgroundColor: colors.background,
         paddingTop: insets.top,
         paddingBottom: insets.bottom,
@@ -136,6 +158,7 @@ export default function ChatListScreen() {
         <Animated.View entering={FadeIn.duration(220)} style={{ flex: 1 }}>
           <FlatList
             data={sorted}
+            extraData={twoPane ? selected : null}
             keyExtractor={(item) => item.id}
             contentContainerStyle={
               sorted.length === 0 ? { flexGrow: 1 } : undefined
@@ -164,6 +187,7 @@ export default function ChatListScreen() {
                   conversation={item}
                   lastMessage={messages[messages.length - 1]}
                   onPress={() => openThread(item.id)}
+                  selected={twoPane && item.id === selected}
                 />
               );
             }}
@@ -250,6 +274,24 @@ export default function ChatListScreen() {
           )}
         />
       </BottomSheet>
+    </View>
+    {twoPane && (
+      <View style={{ flex: 1, minWidth: 0 }}>
+        {selected ? (
+          <ChatThread key={selected} conversationId={selected} embedded />
+        ) : (
+          <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 10 }}>
+            <MaterialCommunityIcons name="message-text-outline" size={44} color={colors.textSecondary} />
+            <Text className="text-[15px] font-semibold" style={{ color: colors.text }}>
+              Select a conversation
+            </Text>
+            <Text className="text-[13px]" style={{ color: colors.textSecondary }}>
+              Pick a chat from the list, or start a new one.
+            </Text>
+          </View>
+        )}
+      </View>
+    )}
     </View>
     </PermissionGate>
   );

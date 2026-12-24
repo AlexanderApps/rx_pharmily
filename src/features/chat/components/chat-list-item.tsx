@@ -38,12 +38,15 @@ interface ChatListItemProps {
   conversation: Conversation;
   lastMessage?: ChatMessage;
   onPress: () => void;
+  /** The conversation open in the two-pane layout. */
+  selected?: boolean;
 }
 
 const ChatListItem: React.FC<ChatListItemProps> = ({
   conversation,
   lastMessage,
   onPress,
+  selected = false,
 }) => {
   const { colors } = useTheme();
   const { participant, unreadCount, context } = conversation;
@@ -68,9 +71,11 @@ const ChatListItem: React.FC<ChatListItemProps> = ({
       onPress={onPress}
       onLongPress={handleLongPress}
       className="flex-row gap-3 px-4 py-3 items-start active:bg-background-element"
-      style={({ pressed }) => [
-        { backgroundColor: pressed ? colors.backgroundElement : "transparent" },
-      ]}
+      accessibilityState={{ selected }}
+      // A plain style object, not a (pressed) => style function: with
+      // NativeWind's className on Pressable the function form was not
+      // applied. The pressed tint still comes from className's active: state.
+      style={selected ? { backgroundColor: colors.primaryContainer } : undefined}
     >
       {isFacility ? (
         <View

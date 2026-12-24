@@ -46,10 +46,23 @@ import LinkPickerSheet, {
 // loop. One stable reference for the empty case fixes it.
 const EMPTY_MESSAGES: ChatMessage[] = [];
 
+/** Route screen: /chat/thread?id=<conversationId> (native, compact and regular web). */
 export default function ChatThreadScreen() {
+  return <ChatThread />;
+}
+
+interface ChatThreadProps {
+  /** Overrides the ?id route param. Used by the wide-web two-pane chat. */
+  conversationId?: string;
+  /** Rendered inside the two-pane chat: deleting clears the selection instead of going back. */
+  embedded?: boolean;
+}
+
+export function ChatThread({ conversationId, embedded = false }: ChatThreadProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const params = useLocalSearchParams<{ id: string }>();
+  const id = conversationId ?? params.id;
 
   const conversation = useChatStore((state) =>
     state.conversations.find((c) => c.id === id),
@@ -79,7 +92,8 @@ export default function ChatThreadScreen() {
       toast.error("Couldn't delete that conversation.");
       return;
     }
-    router.back();
+    if (embedded) router.setParams({ selected: undefined });
+    else router.back();
   };
 
   const listRef = useRef<FlatList>(null);
