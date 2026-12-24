@@ -21,7 +21,9 @@ export type MediscopeVisibilityRuleType =
   | "Specific Facility";
 
 export interface MediscopeVisibilityRule {
-  id: string;
+  // Unset on a rule that hasn't been saved yet (the add-rule sheet never
+  // assigns one; the DB generates it on insert).
+  id?: string;
   ruleType: MediscopeVisibilityRuleType;
   region?: string;
   facilityType?: string;

@@ -349,6 +349,7 @@ export const useChatStore = create<ChatStore>((set, get) => ({
       linkedEntity,
       media,
       createdAt: new Date(),
+      isDeleted: false,
       status: "sending",
     };
 

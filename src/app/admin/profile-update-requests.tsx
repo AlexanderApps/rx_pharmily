@@ -148,7 +148,6 @@ export default function AdminProfileUpdateRequestsScreen() {
         ListEmptyComponent={
           <EmptyState
             icon="account-edit-outline"
-            title="Nothing here"
             message={
               statusFilter === "pending"
                 ? "No pending profile update requests."

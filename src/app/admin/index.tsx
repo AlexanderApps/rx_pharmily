@@ -172,7 +172,20 @@ export default function AdminHubScreen() {
     return <Redirect href="/(tabs)/account" />;
   }
 
-  const cards = [
+  // Explicit item type: without it TypeScript infers `icon` as the union of
+  // just the first items' literals, so the superadmin-only cards pushed below
+  // (valid icons, just different ones) fail to type-check.
+  type AdminCard = {
+    key: string;
+    title: string;
+    description: string;
+    icon: keyof typeof MaterialCommunityIcons.glyphMap;
+    color: string;
+    count: number;
+    countLabel?: string;
+    route: string;
+  };
+  const cards: AdminCard[] = [
     {
       key: "ads",
       title: "Ad Management",

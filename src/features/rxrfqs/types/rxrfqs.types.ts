@@ -1,4 +1,4 @@
-export type RfqsFilter = "regions" | "categories" | "facilityTypes";
+export type RfqsFilter = "regions" | "categories";
 
 export type FilterType = "region" | "category" | "facilityType";
 

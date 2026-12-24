@@ -8,7 +8,8 @@ export type DonationVisibilityRuleType =
   | "Specific Facility";
 
 export interface DonationVisibilityRule {
-  id: string;
+  // Unset on a rule that hasn't been saved yet; the DB generates it.
+  id?: string;
   ruleType: DonationVisibilityRuleType;
   region?: string;
   facilityType?: string;

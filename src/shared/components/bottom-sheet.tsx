@@ -67,7 +67,9 @@ interface BottomSheetProps {
   handleIndicatorStyle?: StyleProp<ViewStyle>;
 }
 
-const BottomSheet = React.forwardRef<BottomSheetModal, BottomSheetProps>(
+// Typed as the shared handle (same as bottom-sheet.web.tsx) so one ref type
+// works on both platforms; gorhom's BottomSheetModal instance satisfies it.
+const BottomSheet = React.forwardRef<BottomSheetModalHandle, BottomSheetProps>(
   (
     {
       children,
@@ -103,7 +105,7 @@ const BottomSheet = React.forwardRef<BottomSheetModal, BottomSheetProps>(
     const internalRef = useRef<BottomSheetModal>(null);
 
     const bottomSheetRef =
-      (ref as React.RefObject<BottomSheetModal>) || internalRef;
+      (ref as unknown as React.RefObject<BottomSheetModal>) || internalRef;
 
     // Default animation configs
     const defaultAnimationConfigs = useBottomSheetTimingConfigs({

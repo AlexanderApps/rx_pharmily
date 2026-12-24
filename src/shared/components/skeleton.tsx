@@ -4,7 +4,7 @@ import { useTheme } from "@/shared/hooks/use-theme";
 
 interface SkeletonProps {
   width?: DimensionValue;
-  height?: number;
+  height?: DimensionValue;
   borderRadius?: number;
   style?: ViewStyle;
 }

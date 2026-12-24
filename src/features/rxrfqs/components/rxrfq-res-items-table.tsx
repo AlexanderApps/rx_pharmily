@@ -388,10 +388,11 @@ const RxRfqResponseItemsTable: React.FC<RxRfqResponseItemsTableProps> = ({
           activeRfqItem ??
           ({
             id: "",
-            product: "",
+            productId: "",
             quantity: 0,
+            uom: "",
             allowAlternatives: false,
-          } as RxRfqItem)
+          } satisfies RxRfqItem)
         }
         onClose={handleClose}
         onSave={handleSave}

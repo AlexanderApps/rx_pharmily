@@ -130,7 +130,7 @@ export default function AdminReferenceDataScreen() {
     return (item as UnitOfMeasurement | MedicationCategory | Region | JobCategory | RxRfqCategory | InsuranceProvider | FacilityTypeOption).name;
   };
 
-  const activeList =
+  const activeList: EditingItem[] =
     activeTab === "units"
       ? units
       : activeTab === "categories"

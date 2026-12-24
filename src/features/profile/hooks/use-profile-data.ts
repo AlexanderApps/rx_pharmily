@@ -19,6 +19,8 @@ import {
   KycEntityType,
   KycRecord,
   OrganizationCreationRequest,
+  OrganizationMembership,
+  OrganizationMembershipRequest,
   OrganizationCreationRequestFormData,
   OrganizationProfile,
   OrganizationProfileFormData,
@@ -115,6 +117,8 @@ const EMPTY_USER: UserProfile = {
   isAvailableAsSuperintendent: false,
   isBanned: false,
   isSuspended: false,
+  avgRating: 0,
+  ratingCount: 0,
 };
 
 function mapKycFields(row: any): KycRecord {
@@ -1375,7 +1379,7 @@ export const useProfileStore = create<ProfileStore>((set, get) => ({
         "kyc_decision",
         `${isSelf ? "You are" : `${entityName ?? "Your submission"} is`} verified`,
         `${isSelf ? "Your submission" : entityName ?? "Your submission"} has been verified.`,
-        { pathname: entityType === "user" ? "/profile/user-profile" : entityType === "facility" ? "/profile/facility-profile" : "/profile/organization-profile" },
+        { pathname: entityType === "facility" ? "/profile/facility-profile" : "/profile/organization-profile" },
       );
     }
   },
@@ -1434,7 +1438,7 @@ export const useProfileStore = create<ProfileStore>((set, get) => ({
         "kyc_decision",
         `Verification needs attention`,
         `${isSelf ? "Your submission" : entityName ?? "Your submission"} was not approved: ${reason}`,
-        { pathname: entityType === "user" ? "/profile/user-profile" : entityType === "facility" ? "/profile/facility-profile" : "/profile/organization-profile" },
+        { pathname: entityType === "facility" ? "/profile/facility-profile" : "/profile/organization-profile" },
       );
     }
   },
