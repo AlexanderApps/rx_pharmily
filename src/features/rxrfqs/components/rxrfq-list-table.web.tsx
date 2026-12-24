@@ -46,6 +46,7 @@ const RxRfqListTable: React.FC<RxRfqListTableProps> = ({
   rfqs,
   onRowPress,
   isCreatorView = false,
+  loading = false,
   emptyMessage,
 }) => {
   const { colors } = useTheme();
@@ -66,7 +67,7 @@ const RxRfqListTable: React.FC<RxRfqListTableProps> = ({
       {
         key: "code",
         label: "Code",
-        width: 104,
+        width: 164,
         sortable: true,
         render: (r) => r.code,
       },
@@ -180,6 +181,7 @@ const RxRfqListTable: React.FC<RxRfqListTableProps> = ({
       onRowPress={(r) => onRowPress(r.id)}
       sort={sort}
       onSortChange={setSort}
+      loading={loading}
       emptyState={<EmptyState icon="file-document-outline" message={emptyMessage} />}
     />
   );

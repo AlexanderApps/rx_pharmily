@@ -70,7 +70,7 @@ const MediscopeListTable: React.FC<MediscopeListTableProps> = ({
       {
         key: "code",
         label: "Code",
-        width: 104,
+        width: 156,
         sortable: true,
         render: (r) => r.code,
       },
@@ -78,7 +78,7 @@ const MediscopeListTable: React.FC<MediscopeListTableProps> = ({
         key: "product",
         label: "Product",
         flex: 1,
-        minWidth: 180,
+        minWidth: 160,
         sortable: true,
         render: (r) => (
           <View style={{ minWidth: 0, maxWidth: "100%" }}>

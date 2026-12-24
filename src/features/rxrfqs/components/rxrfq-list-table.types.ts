@@ -6,6 +6,8 @@ export interface RxRfqListTableProps {
   onRowPress: (id: string) => void;
   /** Mirrors RxRfqListContainer's `isCreatorView` (shows the Responses column). */
   isCreatorView?: boolean;
+  /** True while the store is fetching. */
+  loading?: boolean;
   /** Shown when `rfqs` is empty. */
   emptyMessage: string;
 }

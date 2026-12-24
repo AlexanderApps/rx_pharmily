@@ -26,6 +26,7 @@ export default function MyRxRfqScreen() {
   const { colors } = useTheme();
   const rxrfqMarketPlace = useRxRfqsStore((state) => state.rxrfqMarketPlace);
   const rxrfqs = useRxRfqsStore((state) => state.rxrfqs);
+  const isLoading = useRxRfqsStore((state) => state.isLoading);
 
   // 1. Deriving state directly from query params fixes navigation bugs
   const activeFilter = React.useMemo<FilterType>(() => {
@@ -162,7 +163,8 @@ export default function MyRxRfqScreen() {
                   rfqs={displayRfqs}
                   isCreatorView
                   onRowPress={openRfq}
-                  emptyMessage="No RxRfqs found"
+                  loading={isLoading}
+                  emptyMessage="No RxRFQs found"
                 />
               </MaxWidthLayout>
             </ScrollView>
