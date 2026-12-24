@@ -318,12 +318,4 @@ export const useRxJobsStore = create<RxJobsStore>((set, get) => ({
       applications: state.applications.map((a) => (a.id === applicationId ? { ...a, status } : a)),
     }));
   },
-
-  toggleSaveJob: (jobId) => {
-    set((state) => ({
-      savedJobIds: state.savedJobIds.includes(jobId)
-        ? state.savedJobIds.filter((id) => id !== jobId)
-        : [...state.savedJobIds, jobId],
-    }));
-  },
 }));
