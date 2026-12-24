@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { supabase } from "@/lib/supabase";
 import { requireUserId } from "@/lib/supabase-store-helpers";
+import { toast } from "@/shared/hooks/use-toast";
 import {
   Ad,
   AdAuthor,
