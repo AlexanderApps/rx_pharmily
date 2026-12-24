@@ -80,6 +80,7 @@ function DataTable<T>({
   onRowPress,
   sort,
   onSortChange,
+  selectedKey = null,
   loading = false,
   emptyState,
   density = "comfortable",
@@ -319,6 +320,7 @@ function DataTable<T>({
         rows.map((row, index) => {
           const isLast = index === rows.length - 1;
           const interactive = !!onRowPress;
+          const selected = selectedKey !== null && rowKey(row) === selectedKey;
           const keyHandler = {
             onKeyDown: (e: WebKeyEvent) => handleRowKeyDown(e, index, row),
           } as object;
@@ -329,6 +331,7 @@ function DataTable<T>({
                 rowRefs.current[index] = el;
               }}
               role="row"
+              aria-selected={selected || undefined}
               tabIndex={index === safeActive ? 0 : -1}
               style={scrollMarginForStickyHeader}
               disabled={!interactive}
@@ -343,7 +346,11 @@ function DataTable<T>({
                       flexDirection: "row",
                       alignItems: "center",
                       minHeight: rowHeight,
-                      backgroundColor: hovered && interactive ? colors.surfaceSunken : "transparent",
+                      backgroundColor: selected
+                        ? colors.primaryContainer
+                        : hovered && interactive
+                          ? colors.surfaceSunken
+                          : "transparent",
                       borderBottomWidth: isLast ? 0 : 1,
                       borderBottomColor: colors.border,
                       borderBottomLeftRadius: isLast ? innerRadius : 0,

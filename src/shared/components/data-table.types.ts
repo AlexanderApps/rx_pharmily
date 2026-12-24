@@ -41,6 +41,8 @@ export interface DataTableProps<T> {
   sort?: DataTableSort | null;
   /** Receives the next sort (asc, then desc, then null = default order). */
   onSortChange?: (sort: DataTableSort | null) => void;
+  /** `rowKey` of the row shown in a side panel; it is highlighted and aria-selected. */
+  selectedKey?: string | null;
   loading?: boolean;
   /** Rendered inside the table frame when there are no rows and not loading. */
   emptyState?: React.ReactNode;
