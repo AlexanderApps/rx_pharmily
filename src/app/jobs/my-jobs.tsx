@@ -9,6 +9,13 @@ import { ThemedText } from "@/shared/components/themed-text";
 import { ThemedView } from "@/shared/components/themed-view";
 import JobListContainer from "@/features/rxjobs/components/job-list-container";
 import { useRxJobsStore } from "@/features/rxjobs/hooks/use-rxjobs-data";
+import JobListTable from "@/features/rxjobs/components/job-list-table";
+import { useListViewPreference, type ListView } from "@/shared/hooks/use-list-view-preference";
+import PageHeader from "@/shared/components/page-header";
+import MaxWidthLayout from "@/shared/components/max-width-layout";
+import FilterBar from "@/shared/components/filter-bar";
+import ViewToggle from "@/shared/components/view-toggle";
+import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
 
 // Jobs has a simpler status model than RxRFQ/MediScope/Donations (no
 // draft-equivalent state — a posting is open the moment it's created) —
@@ -60,6 +67,110 @@ export default function MyJobsScreen() {
   const handleFilterPress = (filterItem: string) => {
     router.setParams({ filter: filterItem.toLowerCase().replace(/ /g, "-") });
   };
+
+  // Row activation (table) and card press (cards) share this one handler.
+  const openJob = (id: string) => router.push({ pathname: "/jobs/job-details", params: { id } });
+
+  // --- Web table layout (regular and above only) -------------------------
+  // Native and compact web keep the original screen below, untouched. The
+  // search text only exists in the web layout, so elsewhere the list is
+  // exactly filteredJobs.
+  const breakpoint = useBreakpoint();
+  const useWebTableLayout = Platform.OS === "web" && breakpoint !== "compact";
+  const [view, setView] = useListViewPreference("rxpharmily:jobs-view");
+  const [query, setQuery] = React.useState("");
+  const isLoading = useRxJobsStore((state) => state.isLoading);
+
+  const displayJobs = React.useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!useWebTableLayout || !q) return filteredJobs;
+    return filteredJobs.filter(
+      (j) =>
+        j.title.toLowerCase().includes(q) ||
+        j.companyName.toLowerCase().includes(q) ||
+        j.location.toLowerCase().includes(q),
+    );
+  }, [filteredJobs, query, useWebTableLayout]);
+
+  if (useWebTableLayout) {
+    const activeFilters = [
+      ...(activeFilter !== "All"
+        ? [{ key: "status", label: `Status: ${activeFilter}`, onRemove: () => handleFilterPress("All") }]
+        : []),
+      ...(query.trim()
+        ? [{ key: "search", label: `Search: ${query.trim()}`, onRemove: () => setQuery("") }]
+        : []),
+    ];
+
+    return (
+      <ThemedView className="flex-1">
+        <SafeAreaView style={{ flex: 1 }}>
+          <PageHeader
+            title="My Jobs"
+            subtitle="Manage and track your job postings"
+            breadcrumbs={[{ label: "Jobs", href: "/jobs" }, { label: "My Jobs" }]}
+            primaryAction={{
+              label: "Post a job",
+              icon: "plus",
+              onPress: () => router.push("/jobs/post-job"),
+            }}
+            contentSize="wide"
+          />
+
+          <View style={{ paddingHorizontal: 24, paddingTop: 16, paddingBottom: 12 }}>
+            <MaxWidthLayout size="wide">
+              <FilterBar
+                searchValue={query}
+                onSearchChange={setQuery}
+                searchPlaceholder="Search title, company or location"
+                statusOptions={JOB_FILTERS.map((f) => ({ value: f, label: f }))}
+                statusValue={activeFilter}
+                onStatusChange={handleFilterPress}
+                activeFilters={activeFilters}
+                onClearAll={() => {
+                  setQuery("");
+                  handleFilterPress("All");
+                }}
+                resultCount={displayJobs.length}
+                resultNoun={{ singular: "job", plural: "jobs" }}
+                trailing={
+                  <ViewToggle<ListView>
+                    accessibilityLabel="Display as"
+                    value={view}
+                    onChange={setView}
+                    options={[
+                      { value: "table", label: "Table", icon: "table" },
+                      { value: "cards", label: "Cards", icon: "view-grid-outline" },
+                    ]}
+                  />
+                }
+              />
+            </MaxWidthLayout>
+          </View>
+
+          {view === "table" ? (
+            <ScrollView
+              style={{ flex: 1 }}
+              contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 40 }}
+            >
+              <MaxWidthLayout size="wide">
+                <JobListTable
+                  jobs={displayJobs}
+                  onRowPress={openJob}
+                  loading={isLoading}
+                  emptyMessage="No jobs found"
+                />
+              </MaxWidthLayout>
+            </ScrollView>
+          ) : (
+            <ThemedView style={{ flex: 1 }}>
+              <JobListContainer jobs={displayJobs} onCardPress={openJob} />
+            </ThemedView>
+          )}
+        </SafeAreaView>
+      </ThemedView>
+    );
+  }
 
   return (
     <ThemedView className="flex-1">
