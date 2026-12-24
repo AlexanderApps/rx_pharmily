@@ -8,6 +8,13 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useTheme } from "@/shared/hooks/use-theme";
 import { Ionicons } from "@expo/vector-icons";
 import RxRfqListContainer from "@/features/rxrfqs/components/rxrfq-list-container";
+import RxRfqListTable from "@/features/rxrfqs/components/rxrfq-list-table";
+import { useRxRfqViewPreference, type RxRfqView } from "@/features/rxrfqs/hooks/use-rxrfq-view-preference";
+import PageHeader from "@/shared/components/page-header";
+import MaxWidthLayout from "@/shared/components/max-width-layout";
+import FilterBar from "@/shared/components/filter-bar";
+import ViewToggle from "@/shared/components/view-toggle";
+import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
 import { useRxRfqsStore } from "@/features/rxrfqs/hooks/use-rxrfq-data";
 import { useProfileStore } from "@/features/profile/hooks/use-profile-data";
 
@@ -63,6 +70,111 @@ export default function MyRxRfqScreen() {
   const handleFilterPress = (filterItem: string) => {
     router.setParams({ filter: filterItem.toLowerCase() });
   };
+
+  // Row activation (table) and card press (cards) share this one handler.
+  const openRfq = (id: string) =>
+    router.push({
+      pathname: "/rfqs/rxrfq-details-screen",
+      params: { id },
+    });
+
+  // --- Web table layout (regular and above only) -------------------------
+  // Native and compact web keep the original screen below, untouched. The
+  // search text only exists in the web layout, so elsewhere the list is
+  // exactly filteredRfqs.
+  const breakpoint = useBreakpoint();
+  const useWebTableLayout = Platform.OS === "web" && breakpoint !== "compact";
+  const [view, setView] = useRxRfqViewPreference();
+  const [query, setQuery] = React.useState("");
+
+  const displayRfqs = React.useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!useWebTableLayout || !q) return filteredRfqs;
+    return filteredRfqs.filter(
+      (rfq) =>
+        rfq.code.toLowerCase().includes(q) ||
+        rfq.facilityName.toLowerCase().includes(q) ||
+        rfq.facilityLocation.toLowerCase().includes(q),
+    );
+  }, [filteredRfqs, query, useWebTableLayout]);
+
+  if (useWebTableLayout) {
+    const activeFilters = [
+      ...(activeFilter !== "All"
+        ? [{ key: "status", label: `Status: ${activeFilter}`, onRemove: () => handleFilterPress("All") }]
+        : []),
+      ...(query.trim()
+        ? [{ key: "search", label: `Search: ${query.trim()}`, onRemove: () => setQuery("") }]
+        : []),
+    ];
+
+    return (
+      <ThemedView className="flex-1">
+        <SafeAreaView style={{ flex: 1 }}>
+          <PageHeader
+            title="My RxRFQs"
+            subtitle="Manage and track your requests for quotations"
+            breadcrumbs={[{ label: "RxRFQs", href: "/rfqs" }, { label: "My RxRFQs" }]}
+            contentSize="wide"
+          />
+
+          <View style={{ paddingHorizontal: 24, paddingTop: 16, paddingBottom: 12 }}>
+            <MaxWidthLayout size="wide">
+              <FilterBar
+                searchValue={query}
+                onSearchChange={setQuery}
+                searchPlaceholder="Search code or facility"
+                statusOptions={RFQ_FILTERS.map((f) => ({ value: f, label: f }))}
+                statusValue={activeFilter}
+                onStatusChange={handleFilterPress}
+                activeFilters={activeFilters}
+                onClearAll={() => {
+                  setQuery("");
+                  handleFilterPress("All");
+                }}
+                resultCount={displayRfqs.length}
+                resultNoun={{ singular: "RxRFQ", plural: "RxRFQs" }}
+                trailing={
+                  <ViewToggle<RxRfqView>
+                    accessibilityLabel="Display as"
+                    value={view}
+                    onChange={setView}
+                    options={[
+                      { value: "table", label: "Table", icon: "table" },
+                      { value: "cards", label: "Cards", icon: "view-grid-outline" },
+                    ]}
+                  />
+                }
+              />
+            </MaxWidthLayout>
+          </View>
+
+          {view === "table" ? (
+            // One vertical scroller for the whole table (rows are rendered
+            // directly, not virtualised); the table's sticky header sticks
+            // to this ScrollView.
+            <ScrollView
+              style={{ flex: 1 }}
+              contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 40 }}
+            >
+              <MaxWidthLayout size="wide">
+                <RxRfqListTable
+                  rfqs={displayRfqs}
+                  isCreatorView
+                  onRowPress={openRfq}
+                  emptyMessage="No RxRfqs found"
+                />
+              </MaxWidthLayout>
+            </ScrollView>
+          ) : (
+            <ThemedView style={{ flex: 1 }}>
+              <RxRfqListContainer rfqs={displayRfqs} isCreatorView onCardPress={openRfq} />
+            </ThemedView>
+          )}
+        </SafeAreaView>
+      </ThemedView>
+    );
+  }
 
   return (
     <ThemedView className="flex-1">
@@ -137,12 +249,7 @@ export default function MyRxRfqScreen() {
           <RxRfqListContainer
             rfqs={filteredRfqs}
             isCreatorView
-            onCardPress={(id) =>
-              router.push({
-                pathname: "/rfqs/rxrfq-details-screen",
-                params: { id },
-              })
-            }
+            onCardPress={openRfq}
           />
         </ThemedView>
       </SafeAreaView>

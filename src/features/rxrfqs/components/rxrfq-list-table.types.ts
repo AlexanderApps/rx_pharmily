@@ -1,0 +1,11 @@
+import type { RxRfqCardData } from "@/features/rxrfqs/types/rxrfqs.types";
+
+export interface RxRfqListTableProps {
+  rfqs: RxRfqCardData[];
+  /** Same handler the card list gets as `onCardPress`. */
+  onRowPress: (id: string) => void;
+  /** Mirrors RxRfqListContainer's `isCreatorView` (shows the Responses column). */
+  isCreatorView?: boolean;
+  /** Shown when `rfqs` is empty. */
+  emptyMessage: string;
+}
