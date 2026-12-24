@@ -6,7 +6,7 @@ import {
   Pressable,
   TextInput,
   Modal, Platform} from "react-native";
-import { router, Redirect } from "expo-router";
+import { router, Redirect, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useTheme } from "@/shared/hooks/use-theme";
@@ -16,6 +16,16 @@ import { useProfileStore } from "@/features/profile/hooks/use-profile-data";
 import KycStatusBadge from "@/features/profile/components/kyc-status-badge";
 import { toast } from "@/shared/hooks/use-toast";
 import StatusFilterTabs from "@/shared/components/status-filter-tabs";
+import RequestQueueTable from "@/features/profile/components/request-queue-table";
+import type { RequestQueueRow } from "@/features/profile/components/request-queue-table.types";
+import { REQUEST_STATUS_META } from "@/features/profile/components/request-status-meta";
+import PageHeader from "@/shared/components/page-header";
+import MaxWidthLayout from "@/shared/components/max-width-layout";
+import FilterBar from "@/shared/components/filter-bar";
+import SidePanelLayout from "@/shared/components/side-panel";
+import Chip from "@/shared/components/chip";
+import Badge from "@/shared/components/badge";
+import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
 
 type Tab = "facilities" | "organizations" | "members" | "orgMembers" | "links";
 type SelectedRequest = { tab: Tab; id: string } | null;
@@ -66,7 +76,26 @@ export default function FacilityOrgRequestsScreen() {
   }, []);
 
   const [tab, setTab] = useState<Tab>("facilities");
-  const [selected, setSelected] = useState<SelectedRequest>(null);
+  // --- Web table layout (regular and above only) -------------------------
+  // The request open in the side panel lives in the URL there
+  // (?selected=<tab>:<id>). Native and compact web keep the modal and plain
+  // local state.
+  const breakpoint = useBreakpoint();
+  const useWebTableLayout = Platform.OS === "web" && breakpoint !== "compact";
+  const { selected: selectedParam } = useLocalSearchParams<{ selected?: string }>();
+  const [localSelected, setLocalSelected] = useState<SelectedRequest>(null);
+  const selected: SelectedRequest = useMemo(() => {
+    if (!useWebTableLayout) return localSelected;
+    if (!selectedParam) return null;
+    const i = selectedParam.indexOf(":");
+    if (i < 0) return null;
+    return { tab: selectedParam.slice(0, i) as Tab, id: selectedParam.slice(i + 1) };
+  }, [useWebTableLayout, localSelected, selectedParam]);
+  const setSelected = (s: SelectedRequest) => {
+    if (useWebTableLayout) router.setParams({ selected: s ? `${s.tab}:${s.id}` : undefined });
+    else setLocalSelected(s);
+  };
+  const [query, setQuery] = useState("");
   const [rejecting, setRejecting] = useState(false);
   const [reasonText, setReasonText] = useState("");
   const [requesterMemberships, setRequesterMemberships] = useState<
@@ -186,6 +215,60 @@ export default function FacilityOrgRequestsScreen() {
       .finally(() => setLoadingOrgMemberships(false));
   }, [orgMemberRequest?.id]);
 
+  // A deep link to ?selected=<tab>:<id> switches to that request's tab.
+  useEffect(() => {
+    if (useWebTableLayout && selected?.tab && selected.tab !== tab) setTab(selected.tab);
+  }, [useWebTableLayout, selected?.tab]);
+
+  // Normalised rows for the web table, one list per request kind.
+  const tableRows = useMemo<RequestQueueRow[]>(() => {
+    const q = query.trim().toLowerCase();
+    const rows: RequestQueueRow[] =
+      tab === "facilities"
+        ? filteredFacilities.map((r) => ({
+            id: r.id,
+            title: r.name,
+            subtitle: `${r.type} \u00b7 ${r.location}, ${r.region}`,
+            status: r.status,
+            createdAt: r.createdAt,
+          }))
+        : tab === "organizations"
+          ? filteredOrgs.map((r) => ({
+              id: r.id,
+              title: r.name,
+              subtitle: `${r.type}${r.headquartersLocation ? ` \u00b7 ${r.headquartersLocation}` : ""}`,
+              status: r.status,
+              createdAt: r.createdAt,
+            }))
+          : tab === "members"
+            ? filteredMembers.map((r) => ({
+                id: r.id,
+                title: r.requesterName,
+                subtitle: r.requesterEmail,
+                status: r.status,
+                createdAt: r.createdAt,
+                requesterKyc: r.requesterKycStatus,
+              }))
+            : tab === "orgMembers"
+              ? filteredOrgMembers.map((r) => ({
+                  id: r.id,
+                  title: r.requesterName,
+                  subtitle: r.requesterEmail,
+                  status: r.status,
+                  createdAt: r.createdAt,
+                  requesterKyc: r.requesterKycStatus,
+                }))
+              : filteredLinks.map((r) => ({
+                  id: r.id,
+                  title: r.facilityName,
+                  subtitle: `wants to join ${r.organizationName}`,
+                  status: r.status,
+                  createdAt: r.createdAt,
+                }));
+    if (!q) return rows;
+    return rows.filter((r) => r.title.toLowerCase().includes(q) || r.subtitle.toLowerCase().includes(q));
+  }, [tab, query, filteredFacilities, filteredOrgs, filteredMembers, filteredOrgMembers, filteredLinks]);
+
   if (!isAdmin) {
     return <Redirect href="/(tabs)/account" />;
   }
@@ -227,200 +310,8 @@ export default function FacilityOrgRequestsScreen() {
     { key: "links", label: "Facility→Org", count: pendingLinks.length },
   ];
 
-  return (
-    <SafeAreaView className="flex-1" style={{ backgroundColor: colors.background }}>
-      {/* Header */}
-      <View
-        className="flex-row items-center gap-3 px-4 py-3 border-b"
-        style={{ borderBottomColor: colors.border }}
-      >
-        {Platform.OS !== "web" && (
-        <Pressable onPress={() => router.back()} className="p-1">
-          <MaterialCommunityIcons name="arrow-left" size={22} color={colors.text} />
-        </Pressable>
-        )}
-        <Text className="text-[17px] font-bold" style={{ color: colors.text }}>
-          Facility & Org Requests
-        </Text>
-      </View>
-
-      {/* Tabs */}
-      <View className="flex-row border-b" style={{ borderBottomColor: colors.border }}>
-        {TABS.map((t) => (
-          <Pressable
-            key={t.key}
-            onPress={() => setTab(t.key)}
-            className="flex-1 items-center py-3"
-          >
-            <View className="flex-row items-center gap-1.5">
-              <Text
-                className="text-xs"
-                style={{
-                  color: tab === t.key ? colors.primary : colors.textSecondary,
-                  fontWeight: tab === t.key ? "700" : "500",
-                }}
-              >
-                {t.label}
-              </Text>
-              {t.count > 0 && (
-                <View
-                  className="min-w-4 h-4 rounded-full px-1 items-center justify-center"
-                  style={{ backgroundColor: colors.error }}
-                >
-                  <Text className="text-white text-[10px] font-bold">
-                    {t.count > 99 ? "99+" : t.count}
-                  </Text>
-                </View>
-              )}
-            </View>
-            {tab === t.key && (
-              <View
-                className="h-0.5 w-[60%] rounded-sm mt-2"
-                style={{ backgroundColor: colors.primary }}
-              />
-            )}
-          </Pressable>
-        ))}
-      </View>
-
-      <StatusFilterTabs
-        options={[
-          { key: "pending", label: "Pending" },
-          { key: "approved", label: "Approved" },
-          { key: "rejected", label: "Rejected" },
-          { key: "all", label: "All" },
-        ]}
-        selected={statusFilter}
-        onSelect={(key) => setStatusFilter(key as typeof statusFilter)}
-      />
-
-      <ScrollView contentContainerClassName="p-4 gap-2.5">
-        {tab === "facilities" &&
-          (filteredFacilities.length === 0 ? (
-            <EmptyState colors={colors} text="No facility requests here." />
-          ) : (
-            filteredFacilities.map((r) => (
-              <RequestCard
-                key={r.id}
-                colors={colors}
-                title={r.name}
-                subtitle={`${r.type} · ${r.location}, ${r.region}`}
-                trailing={
-                  r.status !== "pending" ? (
-                    <RequestStatusBadge colors={colors} status={r.status} />
-                  ) : undefined
-                }
-                onPress={() => setSelected({ tab: "facilities", id: r.id })}
-              />
-            ))
-          ))}
-
-        {tab === "organizations" &&
-          (filteredOrgs.length === 0 ? (
-            <EmptyState colors={colors} text="No organization requests here." />
-          ) : (
-            filteredOrgs.map((r) => (
-              <RequestCard
-                key={r.id}
-                colors={colors}
-                title={r.name}
-                subtitle={`${r.type}${r.headquartersLocation ? ` · ${r.headquartersLocation}` : ""}`}
-                trailing={
-                  r.status !== "pending" ? (
-                    <RequestStatusBadge colors={colors} status={r.status} />
-                  ) : undefined
-                }
-                onPress={() => setSelected({ tab: "organizations", id: r.id })}
-              />
-            ))
-          ))}
-
-        {tab === "members" &&
-          (filteredMembers.length === 0 ? (
-            <EmptyState colors={colors} text="No membership requests here." />
-          ) : (
-            filteredMembers.map((r) => (
-              <RequestCard
-                key={r.id}
-                colors={colors}
-                title={r.requesterName}
-                subtitle={r.requesterEmail}
-                trailing={
-                  <View className="flex-row items-center gap-1.5">
-                    {r.status !== "pending" && (
-                      <RequestStatusBadge colors={colors} status={r.status} />
-                    )}
-                    <KycStatusBadge status={r.requesterKycStatus} compact />
-                  </View>
-                }
-                onPress={() => setSelected({ tab: "members", id: r.id })}
-              />
-            ))
-          ))}
-
-        {tab === "orgMembers" &&
-          (filteredOrgMembers.length === 0 ? (
-            <EmptyState colors={colors} text="No organization membership requests here." />
-          ) : (
-            filteredOrgMembers.map((r) => (
-              <RequestCard
-                key={r.id}
-                colors={colors}
-                title={r.requesterName}
-                subtitle={r.requesterEmail}
-                trailing={
-                  <View className="flex-row items-center gap-1.5">
-                    {r.status !== "pending" && (
-                      <RequestStatusBadge colors={colors} status={r.status} />
-                    )}
-                    <KycStatusBadge status={r.requesterKycStatus} compact />
-                  </View>
-                }
-                onPress={() => setSelected({ tab: "orgMembers", id: r.id })}
-              />
-            ))
-          ))}
-
-        {tab === "links" &&
-          (filteredLinks.length === 0 ? (
-            <EmptyState colors={colors} text="No facility-to-organization requests here." />
-          ) : (
-            filteredLinks.map((r) => (
-              <RequestCard
-                key={r.id}
-                colors={colors}
-                title={r.facilityName}
-                subtitle={`wants to join ${r.organizationName}`}
-                trailing={
-                  r.status !== "pending" ? (
-                    <RequestStatusBadge colors={colors} status={r.status} />
-                  ) : undefined
-                }
-                onPress={() => setSelected({ tab: "links", id: r.id })}
-              />
-            ))
-          ))}
-
-        <View className="h-6" />
-      </ScrollView>
-
-      {/* Detail Modal */}
-      <Modal visible={!!selected} transparent animationType="fade" onRequestClose={closeDetail}>
-        <View className="flex-1 bg-black/50 items-center justify-center p-6">
-          <View
-            className="w-full rounded-2xl p-5 gap-1"
-            style={{ backgroundColor: colors.background, maxWidth: 480, maxHeight: "85%" }}
-          >
-            <View className="flex-row items-center justify-between mb-2">
-              <Text className="text-base font-bold" style={{ color: colors.text }}>
-                Request Details
-              </Text>
-              <Pressable onPress={closeDetail} hitSlop={8}>
-                <MaterialCommunityIcons name="close" size={22} color={colors.textSecondary} />
-              </Pressable>
-            </View>
-
-            <ScrollView className="max-h-[70%]" contentContainerClassName="pb-2">
+  const detailBody = (
+    <>
               {memberRequest && (
                 <>
                   <DetailSection colors={colors} label="Requester">
@@ -701,8 +592,11 @@ export default function FacilityOrgRequestsScreen() {
                   </DetailSection>
                 </>
               )}
-            </ScrollView>
+    </>
+  );
 
+  const detailFooter = (
+    <>
             {selectedStatus !== "pending" ? (
               <View
                 className="flex-row items-center gap-2 p-3 rounded-[10px]"
@@ -776,6 +670,310 @@ export default function FacilityOrgRequestsScreen() {
                 </Pressable>
               </View>
             )}
+    </>
+  );
+
+  if (useWebTableLayout) {
+    const kindLabel = (k: Tab) => TABS.find((x) => x.key === k)?.label ?? "";
+    const titleLabel = tab === "members" || tab === "orgMembers" ? "Requester" : tab === "links" ? "Facility" : tab === "facilities" ? "Facility" : "Organization";
+    const statusOptions = [
+      { value: "pending", label: "Pending" },
+      { value: "approved", label: "Approved" },
+      { value: "rejected", label: "Rejected" },
+      { value: "all", label: "All" },
+    ];
+    const activeFilters = [
+      ...(statusFilter !== "pending"
+        ? [{ key: "status", label: `Status: ${statusFilter === "all" ? "All" : REQUEST_STATUS_META[statusFilter].label}`, onRemove: () => setStatusFilter("pending") }]
+        : []),
+      ...(query.trim()
+        ? [{ key: "search", label: `Search: ${query.trim()}`, onRemove: () => setQuery("") }]
+        : []),
+    ];
+    const selStatus = selectedStatus ? REQUEST_STATUS_META[selectedStatus as keyof typeof REQUEST_STATUS_META] : null;
+    const heading = memberRequest
+      ? { title: memberRequest.requesterName, subtitle: "Facility membership request" }
+      : orgMemberRequest
+        ? { title: orgMemberRequest.requesterName, subtitle: "Organization membership request" }
+        : linkRequest
+          ? { title: linkRequest.facilityName, subtitle: `Facility \u2192 ${linkRequest.organizationName}` }
+          : facilityRequest
+            ? { title: facilityRequest.name, subtitle: "New facility request" }
+            : orgRequest
+              ? { title: orgRequest.name, subtitle: "New organization request" }
+              : { title: "", subtitle: undefined as string | undefined };
+
+    return (
+      <SafeAreaView className="flex-1" style={{ backgroundColor: colors.background }}>
+        <PageHeader
+          title="Facility & Org Requests"
+          subtitle={`${pendingFacilities.length + pendingOrgs.length + pendingMembers.length + pendingOrgMembers.length + pendingLinks.length} pending`}
+          breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: "Facility & Org Requests" }]}
+          contentSize="wide"
+        />
+        <SidePanelLayout
+          open={!!selected && !!selectedStatus}
+          onClose={closeDetail}
+          title={heading.title}
+          subtitle={heading.subtitle}
+          headerAccessory={
+            selStatus ? <Badge label={selStatus.label} icon={selStatus.icon} tone={selStatus.tone} size="sm" /> : undefined
+          }
+          panel={<View>{detailBody}</View>}
+          footer={detailFooter}
+        >
+          <View style={{ flex: 1 }}>
+            <View style={{ paddingHorizontal: 24, paddingTop: 16, gap: 12 }}>
+              <MaxWidthLayout size="wide">
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, alignItems: "center" }}>
+                  {TABS.map((tb) => (
+                    <Chip
+                      key={tb.key}
+                      label={tb.count > 0 ? `${tb.label} (${tb.count})` : tb.label}
+                      selected={tab === tb.key}
+                      onPress={() => {
+                        setTab(tb.key);
+                        if (selected && selected.tab !== tb.key) closeDetail();
+                      }}
+                    />
+                  ))}
+                </ScrollView>
+              </MaxWidthLayout>
+            </View>
+            <View style={{ paddingHorizontal: 24, paddingTop: 12, paddingBottom: 12 }}>
+              <MaxWidthLayout size="wide">
+                <FilterBar
+                  searchValue={query}
+                  onSearchChange={setQuery}
+                  searchPlaceholder={`Search ${kindLabel(tab).toLowerCase()}`}
+                  statusOptions={statusOptions}
+                  statusValue={statusFilter}
+                  onStatusChange={(v) => setStatusFilter(v as typeof statusFilter)}
+                  activeFilters={activeFilters}
+                  onClearAll={() => {
+                    setQuery("");
+                    setStatusFilter("pending");
+                  }}
+                  resultCount={tableRows.length}
+                  resultNoun={{ singular: "request", plural: "requests" }}
+                />
+              </MaxWidthLayout>
+            </View>
+            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 40 }}>
+              <MaxWidthLayout size="wide">
+                <RequestQueueTable
+                  rows={tableRows}
+                  titleLabel={titleLabel}
+                  onRowPress={(id) => setSelected({ tab, id })}
+                  selectedId={selected?.tab === tab ? selected.id : null}
+                  emptyMessage="No requests here"
+                />
+              </MaxWidthLayout>
+            </ScrollView>
+          </View>
+        </SidePanelLayout>
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView className="flex-1" style={{ backgroundColor: colors.background }}>
+      {/* Header */}
+      <View
+        className="flex-row items-center gap-3 px-4 py-3 border-b"
+        style={{ borderBottomColor: colors.border }}
+      >
+        {Platform.OS !== "web" && (
+        <Pressable onPress={() => router.back()} className="p-1">
+          <MaterialCommunityIcons name="arrow-left" size={22} color={colors.text} />
+        </Pressable>
+        )}
+        <Text className="text-[17px] font-bold" style={{ color: colors.text }}>
+          Facility & Org Requests
+        </Text>
+      </View>
+
+      {/* Tabs */}
+      <View className="flex-row border-b" style={{ borderBottomColor: colors.border }}>
+        {TABS.map((t) => (
+          <Pressable
+            key={t.key}
+            onPress={() => setTab(t.key)}
+            className="flex-1 items-center py-3"
+          >
+            <View className="flex-row items-center gap-1.5">
+              <Text
+                className="text-xs"
+                style={{
+                  color: tab === t.key ? colors.primary : colors.textSecondary,
+                  fontWeight: tab === t.key ? "700" : "500",
+                }}
+              >
+                {t.label}
+              </Text>
+              {t.count > 0 && (
+                <View
+                  className="min-w-4 h-4 rounded-full px-1 items-center justify-center"
+                  style={{ backgroundColor: colors.error }}
+                >
+                  <Text className="text-white text-[10px] font-bold">
+                    {t.count > 99 ? "99+" : t.count}
+                  </Text>
+                </View>
+              )}
+            </View>
+            {tab === t.key && (
+              <View
+                className="h-0.5 w-[60%] rounded-sm mt-2"
+                style={{ backgroundColor: colors.primary }}
+              />
+            )}
+          </Pressable>
+        ))}
+      </View>
+
+      <StatusFilterTabs
+        options={[
+          { key: "pending", label: "Pending" },
+          { key: "approved", label: "Approved" },
+          { key: "rejected", label: "Rejected" },
+          { key: "all", label: "All" },
+        ]}
+        selected={statusFilter}
+        onSelect={(key) => setStatusFilter(key as typeof statusFilter)}
+      />
+
+      <ScrollView contentContainerClassName="p-4 gap-2.5">
+        {tab === "facilities" &&
+          (filteredFacilities.length === 0 ? (
+            <EmptyState colors={colors} text="No facility requests here." />
+          ) : (
+            filteredFacilities.map((r) => (
+              <RequestCard
+                key={r.id}
+                colors={colors}
+                title={r.name}
+                subtitle={`${r.type} · ${r.location}, ${r.region}`}
+                trailing={
+                  r.status !== "pending" ? (
+                    <RequestStatusBadge colors={colors} status={r.status} />
+                  ) : undefined
+                }
+                onPress={() => setSelected({ tab: "facilities", id: r.id })}
+              />
+            ))
+          ))}
+
+        {tab === "organizations" &&
+          (filteredOrgs.length === 0 ? (
+            <EmptyState colors={colors} text="No organization requests here." />
+          ) : (
+            filteredOrgs.map((r) => (
+              <RequestCard
+                key={r.id}
+                colors={colors}
+                title={r.name}
+                subtitle={`${r.type}${r.headquartersLocation ? ` · ${r.headquartersLocation}` : ""}`}
+                trailing={
+                  r.status !== "pending" ? (
+                    <RequestStatusBadge colors={colors} status={r.status} />
+                  ) : undefined
+                }
+                onPress={() => setSelected({ tab: "organizations", id: r.id })}
+              />
+            ))
+          ))}
+
+        {tab === "members" &&
+          (filteredMembers.length === 0 ? (
+            <EmptyState colors={colors} text="No membership requests here." />
+          ) : (
+            filteredMembers.map((r) => (
+              <RequestCard
+                key={r.id}
+                colors={colors}
+                title={r.requesterName}
+                subtitle={r.requesterEmail}
+                trailing={
+                  <View className="flex-row items-center gap-1.5">
+                    {r.status !== "pending" && (
+                      <RequestStatusBadge colors={colors} status={r.status} />
+                    )}
+                    <KycStatusBadge status={r.requesterKycStatus} compact />
+                  </View>
+                }
+                onPress={() => setSelected({ tab: "members", id: r.id })}
+              />
+            ))
+          ))}
+
+        {tab === "orgMembers" &&
+          (filteredOrgMembers.length === 0 ? (
+            <EmptyState colors={colors} text="No organization membership requests here." />
+          ) : (
+            filteredOrgMembers.map((r) => (
+              <RequestCard
+                key={r.id}
+                colors={colors}
+                title={r.requesterName}
+                subtitle={r.requesterEmail}
+                trailing={
+                  <View className="flex-row items-center gap-1.5">
+                    {r.status !== "pending" && (
+                      <RequestStatusBadge colors={colors} status={r.status} />
+                    )}
+                    <KycStatusBadge status={r.requesterKycStatus} compact />
+                  </View>
+                }
+                onPress={() => setSelected({ tab: "orgMembers", id: r.id })}
+              />
+            ))
+          ))}
+
+        {tab === "links" &&
+          (filteredLinks.length === 0 ? (
+            <EmptyState colors={colors} text="No facility-to-organization requests here." />
+          ) : (
+            filteredLinks.map((r) => (
+              <RequestCard
+                key={r.id}
+                colors={colors}
+                title={r.facilityName}
+                subtitle={`wants to join ${r.organizationName}`}
+                trailing={
+                  r.status !== "pending" ? (
+                    <RequestStatusBadge colors={colors} status={r.status} />
+                  ) : undefined
+                }
+                onPress={() => setSelected({ tab: "links", id: r.id })}
+              />
+            ))
+          ))}
+
+        <View className="h-6" />
+      </ScrollView>
+
+      {/* Detail Modal */}
+      <Modal visible={!!selected} transparent animationType="fade" onRequestClose={closeDetail}>
+        <View className="flex-1 bg-black/50 items-center justify-center p-6">
+          <View
+            className="w-full rounded-2xl p-5 gap-1"
+            style={{ backgroundColor: colors.background, maxWidth: 480, maxHeight: "85%" }}
+          >
+            <View className="flex-row items-center justify-between mb-2">
+              <Text className="text-base font-bold" style={{ color: colors.text }}>
+                Request Details
+              </Text>
+              <Pressable onPress={closeDetail} hitSlop={8}>
+                <MaterialCommunityIcons name="close" size={22} color={colors.textSecondary} />
+              </Pressable>
+            </View>
+
+            <ScrollView className="max-h-[70%]" contentContainerClassName="pb-2">
+              {detailBody}
+            </ScrollView>
+
+            {detailFooter}
           </View>
         </View>
       </Modal>
