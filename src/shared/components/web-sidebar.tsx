@@ -12,6 +12,7 @@ import { noSelectStyle } from "@/shared/constants/text-selection";
 import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
 import { useMobileSidebarStore } from "@/shared/hooks/use-mobile-sidebar";
 import { useSidebarCollapsed, SIDEBAR_WIDTH_EXPANDED } from "@/shared/hooks/use-sidebar-state";
+import { useAdminPendingCounts } from "@/features/profile/hooks/use-admin-pending-counts";
 
 type IconName = keyof typeof MaterialCommunityIcons.glyphMap;
 
@@ -20,6 +21,11 @@ interface NavItem {
   href: string;
   icon: IconName;
   matchPrefixes: string[];
+  // Paths under matchPrefixes that belong to another item (the Admin Hub
+  // would otherwise stay highlighted on every admin queue).
+  excludePrefixes?: string[];
+  // Pending-work count shown as a badge. 0 or undefined shows nothing.
+  badge?: number;
   // Category feature key, mirroring the exact hasFeature(...) keys used by
   // (tabs)/services.tsx. Items without one keep their own rule.
   feature?: string;
@@ -56,7 +62,29 @@ const UTILITIES_NAV: NavItem[] = [
   { label: "Price Checker", href: "/utilities/price-checker", icon: "cash-check", matchPrefixes: ["/utilities/price-checker"] },
 ];
 
+// Review queues with a pending-count badge, shown above the hub link. Only
+// queues that have a count in the admin hub belong here.
+const ADMIN_QUEUE_ITEMS: { item: NavItem; countKey: "kyc" | "facilityOrg" | "ads" | "rxlink" }[] = [
+  {
+    countKey: "kyc",
+    item: { label: "KYC Review", href: "/profile/kyc-review", icon: "shield-check-outline", matchPrefixes: ["/profile/kyc-review"] },
+  },
+  {
+    countKey: "facilityOrg",
+    item: { label: "Facility & Org", href: "/admin/facility-org-requests", icon: "domain", matchPrefixes: ["/admin/facility-org-requests"] },
+  },
+  {
+    countKey: "ads",
+    item: { label: "Ad Moderation", href: "/admin/ads-moderation", icon: "bullhorn-variant-outline", matchPrefixes: ["/admin/ads-moderation"] },
+  },
+  {
+    countKey: "rxlink",
+    item: { label: "RxLink Requests", href: "/admin/rxlink-requests", icon: "pill", matchPrefixes: ["/admin/rxlink-requests"] },
+  },
+];
+
 function isActive(pathname: string, item: NavItem): boolean {
+  if (item.excludePrefixes?.some((p) => pathname === p || pathname.startsWith(p + "/"))) return false;
   return item.matchPrefixes.some((p) => pathname === p || pathname.startsWith(p + "/"));
 }
 
@@ -71,6 +99,7 @@ const WebSidebar: React.FC = () => {
   const hasFetchedFeatures = usePermissionsStore((state) => state.hasFetchedFeatures);
   const isAdmin = useAuthStore((state) => isAdminRole(state.profile?.accountRole));
   const kycStatus = user.kyc.status;
+  const adminCounts = useAdminPendingCounts(isAdmin);
   // Distinguishes "still might become a professional" (pending/
   // rejected — show everything, gated appropriately once they try to
   // use it) from "confirmed not one" — unverified (never tried) and
@@ -129,7 +158,7 @@ const WebSidebar: React.FC = () => {
           if (isCompact) closeMobileSidebar();
         }}
         accessibilityRole="button"
-        accessibilityLabel={item.label}
+        accessibilityLabel={item.badge ? `${item.label}, ${item.badge} pending` : item.label}
         aria-current={active ? "page" : undefined}
         className={`
           group mx-2 mb-0.5 flex-row items-center rounded-xl
@@ -176,6 +205,23 @@ const WebSidebar: React.FC = () => {
               >
                 {item.label}
               </Text>
+            )}
+
+            {!!item.badge && !collapsed && (
+              <View
+                className="min-w-[20px] h-5 items-center justify-center rounded-full px-1.5"
+                style={{ backgroundColor: colors.error }}
+              >
+                <Text className="text-[11px] font-bold text-white" style={noSelectStyle}>
+                  {item.badge > 99 ? "99+" : item.badge}
+                </Text>
+              </View>
+            )}
+            {!!item.badge && collapsed && (
+              <View
+                className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full"
+                style={{ backgroundColor: colors.error }}
+              />
             )}
 
             {/* Active indicator bar */}
@@ -321,11 +367,13 @@ const WebSidebar: React.FC = () => {
             ) : (
               <View className="mx-4 my-3 h-px" style={{ backgroundColor: colors.border }} />
             )}
+            {ADMIN_QUEUE_ITEMS.map((q) => renderItem({ ...q.item, badge: adminCounts[q.countKey] }))}
             {renderItem({
               label: "Admin Hub",
               href: "/admin",
               icon: "shield-crown-outline",
               matchPrefixes: ["/admin"],
+              excludePrefixes: ADMIN_QUEUE_ITEMS.flatMap((q) => q.item.matchPrefixes),
             })}
           </>
         )}
