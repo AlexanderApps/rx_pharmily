@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, Text, View, type ViewStyle } from "react-native";
+import { Pressable, ScrollView, Text, View, type LayoutChangeEvent, type ViewStyle } from "react-native";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useTheme } from "@/shared/hooks/use-theme";
 import { useContentWidth } from "@/shared/hooks/use-content-width";
@@ -29,13 +29,15 @@ const CELL_PADDING_X = 12;
 
 // hiddenBelow thresholds, in px of CONTENT width (viewport minus sidebar;
 // 0 before hydration, which hides both tiers, matching the compact first
-// pass). They keep a 200px+ Facility column in the My RxRFQs table, with
+// pass). They keep a 160px+ Facility column in the My RxRFQs table, with
 // 24px page padding and the 1px frame (50px) taken off the content width:
-//  - regular tier (720): fixed columns Code 104 + Deadline 128 +
-//    Responses 96 + Status 120 = 448 -> Facility = 720 - 50 - 448 = 222.
-//  - wide tier (900): adds Items 72 + Published 120 = 192 ->
-//    Facility = 900 - 50 - 448 - 192 = 210.
-const HIDE_BELOW_CONTENT_WIDTH = { regular: 720, wide: 900 } as const;
+//  - regular tier (720): fixed columns Code 164 + Deadline 128 +
+//    Responses 96 + Status 120 = 508 -> Facility = 720 - 50 - 508 = 162.
+//  - wide tier (960): adds Items 72 + Published 120 = 192 ->
+//    Facility = 960 - 50 - 508 - 192 = 210.
+// Whatever the thresholds miss (other tables, odd widths) is caught by the
+// horizontal-scroll fallback below, so columns are never clipped.
+const HIDE_BELOW_CONTENT_WIDTH = { regular: 720, wide: 960 } as const;
 
 // React Native's prop types lack a few DOM-only props that react-native-web
 // 0.21 forwards: onKeyDown (RNW Pressable composes it with its own press
@@ -165,7 +167,23 @@ function DataTable<T>({
 
   const innerRadius = Radii.sm - 1;
 
-  return (
+  // Horizontal-scroll fallback. The frame is measured from a wrapper whose
+  // width does not depend on the table's own content. When the visible
+  // columns need more room than the wrapper has (fixed widths plus each
+  // flexible column's minWidth), the table scrolls sideways instead of
+  // overflowing the page. Only then is it wrapped in a ScrollView, because a
+  // horizontal scroll container would also stop the sticky header from
+  // sticking to the screen's own vertical scroller.
+  const [frameWidth, setFrameWidth] = useState(0);
+  const minTableWidth =
+    visibleColumns.reduce((sum, c) => sum + (c.width ?? c.minWidth ?? 0), 0) + 2; // + frame border
+  const needsHorizontalScroll = frameWidth > 0 && frameWidth < minTableWidth;
+  const handleFrameLayout = (e: LayoutChangeEvent) => {
+    const next = Math.round(e.nativeEvent.layout.width);
+    setFrameWidth((prev) => (prev === next ? prev : next));
+  };
+
+  const table = (
     <View
       role="table"
       aria-label={accessibilityLabel}
@@ -344,6 +362,18 @@ function DataTable<T>({
             </Pressable>
           );
         })
+      )}
+    </View>
+  );
+
+  return (
+    <View onLayout={handleFrameLayout} style={{ alignSelf: "stretch" }}>
+      {needsHorizontalScroll ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator>
+          <View style={{ width: minTableWidth }}>{table}</View>
+        </ScrollView>
+      ) : (
+        table
       )}
     </View>
   );
