@@ -19,6 +19,8 @@ import { RxRfqCardData } from "@/features/rxrfqs/types/rxrfqs.types";
 import { useRxRfqsStore } from "@/features/rxrfqs/hooks/use-rxrfq-data";
 import { useProfileStore } from "@/features/profile/hooks/use-profile-data";
 import { RequestCardRow } from "@/features/rxrfqs/components/request-card-row";
+import PageHeader from "@/shared/components/page-header";
+import MaxWidthLayout from "@/shared/components/max-width-layout";
 import PermissionGate from "@/shared/components/permission-gate";
 import { usePermissionsStore } from "@/features/auth/hooks/use-permissions";
 
@@ -114,19 +116,50 @@ export default function RxRfqScreen() {
   return (
     <ThemedView className="flex-1">
       <SafeAreaView className="flex-1" edges={["top", "left", "right"]}>
-        {/* Sticky Custom Header */}
+        {/* Web: shared page frame. The search trigger stays as it was
+            (it fades in once the static search box scrolls away). */}
+        {Platform.OS === "web" && (
+          <PageHeader
+            title="RxRFQs"
+            subtitle="Get quotes for your medications"
+            breadcrumbs={[{ label: "RxRFQs" }]}
+            actions={
+              <Animated.View style={{ opacity: headerSearchOpacity }}>
+                <Pressable
+                  onPress={() => router.push("/rfqs/search-rfqs")}
+                  className="w-10 h-10 rounded-xl justify-center items-center"
+                  style={{ backgroundColor: colors.backgroundSecondary }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Search RxRFQs"
+                >
+                  <Ionicons name="search-outline" size={20} color={colors.text} />
+                </Pressable>
+              </Animated.View>
+            }
+            primaryAction={
+              hasPermission("rxrfq.create")
+                ? {
+                    label: "New RxRFQ",
+                    icon: "plus",
+                    onPress: () => router.push("/rfqs/add-rfqs"),
+                  }
+                : undefined
+            }
+          />
+        )}
+
+        {/* Sticky Custom Header (native) */}
+        {Platform.OS !== "web" && (
         <View className="px-4 pt-3 pb-3 border-b-[0.5px]" style={{ borderBottomColor: colors.border }}>
           <View className="flex-row justify-between items-center">
             <View className="flex-row items-center flex-1">
               {/* Backward Stack Navigation */}
-              {Platform.OS !== "web" && (
               <Pressable
                 onPress={() => router.back()}
                 className="mr-3 p-1"
               >
                 <Ionicons name="arrow-back" size={24} color={colors.text} />
               </Pressable>
-              )}
 
               <View>
                 <Text className="text-2xl font-bold" style={{ color: colors.text }}>
@@ -157,21 +190,10 @@ export default function RxRfqScreen() {
                 </Pressable>
               </Animated.View>
 
-              {/* Create — web only; native keeps the floating action
-                  button below instead, which is the mobile-appropriate
-                  affordance for this action. */}
-              {Platform.OS === "web" && hasPermission("rxrfq.create") && (
-                <Pressable
-                  onPress={() => router.push("/rfqs/add-rfqs")}
-                  className="w-10 h-10 rounded-xl justify-center items-center cursor-pointer hover:opacity-90"
-                  style={{ backgroundColor: colors.primary }}
-                >
-                  <Ionicons name="add" size={22} color="#ffffff" />
-                </Pressable>
-              )}
             </View>
           </View>
         </View>
+        )}
 
         {/* Scrollable Main Area mapped to Animated Tracking */}
         <PermissionGate permission="rxrfq.view" featureName="RxRFQ">
@@ -184,6 +206,8 @@ export default function RxRfqScreen() {
           )}
           scrollEventThrottle={16}
         >
+          {/* No-op on native; caps and centers content on web. */}
+          <MaxWidthLayout size="standard">
           {/* Main Search Button (Static Layout Placement) */}
           <View className="px-5 mt-6">
             <Pressable
@@ -376,6 +400,7 @@ export default function RxRfqScreen() {
               />
             </View>
           </View>
+          </MaxWidthLayout>
         </Animated.ScrollView>
         </PermissionGate>
 

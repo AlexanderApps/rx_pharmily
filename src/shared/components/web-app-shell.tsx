@@ -1,5 +1,5 @@
-import React, { useEffect } from "react";
-import { Platform, View } from "react-native";
+import React, { useEffect, useState } from "react";
+import { Platform, Pressable, Text, View } from "react-native";
 import { useTheme } from "@/shared/hooks/use-theme";
 import WebSidebar from "@/shared/components/web-sidebar";
 import WebTopBar from "@/shared/components/web-top-bar";
@@ -14,6 +14,45 @@ interface WebAppShellProps {
   // sets this to false for those routes.
   showChrome?: boolean;
 }
+
+const MAIN_CONTENT_ID = "main-content";
+
+// First focusable element in the document: invisible until it receives
+// keyboard focus. Absolutely positioned, so it never affects layout.
+const SkipToContentLink: React.FC = () => {
+  const { colors } = useTheme();
+  const [focused, setFocused] = useState(false);
+
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel="Skip to content"
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      onPress={() => {
+        if (typeof document === "undefined") return;
+        document.getElementById(MAIN_CONTENT_ID)?.focus();
+      }}
+      style={
+        {
+          position: "absolute",
+          top: 8,
+          left: 8,
+          zIndex: 100,
+          paddingHorizontal: 16,
+          paddingVertical: 10,
+          borderRadius: 8,
+          backgroundColor: colors.primary,
+          opacity: focused ? 1 : 0,
+          // Keeps it from capturing pointer clicks while hidden.
+          pointerEvents: focused ? "auto" : "none",
+        } as any
+      }
+    >
+      <Text style={{ color: colors.onPrimary, fontSize: 13.5, fontWeight: "600" }}>Skip to content</Text>
+    </Pressable>
+  );
+};
 
 // This app was designed screen-by-screen for a phone, and the earlier
 // approach here just centered that phone-shaped output in a fixed-width
@@ -60,6 +99,7 @@ const WebAppShell: React.FC<WebAppShellProps> = ({ children, showChrome = true }
 
   return (
     <View className="flex-1 flex-row" style={{ backgroundColor: colors.background, minHeight: "100dvh" as any }}>
+      <SkipToContentLink />
       <WebSidebar />
       <View className="flex-1">
         <WebTopBar />
@@ -73,7 +113,17 @@ const WebAppShell: React.FC<WebAppShellProps> = ({ children, showChrome = true }
             getting real web-appropriate padding/layout is deliberately
             left for the per-screen .web.tsx work described as "gradual
             merge where necessary," not forced on every screen at once. */}
-        <View className="flex-1">{children}</View>
+        {/* id/role/tabIndex only: the skip link's focus target and the
+            main landmark. No layout or scroll change. */}
+        <View
+          id={MAIN_CONTENT_ID}
+          role="main"
+          tabIndex={-1}
+          className="flex-1"
+          style={{ outlineStyle: "none" } as any}
+        >
+          {children}
+        </View>
       </View>
       <GlobalSearchModal />
     </View>

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import { View, Text, Pressable, ScrollView } from "react-native";
 import { router, usePathname } from "expo-router";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
@@ -11,6 +11,7 @@ import { isAdminRole } from "@/features/auth/types/auth.types";
 import { noSelectStyle } from "@/shared/constants/text-selection";
 import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
 import { useMobileSidebarStore } from "@/shared/hooks/use-mobile-sidebar";
+import { useSidebarCollapsed, SIDEBAR_WIDTH_EXPANDED } from "@/shared/hooks/use-sidebar-state";
 
 type IconName = keyof typeof MaterialCommunityIcons.glyphMap;
 
@@ -19,25 +20,30 @@ interface NavItem {
   href: string;
   icon: IconName;
   matchPrefixes: string[];
+  // Category feature key, mirroring the exact hasFeature(...) keys used by
+  // (tabs)/services.tsx. Items without one keep their own rule.
+  feature?: string;
 }
 
 const PRIMARY_NAV: NavItem[] = [
   { label: "Home", href: "/(tabs)", icon: "home-outline", matchPrefixes: ["/(tabs)/index", "/(tabs)"] },
+  // Same as the native Services tab: not feature-gated.
+  { label: "Services", href: "/(tabs)/services", icon: "view-grid-outline", matchPrefixes: ["/services", "/(tabs)/services"] },
   { label: "Community", href: "/posts", icon: "account-group-outline", matchPrefixes: ["/posts"] },
   { label: "Bookmarks", href: "/bookmarks", icon: "bookmark-outline", matchPrefixes: ["/bookmarks"] },
 ];
 
 const WORKSPACE_NAV: NavItem[] = [
-  { label: "RxRFQs", href: "/rfqs", icon: "file-document-outline", matchPrefixes: ["/rfqs"] },
-  { label: "Donations", href: "/donations", icon: "heart-outline", matchPrefixes: ["/donations"] },
-  { label: "MediScope", href: "/mediscope", icon: "heart-search", matchPrefixes: ["/mediscope"] },
-  { label: "RxLink", href: "/rxlink", icon: "pill", matchPrefixes: ["/rxlink"] },
-  { label: "RxJobs", href: "/jobs", icon: "office-building-outline", matchPrefixes: ["/jobs"] },
-  { label: "RxAds", href: "/ads", icon: "bullhorn-outline", matchPrefixes: ["/ads"] },
-  { label: "RxChat", href: "/chat", icon: "chat-outline", matchPrefixes: ["/chat"] },
-  { label: "Formulary", href: "/formulary", icon: "clipboard-plus-outline", matchPrefixes: ["/formulary"] },
-  { label: "RxVitals", href: "/vitals", icon: "heart-pulse", matchPrefixes: ["/vitals"] },
-  { label: "RxHelp", href: "/help", icon: "lifebuoy", matchPrefixes: ["/help"] },
+  { label: "RxRFQs", href: "/rfqs", icon: "file-document-outline", matchPrefixes: ["/rfqs"], feature: "RxRFQ" },
+  { label: "Donations", href: "/donations", icon: "heart-outline", matchPrefixes: ["/donations"], feature: "Donations" },
+  { label: "MediScope", href: "/mediscope", icon: "heart-search", matchPrefixes: ["/mediscope"], feature: "MediScope" },
+  { label: "RxLink", href: "/rxlink", icon: "pill", matchPrefixes: ["/rxlink"], feature: "RxLink" },
+  { label: "RxJobs", href: "/jobs", icon: "office-building-outline", matchPrefixes: ["/jobs"], feature: "Jobs" },
+  { label: "RxAds", href: "/ads", icon: "bullhorn-outline", matchPrefixes: ["/ads"], feature: "Ads" },
+  { label: "RxChat", href: "/chat", icon: "chat-outline", matchPrefixes: ["/chat"], feature: "RxChat" },
+  { label: "Formulary", href: "/formulary", icon: "clipboard-plus-outline", matchPrefixes: ["/formulary"], feature: "Formulary" },
+  { label: "RxVitals", href: "/vitals", icon: "heart-pulse", matchPrefixes: ["/vitals"], feature: "RxVital" },
+  { label: "RxHelp", href: "/help", icon: "lifebuoy", matchPrefixes: ["/help"], feature: "RxHelp" },
 ];
 
 // Its own section (mirroring services.tsx's separate "Utilities"
@@ -54,41 +60,8 @@ function isActive(pathname: string, item: NavItem): boolean {
   return item.matchPrefixes.some((p) => pathname === p || pathname.startsWith(p + "/"));
 }
 
-const SIDEBAR_COLLAPSED_KEY = "rxpharmily:sidebar-collapsed";
-
-// This component only ever renders on web (see web-app-shell.tsx) — never
-// native — so window.localStorage (synchronous) is used directly rather
-// than AsyncStorage (the cross-platform, Promise-based mechanism used
-// elsewhere in this app for e.g. the Supabase session). AsyncStorage's
-// async read would mean the sidebar always renders expanded for at least
-// one frame before snapping to whatever was actually stored, which is
-// exactly the flash this exists to avoid — the same class of "first
-// render disagrees with the real value" issue chased down earlier this
-// session with the chat screens' safe-area timing, and the same
-// SSR-hazard shape already solved once in lib/supabase.ts (Expo Router's
-// web build renders once on the server, where window doesn't exist yet).
-function readPersistedCollapsed(): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    return window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "true";
-  } catch {
-    // Some browsers throw on localStorage access in certain contexts
-    // (private browsing, disabled storage) — falling back to expanded
-    // is the safer default over letting this throw and break the whole
-    // sidebar.
-    return false;
-  }
-}
-
-function persistCollapsed(value: boolean) {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, value ? "true" : "false");
-  } catch {
-    // Same defensive swallow as above — a failed write shouldn't break
-    // the toggle itself, it just won't persist for next time.
-  }
-}
+// Collapsed-state persistence (localStorage, SSR-guarded) now lives in
+// use-sidebar-state.ts so useContentWidth shares the same state.
 
 const WebSidebar: React.FC = () => {
   const { colors } = useTheme();
@@ -112,34 +85,30 @@ const WebSidebar: React.FC = () => {
   // starts empty until fetchMyFeatures resolves.
   const hasProfessionalAccess = hasFeature("home_feed");
   const showFullNav = (hasFetchedFeatures && hasProfessionalAccess) || isPursuingVerification;
+  // Per-category gate (mirrors services.tsx). Applied on top of the old
+  // visibility rule, so it can only hide items. Fails closed until
+  // features are fetched. KYC pending/rejected users are exempt: they keep
+  // the full workspace nav exactly as before (deliberate guidance toward
+  // verification).
+  const hasCategoryAccess = (item: NavItem) =>
+    isPursuingVerification || !item.feature || (hasFetchedFeatures && hasFeature(item.feature));
   const visiblePrimaryNav = showFullNav
     ? PRIMARY_NAV
-    : PRIMARY_NAV.filter((item) => item.href === "/(tabs)");
-  const visibleWorkspaceNav = showFullNav
+    : PRIMARY_NAV.filter((item) => item.href === "/(tabs)" || item.href === "/(tabs)/services");
+  const visibleWorkspaceNav = (showFullNav
     ? WORKSPACE_NAV
-    : WORKSPACE_NAV.filter((item) => ["/rxlink", "/vitals", "/help"].includes(item.href));
+    : WORKSPACE_NAV.filter((item) => ["/rxlink", "/vitals", "/help"].includes(item.href))
+  ).filter(hasCategoryAccess);
   const visibleUtilitiesNav = (!hasFetchedFeatures || hasFeature("price_checker")) ? UTILITIES_NAV : [];
-  const [desktopCollapsed, setDesktopCollapsedState] = useState(readPersistedCollapsed);
   const breakpoint = useBreakpoint();
   const isCompact = breakpoint === "compact";
   const mobileOpen = useMobileSidebarStore((state) => state.isOpen);
   const closeMobileSidebar = useMobileSidebarStore((state) => state.close);
-  // The desktop "collapsed to icons only" preference doesn't apply to
-  // the mobile overlay drawer — that's a space-saving feature for a
-  // sidebar competing with content side by side, which isn't the
-  // situation on compact (the drawer overlays, it doesn't share space).
-  // Every render decision below reads this derived value, not the raw
-  // persisted one.
-  const collapsed = isCompact ? false : desktopCollapsed;
-
-  // Wraps setCollapsed so every call site that toggles the sidebar
-  // persists automatically, rather than relying on a useEffect keyed off
-  // `collapsed` (which would also needlessly re-fire on mount, since
-  // readPersistedCollapsed already reflects whatever's stored).
-  const setCollapsed = (value: boolean) => {
-    setDesktopCollapsedState(value);
-    persistCollapsed(value);
-  };
+  // Resolved collapsed state: false on the compact drawer (the rail is a
+  // space-saving feature for a sidebar sharing space with content), else
+  // the stored preference, else the breakpoint default (rail at regular,
+  // expanded at wide). Persisted by setCollapsed.
+  const { collapsed, setCollapsed, width: sidebarWidth } = useSidebarCollapsed();
 
   const initials = (user.fullName || "?")
     .split(" ")
@@ -159,6 +128,9 @@ const WebSidebar: React.FC = () => {
           router.navigate(item.href as any);
           if (isCompact) closeMobileSidebar();
         }}
+        accessibilityRole="button"
+        accessibilityLabel={item.label}
+        aria-current={active ? "page" : undefined}
         className={`
           group mx-2 mb-0.5 flex-row items-center rounded-xl
           ${collapsed ? "justify-center px-0 py-2.5" : "gap-3 px-3 py-2.5"}
@@ -234,6 +206,8 @@ const WebSidebar: React.FC = () => {
       {isCompact && (
         <Pressable
           onPress={closeMobileSidebar}
+          accessibilityRole="button"
+          accessibilityLabel="Close menu"
           style={
             {
               position: "fixed",
@@ -248,9 +222,13 @@ const WebSidebar: React.FC = () => {
         />
       )}
       <View
+        role="navigation"
+        aria-label="Main navigation"
         className="h-full shrink-0 transition-all"
         style={{
-          width: collapsed ? 72 : 256,
+          // sidebarWidth is 0 on the compact drawer, which is always
+          // expanded, so fall back to the expanded width there.
+          width: sidebarWidth || SIDEBAR_WIDTH_EXPANDED,
           backgroundColor: colors.backgroundSecondary,
           borderRightWidth: 1,
           borderRightColor: colors.border,
@@ -275,6 +253,9 @@ const WebSidebar: React.FC = () => {
         {!collapsed && (
           <Pressable
             onPress={() => setCollapsed(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Collapse sidebar"
+            aria-expanded={true}
             className="h-8 w-8 items-center justify-center rounded-lg hover:opacity-80 active:opacity-70"
             style={{ backgroundColor: colors.backgroundElement }}
           >
@@ -287,6 +268,9 @@ const WebSidebar: React.FC = () => {
       {collapsed && (
         <Pressable
           onPress={() => setCollapsed(false)}
+          accessibilityRole="button"
+          accessibilityLabel="Expand sidebar"
+          aria-expanded={false}
           className="mx-auto mb-3 h-8 w-8 items-center justify-center rounded-lg hover:opacity-80 active:opacity-70"
           style={{ backgroundColor: colors.backgroundElement }}
         >
@@ -350,6 +334,8 @@ const WebSidebar: React.FC = () => {
       {/* Account summary */}
       <Pressable
         onPress={() => router.navigate("/(tabs)/account")}
+        accessibilityRole="button"
+        accessibilityLabel={user.fullName ? `Account: ${user.fullName}` : "My Account"}
         className={`
           flex-row items-center border-t
           ${collapsed ? "justify-center px-2 py-3.5" : "gap-3 px-3.5 py-3.5"}
@@ -366,7 +352,7 @@ const WebSidebar: React.FC = () => {
                 opacity: hovered ? 0.9 : 1,
               }}
             >
-              <Text className="text-[12px] font-bold text-white" style={noSelectStyle}>{initials}</Text>
+              <Text className="text-[12px] font-bold text-white" style={user.avatarColor ? noSelectStyle : { ...noSelectStyle, color: colors.onPrimary }}>{initials}</Text>
             </View>
 
             {!collapsed && (

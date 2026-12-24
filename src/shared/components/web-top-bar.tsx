@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, Pressable, TextInput, ActivityIndicator } from "react-native";
+import { View, Text, Pressable, TextInput, ActivityIndicator, type PressableStateCallbackType } from "react-native";
 import { router } from "expo-router";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useTheme } from "@/shared/hooks/use-theme";
@@ -9,6 +9,8 @@ import { noSelectStyle } from "@/shared/constants/text-selection";
 import { openGlobalSearch } from "@/shared/hooks/use-global-search";
 import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
 import { useMobileSidebarStore } from "@/shared/hooks/use-mobile-sidebar";
+import { focusRingStyle } from "@/shared/constants/state-layer";
+import WebAccountMenu from "@/shared/components/web-account-menu";
 
 const WebTopBar: React.FC = () => {
   const { colors } = useTheme();
@@ -20,13 +22,18 @@ const WebTopBar: React.FC = () => {
 
   return (
     <View
+      role="banner"
       className="h-16 flex-row items-center justify-between px-6"
-      style={{ backgroundColor: colors.background, borderBottomWidth: 1, borderBottomColor: colors.border }}
+      // zIndex lifts the account menu popover above the routed content
+      // below (react-native-web Views each form their own stacking context).
+      style={{ backgroundColor: colors.background, borderBottomWidth: 1, borderBottomColor: colors.border, zIndex: 20 }}
     >
       <View className="flex-1 flex-row items-center gap-3">
         {breakpoint === "compact" && (
           <Pressable
             onPress={toggleMobileSidebar}
+            accessibilityRole="button"
+            accessibilityLabel="Open menu"
             className="h-9 w-9 items-center justify-center rounded-lg"
             style={{ backgroundColor: colors.backgroundElement }}
           >
@@ -43,6 +50,8 @@ const WebTopBar: React.FC = () => {
           // input look acceptable at every width down to phone-sized.
           <Pressable
             onPress={openGlobalSearch}
+            accessibilityRole="button"
+            accessibilityLabel="Search"
             className="h-9 w-9 items-center justify-center rounded-lg"
             style={{ backgroundColor: colors.backgroundElement }}
           >
@@ -51,8 +60,15 @@ const WebTopBar: React.FC = () => {
         ) : (
           <Pressable
             onPress={openGlobalSearch}
+            accessibilityRole="button"
+            accessibilityLabel="Search"
             className="h-9 flex-1 min-w-[160px] max-w-sm flex-row items-center gap-2 rounded-lg px-3"
-            style={{ backgroundColor: colors.backgroundElement }}
+            style={({ focused }: PressableStateCallbackType & { focused?: boolean }) => [
+              { backgroundColor: colors.backgroundElement },
+              // The inner TextInput suppresses its own outline, so the
+              // focus ring lives on the pressable wrapper (no layout change).
+              focusRingStyle(focused, colors.focusRing),
+            ]}
           >
             <MaterialCommunityIcons name="magnify" size={16} color={colors.textSecondary} />
             <TextInput
@@ -75,6 +91,12 @@ const WebTopBar: React.FC = () => {
           <Pressable
             onPress={onRefresh}
             disabled={isRefreshing}
+            accessibilityRole="button"
+            accessibilityLabel="Refresh"
+            accessibilityState={{ disabled: isRefreshing, busy: isRefreshing }}
+            aria-disabled={isRefreshing}
+            aria-busy={isRefreshing}
+            hitSlop={4}
             className="h-9 w-9 items-center justify-center rounded-full"
             style={{ backgroundColor: colors.backgroundElement, opacity: isRefreshing ? 0.6 : 1 }}
           >
@@ -87,6 +109,9 @@ const WebTopBar: React.FC = () => {
         )}
         <Pressable
           onPress={() => router.push("/chat")}
+          accessibilityRole="button"
+          accessibilityLabel="Chat"
+          hitSlop={4}
           className="h-9 w-9 items-center justify-center rounded-full"
           style={{ backgroundColor: colors.backgroundElement }}
         >
@@ -95,6 +120,7 @@ const WebTopBar: React.FC = () => {
         <View className="h-9 w-9 items-center justify-center rounded-full" style={{ backgroundColor: colors.backgroundElement }}>
           <NotificationBell size={17} />
         </View>
+        <WebAccountMenu />
       </View>
     </View>
   );
