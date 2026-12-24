@@ -6,8 +6,9 @@ import {
   Pressable,
   TextInput,
   Modal,
+  Platform,
 } from "react-native";
-import { router, Redirect } from "expo-router";
+import { router, Redirect, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useTheme } from "@/shared/hooks/use-theme";
@@ -21,6 +22,17 @@ import { KycEntityType, UserProfession } from "@/features/profile/types/profile.
 import KycStatusBadge from "@/features/profile/components/kyc-status-badge";
 import DocumentViewerModal from "@/features/profile/components/document-viewer-modal";
 import StatusFilterTabs from "@/shared/components/status-filter-tabs";
+import KycReviewTable from "@/features/profile/components/kyc-review-table";
+import KycReviewPanel from "@/features/profile/components/kyc-review-panel";
+import { KYC_STATUS_META } from "@/features/profile/components/kyc-status-meta";
+import { kycEntryKey } from "@/features/profile/components/kyc-review-table.types";
+import PageHeader from "@/shared/components/page-header";
+import MaxWidthLayout from "@/shared/components/max-width-layout";
+import FilterBar from "@/shared/components/filter-bar";
+import SidePanelLayout from "@/shared/components/side-panel";
+import PanelButton from "@/shared/components/panel-button";
+import Badge from "@/shared/components/badge";
+import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
 
 export default function KycReviewScreen() {
   const { colors } = useTheme();
@@ -97,6 +109,37 @@ export default function KycReviewScreen() {
     [user, usersForKycReview, facilities, organizations],
   );
 
+  // Declared above the admin redirect so the hook order never changes
+  // between renders (it used to sit below it).
+  const filteredEntries = useMemo(
+    () =>
+      statusFilter === "all"
+        ? entries
+        : entries.filter((e) => e.kyc.status === statusFilter),
+    [entries, statusFilter],
+  );
+
+  // --- Web table layout (regular and above only) -------------------------
+  // Native and compact web keep the card list below, untouched. The entry
+  // open in the side panel lives in the URL (?selected=<type>:<id>).
+  const breakpoint = useBreakpoint();
+  const useWebTableLayout = Platform.OS === "web" && breakpoint !== "compact";
+  const { selected } = useLocalSearchParams<{ selected?: string }>();
+  const [query, setQuery] = useState("");
+
+  const displayEntries = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!useWebTableLayout || !q) return filteredEntries;
+    return filteredEntries.filter((e) => e.label.toLowerCase().includes(q));
+  }, [filteredEntries, query, useWebTableLayout]);
+
+  // Looked up in all entries so a filter change never closes the panel.
+  const selectedEntry = useMemo(
+    () => (selected ? (entries.find((e) => kycEntryKey(e) === selected) ?? null) : null),
+    [selected, entries],
+  );
+  const closePanel = React.useCallback(() => router.setParams({ selected: undefined }), []);
+
   if (!isAdmin) {
     return <Redirect href="/(tabs)/account" />;
   }
@@ -105,14 +148,6 @@ export default function KycReviewScreen() {
   const verifiedCount = entries.filter((e) => e.kyc.status === "verified").length;
   const rejectedCount = entries.filter((e) => e.kyc.status === "rejected").length;
   const unverifiedCount = entries.filter((e) => e.kyc.status === "unverified").length;
-
-  const filteredEntries = useMemo(
-    () =>
-      statusFilter === "all"
-        ? entries
-        : entries.filter((e) => e.kyc.status === statusFilter),
-    [entries, statusFilter],
-  );
 
   const handleApprove = async (
     type: KycEntityType,
@@ -150,6 +185,169 @@ export default function KycReviewScreen() {
       toast.error(result.error ?? "Couldn't set profession.");
     }
   };
+
+  const renderRejectModal = () => (
+      <Modal visible={!!rejectTarget} transparent animationType="fade">
+        <View className="flex-1 bg-black/50 justify-center p-6">
+          <View
+            className="rounded-2xl p-[18px] gap-2.5"
+            style={{ backgroundColor: colors.backgroundSecondary }}
+          >
+            <Text className="text-base font-bold" style={{ color: colors.text }}>
+              Reject verification
+            </Text>
+            <Text className="text-xs" style={{ color: colors.textSecondary }}>
+              Let them know what needs to be fixed.
+            </Text>
+            <TextInput
+              value={reasonText}
+              onChangeText={setReasonText}
+              placeholder="Reason..."
+              placeholderTextColor={colors.textSecondary}
+              className="min-h-20 border rounded-[10px] p-3 text-sm"
+              style={{
+                backgroundColor: colors.backgroundElement,
+                color: colors.text,
+                borderColor: colors.border,
+                textAlignVertical: "top",
+              }}
+              multiline
+              autoFocus
+            />
+            <View className="flex-row gap-2.5 mt-1">
+              <Pressable
+                onPress={() => setRejectTarget(null)}
+                className="flex-1 py-2.5 rounded-[10px] items-center"
+                style={{ backgroundColor: colors.backgroundElement }}
+              >
+                <Text className="text-sm font-semibold" style={{ color: colors.text }}>
+                  Cancel
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={confirmReject}
+                disabled={!reasonText.trim()}
+                className="flex-1 py-2.5 rounded-[10px] items-center"
+                style={{
+                  backgroundColor: reasonText.trim()
+                    ? colors.error
+                    : colors.backgroundElement,
+                }}
+              >
+                <Text
+                  className="text-sm font-semibold"
+                  style={{
+                    color: reasonText.trim() ? "#fff" : colors.textSecondary,
+                  }}
+                >
+                  Confirm
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+  );
+
+  if (useWebTableLayout) {
+    const statusOptions = [
+      { value: "pending", label: `Pending (${pendingCount})` },
+      { value: "verified", label: `Verified (${verifiedCount})` },
+      { value: "rejected", label: `Rejected (${rejectedCount})` },
+      { value: "unverified", label: `Unverified (${unverifiedCount})` },
+      { value: "all", label: `All (${entries.length})` },
+    ];
+    const activeFilters = [
+      ...(statusFilter !== "all"
+        ? [{ key: "status", label: `Status: ${KYC_STATUS_META[statusFilter].label}`, onRemove: () => setStatusFilter("all") }]
+        : []),
+      ...(query.trim()
+        ? [{ key: "search", label: `Search: ${query.trim()}`, onRemove: () => setQuery("") }]
+        : []),
+    ];
+    const meta = selectedEntry ? KYC_STATUS_META[selectedEntry.kyc.status] : null;
+
+    return (
+      <SafeAreaView className="flex-1" style={{ backgroundColor: colors.background }}>
+        <PageHeader
+          title="KYC Review"
+          subtitle={`${pendingCount} awaiting review`}
+          breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: "KYC Review" }]}
+          contentSize="wide"
+        />
+        <SidePanelLayout
+          open={!!selectedEntry}
+          onClose={closePanel}
+          title={selectedEntry?.label ?? ""}
+          subtitle={selectedEntry?.sub}
+          headerAccessory={
+            meta ? <Badge label={meta.label} icon={meta.icon} tone={meta.tone} size="sm" /> : undefined
+          }
+          panel={
+            selectedEntry ? (
+              <KycReviewPanel
+                entry={selectedEntry}
+                onViewDocument={setViewingPath}
+                onSetProfession={handleSetProfession}
+              />
+            ) : null
+          }
+          footer={
+            selectedEntry && selectedEntry.kyc.status === "pending" ? (
+              <>
+                <PanelButton
+                  label="Approve"
+                  icon="check"
+                  onPress={() => handleApprove(selectedEntry.type, selectedEntry.id, selectedEntry.label)}
+                />
+                <PanelButton
+                  label="Reject"
+                  icon="close"
+                  variant="secondary"
+                  onPress={() => openRejectPrompt(selectedEntry.type, selectedEntry.id)}
+                />
+              </>
+            ) : undefined
+          }
+        >
+          <View style={{ flex: 1 }}>
+            <View style={{ paddingHorizontal: 24, paddingTop: 16, paddingBottom: 12 }}>
+              <MaxWidthLayout size="wide">
+                <FilterBar
+                  searchValue={query}
+                  onSearchChange={setQuery}
+                  searchPlaceholder="Search by name"
+                  statusOptions={statusOptions}
+                  statusValue={statusFilter}
+                  onStatusChange={(v) => setStatusFilter(v as typeof statusFilter)}
+                  activeFilters={activeFilters}
+                  onClearAll={() => {
+                    setQuery("");
+                    setStatusFilter("all");
+                  }}
+                  resultCount={displayEntries.length}
+                  resultNoun={{ singular: "submission", plural: "submissions" }}
+                />
+              </MaxWidthLayout>
+            </View>
+            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 40 }}>
+              <MaxWidthLayout size="wide">
+                <KycReviewTable
+                  entries={displayEntries}
+                  onRowPress={(key) => router.setParams({ selected: key })}
+                  selectedKey={selectedEntry ? kycEntryKey(selectedEntry) : null}
+                  emptyMessage="Nothing here"
+                />
+              </MaxWidthLayout>
+            </ScrollView>
+          </View>
+        </SidePanelLayout>
+
+        {renderRejectModal()}
+        <DocumentViewerModal storagePath={viewingPath} onClose={() => setViewingPath(null)} />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.background }}>
@@ -317,67 +515,7 @@ export default function KycReviewScreen() {
         )}
       </ScrollView>
 
-      {/* Reject modal */}
-      <Modal visible={!!rejectTarget} transparent animationType="fade">
-        <View className="flex-1 bg-black/50 justify-center p-6">
-          <View
-            className="rounded-2xl p-[18px] gap-2.5"
-            style={{ backgroundColor: colors.backgroundSecondary }}
-          >
-            <Text className="text-base font-bold" style={{ color: colors.text }}>
-              Reject verification
-            </Text>
-            <Text className="text-xs" style={{ color: colors.textSecondary }}>
-              Let them know what needs to be fixed.
-            </Text>
-            <TextInput
-              value={reasonText}
-              onChangeText={setReasonText}
-              placeholder="Reason..."
-              placeholderTextColor={colors.textSecondary}
-              className="min-h-20 border rounded-[10px] p-3 text-sm"
-              style={{
-                backgroundColor: colors.backgroundElement,
-                color: colors.text,
-                borderColor: colors.border,
-                textAlignVertical: "top",
-              }}
-              multiline
-              autoFocus
-            />
-            <View className="flex-row gap-2.5 mt-1">
-              <Pressable
-                onPress={() => setRejectTarget(null)}
-                className="flex-1 py-2.5 rounded-[10px] items-center"
-                style={{ backgroundColor: colors.backgroundElement }}
-              >
-                <Text className="text-sm font-semibold" style={{ color: colors.text }}>
-                  Cancel
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={confirmReject}
-                disabled={!reasonText.trim()}
-                className="flex-1 py-2.5 rounded-[10px] items-center"
-                style={{
-                  backgroundColor: reasonText.trim()
-                    ? colors.error
-                    : colors.backgroundElement,
-                }}
-              >
-                <Text
-                  className="text-sm font-semibold"
-                  style={{
-                    color: reasonText.trim() ? "#fff" : colors.textSecondary,
-                  }}
-                >
-                  Confirm
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-        </View>
-      </Modal>
+      {renderRejectModal()}
 
       <DocumentViewerModal
         storagePath={viewingPath}
