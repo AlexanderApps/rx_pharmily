@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, Pressable, FlatList, ScrollView, ActivityIndicator, Platform } from "react-native";
 import { MaterialCommunityIcons, Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/shared/hooks/use-theme";
@@ -7,6 +7,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { router } from "expo-router";
 import { ThemedView } from "@/shared/components/themed-view";
 import { toast } from "@/shared/hooks/use-toast";
+import { useTopBarRefreshStore } from "@/shared/hooks/use-topbar-refresh";
 import SearchButton from "@/shared/components/search-button";
 import { usePostsStore } from "@/features/posts/hooks/use-posts-data";
 import PostCard from "@/features/posts/components/post-card";
@@ -134,6 +135,15 @@ const FeedItemRow = React.memo(function FeedItemRow({ item }: { item: FeedItem }
   }
 });
 
+// One screen for every platform. The tab/sidebar chrome is owned by
+// shared/components/app-tabs(.web).tsx, not by this file, so the only
+// real differences are the few web-only bits below, all gated on this:
+//  - web: the shared WebTopBar owns the refresh button, the bell and the
+//    chat shortcut, so this screen registers its refresh handler there and
+//    does not draw its own floating bell/chat buttons.
+//  - native: floating bell + chat buttons, pull-to-refresh only.
+const IS_WEB = Platform.OS === "web";
+
 export default function HomeScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -190,6 +200,8 @@ export default function HomeScreen() {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const setOnRefresh = useTopBarRefreshStore((state) => state.setOnRefresh);
+  const setTopBarRefreshing = useTopBarRefreshStore((state) => state.setIsRefreshing);
   // The last computed feed ORDER (as item keys), separate from the item
   // data itself — see the fullFeed useMemo below for why this needs to
   // exist at all: without it, a single poll vote (or any other in-place
@@ -293,6 +305,7 @@ export default function HomeScreen() {
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
+    if (IS_WEB) setTopBarRefreshing(true);
     // A successful refresh that happens to find no new content looks
     // identical, on screen, to one that silently failed — nothing
     // changes either way. Comparing total counts before/after is what
@@ -359,7 +372,18 @@ export default function HomeScreen() {
 
     setVisibleCount(PAGE_SIZE);
     setRefreshing(false);
-  }, [fetchPosts, fetchAds, fetchMediscopeRequests, fetchDonations, fetchJobs, fetchRxRfqs]);
+    if (IS_WEB) setTopBarRefreshing(false);
+  }, [fetchPosts, fetchAds, fetchMediscopeRequests, fetchDonations, fetchJobs, fetchRxRfqs, setTopBarRefreshing]);
+
+  // Web only: hand this exact function to the shared WebTopBar (rendered
+  // outside this tree, in the app-wide shell) so its refresh button runs
+  // the real handler, including the local pagination reset above. Cleared
+  // on unmount so the button never calls a stale handler.
+  useEffect(() => {
+    if (!IS_WEB) return;
+    setOnRefresh(handleRefresh);
+    return () => setOnRefresh(null);
+  }, [handleRefresh, setOnRefresh]);
 
   // A trivial, stable wrapper — the actual per-kind rendering and
   // onPress logic now lives in FeedItemRow (module scope, memoized)
@@ -491,7 +515,7 @@ export default function HomeScreen() {
                 </Text>
               </View>
 
-              <View className="w-full gap-3.5">
+              <View className="w-full gap-3.5" style={IS_WEB ? { maxWidth: 420 } : undefined}>
                 {[
                   { label: "RxLink", description: "Search and connect to source medications.", icon: "pill" as const, color: "#0d9488", route: "/rxlink" },
                   { label: "RxVital", description: "Track and log vital signs and health metrics.", icon: "heart-pulse" as const, color: "#dc2626", route: "/vitals" },
@@ -538,24 +562,26 @@ export default function HomeScreen() {
             place while the feed scrolls underneath them, at the same
             spot (px-5 pt-4) they occupied when they were still part of
             ListHeader. */}
-        <View
-          className="absolute right-5 z-10 flex-row gap-2"
-          style={{ top: insets.top + 16 }}
-        >
+        {!IS_WEB && (
           <View
-            className="w-10 h-10 rounded-xl items-center justify-center"
-            style={{ backgroundColor: colors.backgroundSecondary }}
+            className="absolute right-5 z-10 flex-row gap-2"
+            style={{ top: insets.top + 16 }}
           >
-            <NotificationBell size={20} />
+            <View
+              className="w-10 h-10 rounded-xl items-center justify-center"
+              style={{ backgroundColor: colors.backgroundSecondary }}
+            >
+              <NotificationBell size={20} />
+            </View>
+            <Pressable
+              onPress={() => router.push("/chat")}
+              className="w-10 h-10 rounded-xl items-center justify-center"
+              style={{ backgroundColor: colors.backgroundSecondary }}
+            >
+              <Ionicons name="chatbubble-outline" size={20} color={colors.text} />
+            </Pressable>
           </View>
-          <Pressable
-            onPress={() => router.push("/chat")}
-            className="w-10 h-10 rounded-xl items-center justify-center"
-            style={{ backgroundColor: colors.backgroundSecondary }}
-          >
-            <Ionicons name="chatbubble-outline" size={20} color={colors.text} />
-          </Pressable>
-        </View>
+        )}
 
         {/* Deliberately NOT a numColumns grid, unlike the 4 marketplace
             list containers — this feed mixes posts (unbounded text
