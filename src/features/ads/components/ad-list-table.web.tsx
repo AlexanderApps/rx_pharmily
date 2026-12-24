@@ -6,32 +6,14 @@ import { useTheme } from "@/shared/hooks/use-theme";
 import { Typography } from "@/shared/constants/typography";
 import DataTable from "@/shared/components/data-table";
 import type { DataTableColumn, DataTableSort } from "@/shared/components/data-table";
-import Badge, { type BadgeTone } from "@/shared/components/badge";
+import Badge from "@/shared/components/badge";
 import IconButton from "@/shared/components/icon-button";
 import EmptyState from "@/shared/components/empty-state";
 import { formatShortDate, toTime } from "@/shared/utils/format-date";
 import { formatAmount } from "@/shared/utils/format";
-import type { Ad, AdStatus } from "@/features/ads/types/ads.types";
+import type { Ad } from "@/features/ads/types/ads.types";
+import { STATUS_META, categoryLabel } from "@/features/ads/components/ad-status-meta";
 import type { AdListTableProps } from "@/features/ads/components/ad-list-table.types";
-
-// Same label / icon per status as AdStatusPill's private STATUS_META, with
-// the pill's colour choice expressed as a Badge tone. Kept in sync by hand
-// because the pill does not export its map.
-const STATUS_META: Record<
-  AdStatus,
-  { label: string; icon: React.ComponentProps<typeof Badge>["icon"]; tone: BadgeTone }
-> = {
-  pending: { label: "Pending Review", icon: "clock-outline", tone: "warning" },
-  approved: { label: "Live", icon: "check-circle-outline", tone: "success" },
-  rejected: { label: "Rejected", icon: "close-circle-outline", tone: "error" },
-  suspended: { label: "Suspended", icon: "pause-circle-outline", tone: "error" },
-  banned: { label: "Banned", icon: "cancel", tone: "error" },
-  inactive: { label: "Paused", icon: "pause-circle-outline", tone: "neutral" },
-  closed: { label: "Closed", icon: "archive-outline", tone: "neutral" },
-};
-
-const categoryLabel = (category: string) =>
-  category.replace(/-/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 
 type Comparator = (a: Ad, b: Ad) => number;
 const COMPARATORS: Record<string, Comparator> = {
@@ -47,6 +29,7 @@ const COMPARATORS: Record<string, Comparator> = {
 const AdListTable: React.FC<AdListTableProps> = ({
   ads,
   onRowPress,
+  selectedId = null,
   onEdit,
   onDelete,
   loading = false,
@@ -226,6 +209,7 @@ const AdListTable: React.FC<AdListTableProps> = ({
       onRowPress={(r) => onRowPress(r.id)}
       sort={sort}
       onSortChange={setSort}
+      selectedKey={selectedId}
       loading={loading}
       emptyState={<EmptyState icon="bullhorn-outline" message={emptyMessage} />}
     />

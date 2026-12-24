@@ -22,6 +22,11 @@ import MaxWidthLayout from "@/shared/components/max-width-layout";
 import FilterBar from "@/shared/components/filter-bar";
 import ViewToggle from "@/shared/components/view-toggle";
 import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
+import SidePanelLayout from "@/shared/components/side-panel";
+import PanelButton from "@/shared/components/panel-button";
+import Badge from "@/shared/components/badge";
+import AdDetailPanel from "@/features/ads/components/ad-detail-panel";
+import { STATUS_META, categoryLabel } from "@/features/ads/components/ad-status-meta";
 
 // Ads has no draft-equivalent state (a submission goes straight to
 // pending review) and no "response" concept — "Has Comments" stands in
@@ -30,7 +35,7 @@ const AD_FILTERS = ["All", "Approved", "Pending", "Rejected", "Suspended", "Bann
 type FilterType = (typeof AD_FILTERS)[number];
 
 export default function MyAdsScreen() {
-  const { filter } = useLocalSearchParams<{ filter?: string }>();
+  const { filter, selected } = useLocalSearchParams<{ filter?: string; selected?: string }>();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const currentUserId = useAuthStore((state) => state.user?.id);
@@ -196,6 +201,16 @@ export default function MyAdsScreen() {
     );
   }, [filteredAds, query, useWebTableLayout]);
 
+  // The row shown in the side panel lives in the URL (?selected=<id>), so it
+  // survives reload and back/forward. It is looked up in all of the user's
+  // ads, not the filtered list, so changing a filter never closes it.
+  const selectedAd = useMemo(
+    () => (selected ? (myAds.find((a) => a.id === selected) ?? null) : null),
+    [selected, myAds],
+  );
+  const selectAd = (id: string) => router.setParams({ selected: id });
+  const closePanel = React.useCallback(() => router.setParams({ selected: undefined }), []);
+
   if (useWebTableLayout) {
     const activeFilters = [
       ...(activeFilter !== "All"
@@ -221,58 +236,90 @@ export default function MyAdsScreen() {
             contentSize="wide"
           />
 
-          <View style={{ paddingHorizontal: 24, paddingTop: 16, paddingBottom: 12 }}>
-            <MaxWidthLayout size="wide">
-              <FilterBar
-                searchValue={query}
-                onSearchChange={setQuery}
-                searchPlaceholder="Search title or category"
-                statusOptions={AD_FILTERS.map((f) => ({ value: f, label: f }))}
-                statusValue={activeFilter}
-                onStatusChange={handleFilterPress}
-                activeFilters={activeFilters}
-                onClearAll={() => {
-                  setQuery("");
-                  handleFilterPress("All");
-                }}
-                resultCount={displayAds.length}
-                resultNoun={{ singular: "ad", plural: "ads" }}
-                trailing={
-                  <ViewToggle<ListView>
-                    accessibilityLabel="Display as"
-                    value={view}
-                    onChange={setView}
-                    options={[
-                      { value: "table", label: "Table", icon: "table" },
-                      { value: "cards", label: "Cards", icon: "view-grid-outline" },
-                    ]}
-                  />
-                }
-              />
-            </MaxWidthLayout>
-          </View>
-
-          {view === "table" ? (
-            <ScrollView
-              style={{ flex: 1 }}
-              contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 40 }}
-            >
+          <SidePanelLayout
+            open={!!selectedAd}
+            onClose={closePanel}
+            title={selectedAd?.title ?? ""}
+            subtitle={selectedAd ? categoryLabel(String(selectedAd.category)) : undefined}
+            headerAccessory={
+              selectedAd && STATUS_META[selectedAd.status] ? (
+                <Badge
+                  label={STATUS_META[selectedAd.status].label}
+                  icon={STATUS_META[selectedAd.status].icon}
+                  tone={STATUS_META[selectedAd.status].tone}
+                  size="sm"
+                />
+              ) : undefined
+            }
+            panel={selectedAd ? <AdDetailPanel ad={selectedAd} /> : null}
+            footer={
+              selectedAd ? (
+                <>
+                  <PanelButton label="Open full details" icon="open-in-new" onPress={() => openAd(selectedAd.id)} />
+                  {(selectedAd.status === "pending" || selectedAd.status === "rejected") && (
+                    <PanelButton label="Edit" icon="pencil-outline" variant="secondary" onPress={() => editAd(selectedAd)} />
+                  )}
+                  <PanelButton label="Delete" icon="trash-can-outline" variant="secondary" onPress={() => handleDelete(selectedAd)} />
+                </>
+              ) : undefined
+            }
+          >
+            <View style={{ flex: 1 }}>
+            <View style={{ paddingHorizontal: 24, paddingTop: 16, paddingBottom: 12 }}>
               <MaxWidthLayout size="wide">
-                <AdListTable
-                  ads={displayAds}
-                  onRowPress={openAd}
-                  onEdit={editAd}
-                  onDelete={handleDelete}
-                  loading={isLoading}
-                  emptyMessage={emptyMessage}
+                <FilterBar
+                  searchValue={query}
+                  onSearchChange={setQuery}
+                  searchPlaceholder="Search title or category"
+                  statusOptions={AD_FILTERS.map((f) => ({ value: f, label: f }))}
+                  statusValue={activeFilter}
+                  onStatusChange={handleFilterPress}
+                  activeFilters={activeFilters}
+                  onClearAll={() => {
+                    setQuery("");
+                    handleFilterPress("All");
+                  }}
+                  resultCount={displayAds.length}
+                  resultNoun={{ singular: "ad", plural: "ads" }}
+                  trailing={
+                    <ViewToggle<ListView>
+                      accessibilityLabel="Display as"
+                      value={view}
+                      onChange={setView}
+                      options={[
+                        { value: "table", label: "Table", icon: "table" },
+                        { value: "cards", label: "Cards", icon: "view-grid-outline" },
+                      ]}
+                    />
+                  }
                 />
               </MaxWidthLayout>
-            </ScrollView>
-          ) : (
-            <MaxWidthLayout size="wide" style={{ flex: 1 }}>
-              {renderAdList(displayAds)}
-            </MaxWidthLayout>
-          )}
+            </View>
+
+            {view === "table" ? (
+              <ScrollView
+                style={{ flex: 1 }}
+                contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 40 }}
+              >
+                <MaxWidthLayout size="wide">
+                  <AdListTable
+                    ads={displayAds}
+                    onRowPress={selectAd}
+                    selectedId={selectedAd?.id ?? null}
+                    onEdit={editAd}
+                    onDelete={handleDelete}
+                    loading={isLoading}
+                    emptyMessage={emptyMessage}
+                  />
+                </MaxWidthLayout>
+              </ScrollView>
+            ) : (
+              <MaxWidthLayout size="wide" style={{ flex: 1 }}>
+                {renderAdList(displayAds)}
+              </MaxWidthLayout>
+            )}
+            </View>
+          </SidePanelLayout>
         </SafeAreaView>
       </ThemedView>
     );
