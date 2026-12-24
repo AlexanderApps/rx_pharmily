@@ -10,6 +10,13 @@ import { Ionicons } from "@expo/vector-icons";
 import DonationList from "@/features/donations/components/donation-list";
 import { convertToCardData, useDonationStore } from "@/features/donations/hooks/use-donation-data";
 import { useProfileStore } from "@/features/profile/hooks/use-profile-data";
+import DonationListTable from "@/features/donations/components/donation-list-table";
+import { useListViewPreference, type ListView } from "@/shared/hooks/use-list-view-preference";
+import PageHeader from "@/shared/components/page-header";
+import MaxWidthLayout from "@/shared/components/max-width-layout";
+import FilterBar from "@/shared/components/filter-bar";
+import ViewToggle from "@/shared/components/view-toggle";
+import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
 
 // Donations has a simpler status model than RxRFQ/MediScope (no draft/
 // published distinction, no awarded/fulfilled) — "Opened" and "Hidden"
@@ -62,6 +69,109 @@ export default function MyDonationsScreen() {
   const handleFilterPress = (filterItem: string) => {
     router.setParams({ filter: filterItem.toLowerCase() });
   };
+
+  // Row activation (table) and card press (cards) share this one handler.
+  const openDonation = (id: string) =>
+    router.push({
+      pathname: "/donations/donation-details",
+      params: { id },
+    });
+
+  // --- Web table layout (regular and above only) -------------------------
+  // Native and compact web keep the original screen below, untouched. The
+  // search text only exists in the web layout, so elsewhere the list is
+  // exactly filteredDonations.
+  const breakpoint = useBreakpoint();
+  const useWebTableLayout = Platform.OS === "web" && breakpoint !== "compact";
+  const [view, setView] = useListViewPreference("rxpharmily:donations-view");
+  const [query, setQuery] = React.useState("");
+  const isLoading = useDonationStore((state) => state.isLoading);
+
+  const displayDonations = React.useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!useWebTableLayout || !q) return filteredDonations;
+    return filteredDonations.filter(
+      (d) =>
+        d.code.toLowerCase().includes(q) ||
+        d.facilityName.toLowerCase().includes(q) ||
+        d.location.toLowerCase().includes(q),
+    );
+  }, [filteredDonations, query, useWebTableLayout]);
+
+  if (useWebTableLayout) {
+    const activeFilters = [
+      ...(activeFilter !== "All"
+        ? [{ key: "status", label: `Status: ${activeFilter}`, onRemove: () => handleFilterPress("All") }]
+        : []),
+      ...(query.trim()
+        ? [{ key: "search", label: `Search: ${query.trim()}`, onRemove: () => setQuery("") }]
+        : []),
+    ];
+
+    return (
+      <ThemedView className="flex-1">
+        <SafeAreaView style={{ flex: 1 }}>
+          <PageHeader
+            title="My Donations"
+            subtitle="Manage and track your donations"
+            breadcrumbs={[{ label: "Donations", href: "/donations" }, { label: "My Donations" }]}
+            contentSize="wide"
+          />
+
+          <View style={{ paddingHorizontal: 24, paddingTop: 16, paddingBottom: 12 }}>
+            <MaxWidthLayout size="wide">
+              <FilterBar
+                searchValue={query}
+                onSearchChange={setQuery}
+                searchPlaceholder="Search code or facility"
+                statusOptions={DONATION_FILTERS.map((f) => ({ value: f, label: f }))}
+                statusValue={activeFilter}
+                onStatusChange={handleFilterPress}
+                activeFilters={activeFilters}
+                onClearAll={() => {
+                  setQuery("");
+                  handleFilterPress("All");
+                }}
+                resultCount={displayDonations.length}
+                resultNoun={{ singular: "donation", plural: "donations" }}
+                trailing={
+                  <ViewToggle<ListView>
+                    accessibilityLabel="Display as"
+                    value={view}
+                    onChange={setView}
+                    options={[
+                      { value: "table", label: "Table", icon: "table" },
+                      { value: "cards", label: "Cards", icon: "view-grid-outline" },
+                    ]}
+                  />
+                }
+              />
+            </MaxWidthLayout>
+          </View>
+
+          {view === "table" ? (
+            <ScrollView
+              style={{ flex: 1 }}
+              contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 40 }}
+            >
+              <MaxWidthLayout size="wide">
+                <DonationListTable
+                  donations={displayDonations}
+                  onRowPress={openDonation}
+                  loading={isLoading}
+                  emptyMessage="No donations found"
+                />
+              </MaxWidthLayout>
+            </ScrollView>
+          ) : (
+            <ThemedView style={{ flex: 1 }}>
+              <DonationList donations={displayDonations} onCardPress={openDonation} />
+            </ThemedView>
+          )}
+        </SafeAreaView>
+      </ThemedView>
+    );
+  }
 
   return (
     <ThemedView className="flex-1">

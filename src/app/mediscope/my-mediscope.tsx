@@ -10,6 +10,13 @@ import { Ionicons } from "@expo/vector-icons";
 import MediscopeListContainer from "@/features/mediscope/components/mediscope-list-container";
 import { convertToCardData, useMediscopeStore } from "@/features/mediscope/hooks/use-mediscope-data";
 import { useProfileStore } from "@/features/profile/hooks/use-profile-data";
+import MediscopeListTable from "@/features/mediscope/components/mediscope-list-table";
+import { useListViewPreference, type ListView } from "@/shared/hooks/use-list-view-preference";
+import PageHeader from "@/shared/components/page-header";
+import MaxWidthLayout from "@/shared/components/max-width-layout";
+import FilterBar from "@/shared/components/filter-bar";
+import ViewToggle from "@/shared/components/view-toggle";
+import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
 
 const MEDISCOPE_FILTERS = ["All", "Published", "Draft", "Fulfilled", "Closed", "Cancelled", "Responded"] as const;
 type FilterType = (typeof MEDISCOPE_FILTERS)[number];
@@ -58,6 +65,111 @@ export default function MyMediscopeScreen() {
   const handleFilterPress = (filterItem: string) => {
     router.setParams({ filter: filterItem.toLowerCase() });
   };
+
+  // Row activation (table) and card press (cards) share this one handler.
+  const openRequest = (id: string) =>
+    router.push({
+      pathname: "/mediscope/mediscope-details",
+      params: { id },
+    });
+
+  // --- Web table layout (regular and above only) -------------------------
+  // Native and compact web keep the original screen below, untouched. The
+  // search text only exists in the web layout, so elsewhere the list is
+  // exactly filteredRequests.
+  const breakpoint = useBreakpoint();
+  const useWebTableLayout = Platform.OS === "web" && breakpoint !== "compact";
+  const [view, setView] = useListViewPreference("rxpharmily:mediscope-view");
+  const [query, setQuery] = React.useState("");
+  const isLoading = useMediscopeStore((state) => state.isLoading);
+
+  const displayRequests = React.useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!useWebTableLayout || !q) return filteredRequests;
+    return filteredRequests.filter(
+      (r) =>
+        r.code.toLowerCase().includes(q) ||
+        r.product.toLowerCase().includes(q) ||
+        r.facilityName.toLowerCase().includes(q) ||
+        r.facilityLocation.toLowerCase().includes(q),
+    );
+  }, [filteredRequests, query, useWebTableLayout]);
+
+  if (useWebTableLayout) {
+    const activeFilters = [
+      ...(activeFilter !== "All"
+        ? [{ key: "status", label: `Status: ${activeFilter}`, onRemove: () => handleFilterPress("All") }]
+        : []),
+      ...(query.trim()
+        ? [{ key: "search", label: `Search: ${query.trim()}`, onRemove: () => setQuery("") }]
+        : []),
+    ];
+
+    return (
+      <ThemedView className="flex-1">
+        <SafeAreaView style={{ flex: 1 }}>
+          <PageHeader
+            title="My MediScope"
+            subtitle="Manage and track your MediScope requests"
+            breadcrumbs={[{ label: "MediScope", href: "/mediscope" }, { label: "My MediScope" }]}
+            contentSize="wide"
+          />
+
+          <View style={{ paddingHorizontal: 24, paddingTop: 16, paddingBottom: 12 }}>
+            <MaxWidthLayout size="wide">
+              <FilterBar
+                searchValue={query}
+                onSearchChange={setQuery}
+                searchPlaceholder="Search code, product or facility"
+                statusOptions={MEDISCOPE_FILTERS.map((f) => ({ value: f, label: f }))}
+                statusValue={activeFilter}
+                onStatusChange={handleFilterPress}
+                activeFilters={activeFilters}
+                onClearAll={() => {
+                  setQuery("");
+                  handleFilterPress("All");
+                }}
+                resultCount={displayRequests.length}
+                resultNoun={{ singular: "request", plural: "requests" }}
+                trailing={
+                  <ViewToggle<ListView>
+                    accessibilityLabel="Display as"
+                    value={view}
+                    onChange={setView}
+                    options={[
+                      { value: "table", label: "Table", icon: "table" },
+                      { value: "cards", label: "Cards", icon: "view-grid-outline" },
+                    ]}
+                  />
+                }
+              />
+            </MaxWidthLayout>
+          </View>
+
+          {view === "table" ? (
+            <ScrollView
+              style={{ flex: 1 }}
+              contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 40 }}
+            >
+              <MaxWidthLayout size="wide">
+                <MediscopeListTable
+                  requests={displayRequests}
+                  isCreatorView
+                  onRowPress={openRequest}
+                  loading={isLoading}
+                  emptyMessage="No MediScope requests found"
+                />
+              </MaxWidthLayout>
+            </ScrollView>
+          ) : (
+            <ThemedView style={{ flex: 1 }}>
+              <MediscopeListContainer requests={displayRequests} isCreatorView onCardPress={openRequest} />
+            </ThemedView>
+          )}
+        </SafeAreaView>
+      </ThemedView>
+    );
+  }
 
   return (
     <ThemedView className="flex-1">
