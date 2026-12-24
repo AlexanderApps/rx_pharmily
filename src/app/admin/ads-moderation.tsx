@@ -6,9 +6,11 @@ import {
   Pressable,
   TextInput,
   Modal,
+  ScrollView,
+  Platform,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { router, Redirect } from "expo-router";
+import { router, Redirect, useLocalSearchParams } from "expo-router";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { format } from "timeago.js";
 import { useTheme } from "@/shared/hooks/use-theme";
@@ -21,6 +23,16 @@ import AdStatusPill from "@/features/ads/components/ad-status-pill";
 import { formatAmount } from "@/shared/utils/format";
 import { useAuthStore } from "@/features/auth/hooks/use-auth-data";
 import { isAdminRole } from "@/features/auth/types/auth.types";
+import AdModerationTable from "@/features/ads/components/ad-moderation-table";
+import AdModerationPanel from "@/features/ads/components/ad-moderation-panel";
+import { STATUS_META } from "@/features/ads/components/ad-status-meta";
+import PageHeader from "@/shared/components/page-header";
+import MaxWidthLayout from "@/shared/components/max-width-layout";
+import FilterBar from "@/shared/components/filter-bar";
+import SidePanelLayout from "@/shared/components/side-panel";
+import PanelButton from "@/shared/components/panel-button";
+import Badge from "@/shared/components/badge";
+import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
 
 type FilterTab = "pending" | "approved" | "all" | "reports";
 type ReasonAction = "reject" | "suspend" | "ban";
@@ -118,59 +130,35 @@ export default function AdModerationScreen() {
     toast[ok ? "success" : "error"](ok ? "Report dismissed." : "Couldn't dismiss the report.");
   };
 
+  // --- Web table layout (regular and above only) -------------------------
+  // Native and compact web keep the card list below, untouched. The ad open
+  // in the side panel lives in the URL (?selected=<id>).
+  const breakpoint = useBreakpoint();
+  const useWebTableLayout = Platform.OS === "web" && breakpoint !== "compact";
+  const { selected } = useLocalSearchParams<{ selected?: string }>();
+  const [query, setQuery] = useState("");
+
+  const displayAds = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!useWebTableLayout || !q) return filtered;
+    return filtered.filter(
+      (a) => a.title.toLowerCase().includes(q) || a.advertiser.name.toLowerCase().includes(q),
+    );
+  }, [filtered, query, useWebTableLayout]);
+
+  // Looked up in all ads so switching tab or filter never closes the panel.
+  const selectedAd = useMemo(
+    () => (selected ? (ads.find((a) => a.id === selected) ?? null) : null),
+    [selected, ads],
+  );
+  const closePanel = React.useCallback(() => router.setParams({ selected: undefined }), []);
+  const openAd = (id: string) => router.push({ pathname: "/ads/ad-market-details", params: { id } });
+
   if (!isAdmin) {
     return <Redirect href="/(tabs)/account" />;
   }
 
-  return (
-    <View
-      className="flex-1"
-      style={{
-        backgroundColor: colors.background,
-        paddingTop: insets.top,
-        paddingBottom: insets.bottom,
-        paddingLeft: insets.left,
-        paddingRight: insets.right,
-      }}
-    >
-      {/* Header */}
-      <ScreenHeader title="Ad Moderation" subtitle={`${pendingCount} awaiting review`} />
-
-      {/* Tabs */}
-      <View className="flex-row gap-2 px-4 py-3">
-        {(["pending", "approved", "all", "reports"] as FilterTab[]).map((t) => {
-          const active = tab === t;
-          return (
-            <Pressable
-              key={t}
-              onPress={() => setTab(t)}
-              className="flex-row items-center gap-1.5 px-3.5 py-1.5 rounded-full"
-              style={{
-                backgroundColor: active ? colors.primary : colors.backgroundElement,
-              }}
-            >
-              <Text
-                className="text-xs font-semibold"
-                style={{ color: active ? "#fff" : colors.textSecondary }}
-              >
-                {t === "pending" ? "Pending" : t === "approved" ? "Live" : t === "reports" ? "Reports" : "All"}
-              </Text>
-              {t === "reports" && openReports.length > 0 && (
-                <View
-                  className="min-w-[16px] h-4 rounded-full items-center justify-center px-1"
-                  style={{ backgroundColor: active ? "rgba(255,255,255,0.25)" : colors.error }}
-                >
-                  <Text className="text-[10px] font-bold" style={{ color: active ? "#fff" : "#fff" }}>
-                    {openReports.length}
-                  </Text>
-                </View>
-              )}
-            </Pressable>
-          );
-        })}
-      </View>
-
-      {tab === "reports" ? (
+  const reportsList = (
         <FlatList
           data={openReports}
           keyExtractor={(item) => item.id}
@@ -259,6 +247,258 @@ export default function AdModerationScreen() {
             );
           }}
         />
+  );
+
+  const reasonModal = (
+      <Modal visible={!!reasonTarget} transparent animationType="fade">
+        <View className="flex-1 bg-black/50 justify-center p-6">
+          <View
+            className="rounded-2xl p-[18px] gap-2.5"
+            style={{ backgroundColor: colors.backgroundSecondary }}
+          >
+            <Text className="text-base font-bold" style={{ color: colors.text }}>
+              {reasonTarget?.action === "reject" && "Reject ad"}
+              {reasonTarget?.action === "suspend" && "Suspend ad"}
+              {reasonTarget?.action === "ban" && "Ban ad"}
+            </Text>
+            <Text className="text-xs" style={{ color: colors.textSecondary }}>
+              Give the advertiser a reason — they'll see this on the ad.
+            </Text>
+            <TextInput
+              value={reasonText}
+              onChangeText={setReasonText}
+              placeholder="Reason..."
+              placeholderTextColor={colors.textSecondary}
+              className="min-h-20 border rounded-[10px] p-3 text-sm"
+              style={{
+                backgroundColor: colors.backgroundElement,
+                color: colors.text,
+                borderColor: colors.border,
+                textAlignVertical: "top",
+              }}
+              multiline
+              autoFocus
+            />
+            <View className="flex-row gap-2.5 mt-1">
+              <Pressable
+                onPress={() => setReasonTarget(null)}
+                className="flex-1 py-2.5 rounded-[10px] items-center"
+                style={{ backgroundColor: colors.backgroundElement }}
+              >
+                <Text className="text-sm font-semibold" style={{ color: colors.text }}>
+                  Cancel
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={confirmReasonAction}
+                disabled={!reasonText.trim()}
+                className="flex-1 py-2.5 rounded-[10px] items-center"
+                style={{
+                  backgroundColor: reasonText.trim()
+                    ? colors.error
+                    : colors.backgroundElement,
+                }}
+              >
+                <Text
+                  className="text-sm font-semibold"
+                  style={{
+                    color: reasonText.trim() ? "#fff" : colors.textSecondary,
+                  }}
+                >
+                  Confirm
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+  );
+
+  if (useWebTableLayout) {
+    const tabLabel = (v: FilterTab) =>
+      v === "pending" ? "Pending" : v === "approved" ? "Live" : v === "reports" ? "Reports" : "All";
+    const statusOptions = (["pending", "approved", "all", "reports"] as FilterTab[]).map((v) => ({
+      value: v,
+      label:
+        v === "pending"
+          ? `Pending (${pendingCount})`
+          : v === "reports"
+            ? `Reports (${openReports.length})`
+            : tabLabel(v),
+    }));
+    const activeFilters = [
+      ...(tab !== "pending"
+        ? [{ key: "tab", label: `Show: ${tabLabel(tab)}`, onRemove: () => setTab("pending") }]
+        : []),
+      ...(query.trim() && tab !== "reports"
+        ? [{ key: "search", label: `Search: ${query.trim()}`, onRemove: () => setQuery("") }]
+        : []),
+    ];
+    const meta = selectedAd ? STATUS_META[selectedAd.status] : null;
+
+    return (
+      <View className="flex-1" style={{ backgroundColor: colors.background }}>
+        <PageHeader
+          title="Ad Moderation"
+          subtitle={`${pendingCount} awaiting review`}
+          breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: "Ad Moderation" }]}
+          contentSize="wide"
+        />
+        <SidePanelLayout
+          open={!!selectedAd && tab !== "reports"}
+          onClose={closePanel}
+          title={selectedAd?.title ?? ""}
+          subtitle={selectedAd?.advertiser.name}
+          headerAccessory={
+            meta ? <Badge label={meta.label} icon={meta.icon} tone={meta.tone} size="sm" /> : undefined
+          }
+          panel={selectedAd ? <AdModerationPanel ad={selectedAd} /> : null}
+          footer={
+            selectedAd ? (
+              <>
+                {selectedAd.status === "pending" && (
+                  <>
+                    <PanelButton label="Approve" icon="check" onPress={() => handleApprove(selectedAd)} />
+                    <PanelButton
+                      label="Reject"
+                      icon="close"
+                      variant="secondary"
+                      onPress={() => openReasonPrompt(selectedAd, "reject")}
+                    />
+                  </>
+                )}
+                {selectedAd.status === "approved" && (
+                  <>
+                    <PanelButton
+                      label="Suspend"
+                      icon="pause"
+                      variant="secondary"
+                      onPress={() => openReasonPrompt(selectedAd, "suspend")}
+                    />
+                    <PanelButton
+                      label="Ban"
+                      icon="cancel"
+                      variant="secondary"
+                      onPress={() => openReasonPrompt(selectedAd, "ban")}
+                    />
+                  </>
+                )}
+                {selectedAd.status === "suspended" && (
+                  <>
+                    <PanelButton label="Reinstate" icon="play" onPress={() => handleReinstate(selectedAd)} />
+                    <PanelButton
+                      label="Ban"
+                      icon="cancel"
+                      variant="secondary"
+                      onPress={() => openReasonPrompt(selectedAd, "ban")}
+                    />
+                  </>
+                )}
+                <PanelButton
+                  label="Open ad"
+                  icon="open-in-new"
+                  variant="secondary"
+                  onPress={() => openAd(selectedAd.id)}
+                />
+              </>
+            ) : undefined
+          }
+        >
+          <View style={{ flex: 1 }}>
+            <View style={{ paddingHorizontal: 24, paddingTop: 16, paddingBottom: 12 }}>
+              <MaxWidthLayout size="wide">
+                <FilterBar
+                  searchValue={query}
+                  onSearchChange={setQuery}
+                  searchPlaceholder="Search title or advertiser"
+                  statusOptions={statusOptions}
+                  statusValue={tab}
+                  onStatusChange={(v) => setTab(v as FilterTab)}
+                  activeFilters={activeFilters}
+                  onClearAll={() => {
+                    setQuery("");
+                    setTab("pending");
+                  }}
+                  resultCount={tab === "reports" ? openReports.length : displayAds.length}
+                  resultNoun={
+                    tab === "reports"
+                      ? { singular: "open report", plural: "open reports" }
+                      : { singular: "ad", plural: "ads" }
+                  }
+                />
+              </MaxWidthLayout>
+            </View>
+            {tab === "reports" ? (
+              <View style={{ flex: 1 }}>{reportsList}</View>
+            ) : (
+              <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 40 }}>
+                <MaxWidthLayout size="wide">
+                  <AdModerationTable
+                    ads={displayAds}
+                    onRowPress={(id) => router.setParams({ selected: id })}
+                    selectedId={selectedAd?.id ?? null}
+                    emptyMessage="Nothing here right now"
+                  />
+                </MaxWidthLayout>
+              </ScrollView>
+            )}
+          </View>
+        </SidePanelLayout>
+        {reasonModal}
+      </View>
+    );
+  }
+
+  return (
+    <View
+      className="flex-1"
+      style={{
+        backgroundColor: colors.background,
+        paddingTop: insets.top,
+        paddingBottom: insets.bottom,
+        paddingLeft: insets.left,
+        paddingRight: insets.right,
+      }}
+    >
+      {/* Header */}
+      <ScreenHeader title="Ad Moderation" subtitle={`${pendingCount} awaiting review`} />
+
+      {/* Tabs */}
+      <View className="flex-row gap-2 px-4 py-3">
+        {(["pending", "approved", "all", "reports"] as FilterTab[]).map((t) => {
+          const active = tab === t;
+          return (
+            <Pressable
+              key={t}
+              onPress={() => setTab(t)}
+              className="flex-row items-center gap-1.5 px-3.5 py-1.5 rounded-full"
+              style={{
+                backgroundColor: active ? colors.primary : colors.backgroundElement,
+              }}
+            >
+              <Text
+                className="text-xs font-semibold"
+                style={{ color: active ? "#fff" : colors.textSecondary }}
+              >
+                {t === "pending" ? "Pending" : t === "approved" ? "Live" : t === "reports" ? "Reports" : "All"}
+              </Text>
+              {t === "reports" && openReports.length > 0 && (
+                <View
+                  className="min-w-[16px] h-4 rounded-full items-center justify-center px-1"
+                  style={{ backgroundColor: active ? "rgba(255,255,255,0.25)" : colors.error }}
+                >
+                  <Text className="text-[10px] font-bold" style={{ color: active ? "#fff" : "#fff" }}>
+                    {openReports.length}
+                  </Text>
+                </View>
+              )}
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {tab === "reports" ? (
+        reportsList
       ) : (
       <FlatList
         data={filtered}
@@ -431,69 +671,7 @@ export default function AdModerationScreen() {
       />
       )}
 
-      {/* Reason modal */}
-      <Modal visible={!!reasonTarget} transparent animationType="fade">
-        <View className="flex-1 bg-black/50 justify-center p-6">
-          <View
-            className="rounded-2xl p-[18px] gap-2.5"
-            style={{ backgroundColor: colors.backgroundSecondary }}
-          >
-            <Text className="text-base font-bold" style={{ color: colors.text }}>
-              {reasonTarget?.action === "reject" && "Reject ad"}
-              {reasonTarget?.action === "suspend" && "Suspend ad"}
-              {reasonTarget?.action === "ban" && "Ban ad"}
-            </Text>
-            <Text className="text-xs" style={{ color: colors.textSecondary }}>
-              Give the advertiser a reason — they'll see this on the ad.
-            </Text>
-            <TextInput
-              value={reasonText}
-              onChangeText={setReasonText}
-              placeholder="Reason..."
-              placeholderTextColor={colors.textSecondary}
-              className="min-h-20 border rounded-[10px] p-3 text-sm"
-              style={{
-                backgroundColor: colors.backgroundElement,
-                color: colors.text,
-                borderColor: colors.border,
-                textAlignVertical: "top",
-              }}
-              multiline
-              autoFocus
-            />
-            <View className="flex-row gap-2.5 mt-1">
-              <Pressable
-                onPress={() => setReasonTarget(null)}
-                className="flex-1 py-2.5 rounded-[10px] items-center"
-                style={{ backgroundColor: colors.backgroundElement }}
-              >
-                <Text className="text-sm font-semibold" style={{ color: colors.text }}>
-                  Cancel
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={confirmReasonAction}
-                disabled={!reasonText.trim()}
-                className="flex-1 py-2.5 rounded-[10px] items-center"
-                style={{
-                  backgroundColor: reasonText.trim()
-                    ? colors.error
-                    : colors.backgroundElement,
-                }}
-              >
-                <Text
-                  className="text-sm font-semibold"
-                  style={{
-                    color: reasonText.trim() ? "#fff" : colors.textSecondary,
-                  }}
-                >
-                  Confirm
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-        </View>
-      </Modal>
+      {reasonModal}
     </View>
   );
 }
