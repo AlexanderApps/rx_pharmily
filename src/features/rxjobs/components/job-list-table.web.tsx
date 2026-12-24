@@ -5,22 +5,12 @@ import { useTheme } from "@/shared/hooks/use-theme";
 import { Typography } from "@/shared/constants/typography";
 import DataTable from "@/shared/components/data-table";
 import type { DataTableColumn, DataTableSort } from "@/shared/components/data-table";
-import Badge, { type BadgeTone } from "@/shared/components/badge";
+import Badge from "@/shared/components/badge";
 import EmptyState from "@/shared/components/empty-state";
 import { formatShortDate, toTime } from "@/shared/utils/format-date";
-import type { Job, JobStatus } from "@/features/rxjobs/types/rxjobs.types";
+import type { Job } from "@/features/rxjobs/types/rxjobs.types";
+import { STATUS_META } from "@/features/rxjobs/components/job-status-meta";
 import type { JobListTableProps } from "@/features/rxjobs/components/job-list-table.types";
-
-const STATUS_META: Record<
-  JobStatus,
-  { label: string; icon: React.ComponentProps<typeof Badge>["icon"]; tone: BadgeTone }
-> = {
-  open: { label: "Open", icon: "eye-outline", tone: "success" },
-  // "closed" is a normal ending (e.g. position filled); "cancelled" means
-  // the poster withdrew it, so only the latter reads as an error.
-  closed: { label: "Closed", icon: "lock-outline", tone: "neutral" },
-  cancelled: { label: "Cancelled", icon: "close-circle-outline", tone: "error" },
-};
 
 // A job without a deadline sorts before any dated one.
 const deadlineTime = (job: Job) => (job.applicationDeadline ? toTime(job.applicationDeadline) : 0);
@@ -39,6 +29,7 @@ const COMPARATORS: Record<string, Comparator> = {
 const JobListTable: React.FC<JobListTableProps> = ({
   jobs,
   onRowPress,
+  selectedId = null,
   loading = false,
   emptyMessage,
 }) => {
@@ -162,6 +153,7 @@ const JobListTable: React.FC<JobListTableProps> = ({
       onRowPress={(r) => onRowPress(r.id)}
       sort={sort}
       onSortChange={setSort}
+      selectedKey={selectedId}
       loading={loading}
       emptyState={<EmptyState icon="briefcase-outline" message={emptyMessage} />}
     />

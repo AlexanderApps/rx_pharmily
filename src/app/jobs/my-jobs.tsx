@@ -16,6 +16,11 @@ import MaxWidthLayout from "@/shared/components/max-width-layout";
 import FilterBar from "@/shared/components/filter-bar";
 import ViewToggle from "@/shared/components/view-toggle";
 import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
+import SidePanelLayout from "@/shared/components/side-panel";
+import PanelButton from "@/shared/components/panel-button";
+import Badge from "@/shared/components/badge";
+import JobDetailPanel from "@/features/rxjobs/components/job-detail-panel";
+import { STATUS_META } from "@/features/rxjobs/components/job-status-meta";
 
 // Jobs has a simpler status model than RxRFQ/MediScope/Donations (no
 // draft-equivalent state — a posting is open the moment it's created) —
@@ -27,7 +32,7 @@ type FilterType = (typeof JOB_FILTERS)[number];
 // app/donations/my-donations.tsx's structure — same filter-tab pattern,
 // same query-param-driven active filter, same postedBy scope.
 export default function MyJobsScreen() {
-  const { filter } = useLocalSearchParams<{ filter?: string }>();
+  const { filter, selected } = useLocalSearchParams<{ filter?: string; selected?: string }>();
   const { colors } = useTheme();
   const currentUserId = useAuthStore((state) => state.user?.id);
   const jobs = useRxJobsStore((state) => state.jobs);
@@ -92,6 +97,16 @@ export default function MyJobsScreen() {
     );
   }, [filteredJobs, query, useWebTableLayout]);
 
+  // The row shown in the side panel lives in the URL (?selected=<id>), so it
+  // survives reload and back/forward. It is looked up in all of the user's
+  // jobs, not the filtered list, so changing a filter never closes it.
+  const selectedJob = React.useMemo(
+    () => (selected ? (myJobs.find((j) => j.id === selected) ?? null) : null),
+    [selected, myJobs],
+  );
+  const selectJob = (id: string) => router.setParams({ selected: id });
+  const closePanel = React.useCallback(() => router.setParams({ selected: undefined }), []);
+
   if (useWebTableLayout) {
     const activeFilters = [
       ...(activeFilter !== "All"
@@ -117,56 +132,82 @@ export default function MyJobsScreen() {
             contentSize="wide"
           />
 
-          <View style={{ paddingHorizontal: 24, paddingTop: 16, paddingBottom: 12 }}>
-            <MaxWidthLayout size="wide">
-              <FilterBar
-                searchValue={query}
-                onSearchChange={setQuery}
-                searchPlaceholder="Search title, company or location"
-                statusOptions={JOB_FILTERS.map((f) => ({ value: f, label: f }))}
-                statusValue={activeFilter}
-                onStatusChange={handleFilterPress}
-                activeFilters={activeFilters}
-                onClearAll={() => {
-                  setQuery("");
-                  handleFilterPress("All");
-                }}
-                resultCount={displayJobs.length}
-                resultNoun={{ singular: "job", plural: "jobs" }}
-                trailing={
-                  <ViewToggle<ListView>
-                    accessibilityLabel="Display as"
-                    value={view}
-                    onChange={setView}
-                    options={[
-                      { value: "table", label: "Table", icon: "table" },
-                      { value: "cards", label: "Cards", icon: "view-grid-outline" },
-                    ]}
-                  />
-                }
-              />
-            </MaxWidthLayout>
-          </View>
-
-          {view === "table" ? (
-            <ScrollView
-              style={{ flex: 1 }}
-              contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 40 }}
-            >
+          <SidePanelLayout
+            open={!!selectedJob}
+            onClose={closePanel}
+            title={selectedJob?.title ?? ""}
+            subtitle={selectedJob ? [selectedJob.companyName, selectedJob.location].filter(Boolean).join(" · ") : undefined}
+            headerAccessory={
+              selectedJob && STATUS_META[selectedJob.status] ? (
+                <Badge
+                  label={STATUS_META[selectedJob.status].label}
+                  icon={STATUS_META[selectedJob.status].icon}
+                  tone={STATUS_META[selectedJob.status].tone}
+                  size="sm"
+                />
+              ) : undefined
+            }
+            panel={selectedJob ? <JobDetailPanel job={selectedJob} /> : null}
+            footer={
+              selectedJob ? (
+                <PanelButton label="Open full details" icon="open-in-new" onPress={() => openJob(selectedJob.id)} />
+              ) : undefined
+            }
+          >
+            <View style={{ flex: 1 }}>
+            <View style={{ paddingHorizontal: 24, paddingTop: 16, paddingBottom: 12 }}>
               <MaxWidthLayout size="wide">
-                <JobListTable
-                  jobs={displayJobs}
-                  onRowPress={openJob}
-                  loading={isLoading}
-                  emptyMessage="No jobs found"
+                <FilterBar
+                  searchValue={query}
+                  onSearchChange={setQuery}
+                  searchPlaceholder="Search title, company or location"
+                  statusOptions={JOB_FILTERS.map((f) => ({ value: f, label: f }))}
+                  statusValue={activeFilter}
+                  onStatusChange={handleFilterPress}
+                  activeFilters={activeFilters}
+                  onClearAll={() => {
+                    setQuery("");
+                    handleFilterPress("All");
+                  }}
+                  resultCount={displayJobs.length}
+                  resultNoun={{ singular: "job", plural: "jobs" }}
+                  trailing={
+                    <ViewToggle<ListView>
+                      accessibilityLabel="Display as"
+                      value={view}
+                      onChange={setView}
+                      options={[
+                        { value: "table", label: "Table", icon: "table" },
+                        { value: "cards", label: "Cards", icon: "view-grid-outline" },
+                      ]}
+                    />
+                  }
                 />
               </MaxWidthLayout>
-            </ScrollView>
-          ) : (
-            <ThemedView style={{ flex: 1 }}>
-              <JobListContainer jobs={displayJobs} onCardPress={openJob} />
-            </ThemedView>
-          )}
+            </View>
+
+            {view === "table" ? (
+              <ScrollView
+                style={{ flex: 1 }}
+                contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 40 }}
+              >
+                <MaxWidthLayout size="wide">
+                  <JobListTable
+                    jobs={displayJobs}
+                    onRowPress={selectJob}
+                    selectedId={selectedJob?.id ?? null}
+                    loading={isLoading}
+                    emptyMessage="No jobs found"
+                  />
+                </MaxWidthLayout>
+              </ScrollView>
+            ) : (
+              <ThemedView style={{ flex: 1 }}>
+                <JobListContainer jobs={displayJobs} onCardPress={openJob} />
+              </ThemedView>
+            )}
+            </View>
+          </SidePanelLayout>
         </SafeAreaView>
       </ThemedView>
     );
