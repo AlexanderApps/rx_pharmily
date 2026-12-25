@@ -126,15 +126,17 @@ const PageHeaderFrame: React.FC<PageHeaderProps> = ({
 
   return (
     <View
+      // No band of its own: the top bar is the only bar. The title sits on the
+      // page background; a divider appears only when tabs hang off it.
       style={{
-        backgroundColor: colors.surface,
-        borderBottomWidth: 1,
+        backgroundColor: "transparent",
+        borderBottomWidth: tabs ? 1 : 0,
         borderBottomColor: colors.border,
         paddingHorizontal: px,
       }}
     >
       <MaxWidthLayout size={contentSize}>
-        <View style={{ paddingTop: 12, gap: 4 }}>
+        <View style={{ paddingTop: 20, gap: 4 }}>
           {breadcrumbs && breadcrumbs.length > 0 ? (
             <View
               role="navigation"
@@ -192,7 +194,7 @@ const PageHeaderFrame: React.FC<PageHeaderProps> = ({
               alignItems: "center",
               justifyContent: "space-between",
               gap: 16,
-              paddingBottom: tabs ? 8 : 12,
+              paddingBottom: tabs ? 8 : 4,
             }}
           >
             <View style={{ flex: 1 }}>
