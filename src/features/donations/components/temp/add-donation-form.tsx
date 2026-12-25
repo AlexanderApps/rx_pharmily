@@ -180,7 +180,7 @@ const AddDonationForm: React.FC<{
         className="flex-1"
       >
         {/* Enhanced Header Section with Back Navigation */}
-        <DesktopHeader title="New donation" subtitle="Create a new contribution entry">
+        <DesktopHeader title={initialData ? "Edit donation" : "New donation"} subtitle={initialData ? "Update this donation" : "Create a new contribution entry"}>
           <ThemedView
             className="flex-row items-center justify-between px-4 py-3 border-b"
             style={{

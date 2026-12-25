@@ -70,7 +70,7 @@ const RxRfqsRequestForm: React.FC<{
         className="flex-1"
       >
         {/* Enhanced Header Section with Back Navigation */}
-        <DesktopHeader title="New RxRFQ" subtitle="Ask facilities for a quote">
+        <DesktopHeader title={initialData ? "Edit RxRFQ" : "New RxRFQ"} subtitle={initialData ? "Update this request" : "Ask facilities for a quote"}>
           <ThemedView
             className="flex-row items-center justify-center px-4 py-3.5 border-b-[0.5px] relative min-h-14"
             style={{
