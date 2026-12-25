@@ -40,16 +40,30 @@ function resolveBreakpoint(width: number): Breakpoint {
 // measured width. Native has no such concern (there's no server-rendered
 // pass to mismatch against), so it skips the guard entirely and returns
 // the live value immediately.
+//
+// Hydration happens once per page load, so the flag is module-level: a screen
+// mounted by a later navigation starts at the real width. Tracking it per
+// component made every page paint its phone layout for a frame on desktop.
+let appHasHydrated = Platform.OS !== "web";
+
 export function useBreakpoint(): Breakpoint {
   const { width } = useWindowDimensions();
-  const [hasHydrated, setHasHydrated] = useState(Platform.OS !== "web");
+  const [hasHydrated, setHasHydrated] = useState(appHasHydrated);
 
   useEffect(() => {
-    if (Platform.OS === "web") setHasHydrated(true);
+    appHasHydrated = true;
+    setHasHydrated(true);
   }, []);
 
   if (!hasHydrated) return "compact";
   return resolveBreakpoint(width);
+}
+
+// Full-screen web (sidebar layout). The one gate for desktop-only UI: phones,
+// native and compact web are always false.
+export function useDesktopWeb(): boolean {
+  const breakpoint = useBreakpoint();
+  return Platform.OS === "web" && breakpoint !== "compact";
 }
 
 // Raw width, for the rare case a component needs an actual number rather
@@ -61,10 +75,11 @@ export function useBreakpoint(): Breakpoint {
 // using both hooks together never sees them briefly disagree.
 export function useViewportWidth(): number {
   const { width } = useWindowDimensions();
-  const [hasHydrated, setHasHydrated] = useState(Platform.OS !== "web");
+  const [hasHydrated, setHasHydrated] = useState(appHasHydrated);
 
   useEffect(() => {
-    if (Platform.OS === "web") setHasHydrated(true);
+    appHasHydrated = true;
+    setHasHydrated(true);
   }, []);
 
   if (!hasHydrated) return 0;
