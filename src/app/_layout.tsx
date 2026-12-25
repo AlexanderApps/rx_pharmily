@@ -1,5 +1,5 @@
 import "../global.css";
-import { Stack, useRouter, useSegments } from "expo-router";
+import { Stack, useRouter, useSegments, ThemeProvider, DefaultTheme, DarkTheme } from "expo-router";
 import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
@@ -178,9 +178,21 @@ export default function RootLayout() {
     );
   }
 
+  // Web only: the navigator paints its screens with the navigation theme's
+  // background (a light grey by default), which showed as a hairline beside
+  // the width-capped content column. Native keeps expo-router's own theming.
+  const navTheme = {
+    ...(resolvedTheme === "dark" ? DarkTheme : DefaultTheme),
+    colors: { ...(resolvedTheme === "dark" ? DarkTheme : DefaultTheme).colors, background: colors.background },
+  };
+  // A plain function, not a component, so the tree below keeps a stable identity across renders.
+  const withNavTheme = (node: React.ReactElement) =>
+    Platform.OS === "web" ? <ThemeProvider value={navTheme}>{node}</ThemeProvider> : node;
+
   return (
     <SafeAreaProvider initialMetrics={initialWindowMetrics}>
       <WebAppShell showChrome={!onAuthScreen}>
+        {withNavTheme(
         <GestureHandlerRootView style={{ flex: 1 }}>
           <BottomSheetModalProvider>
           <StatusBar style={resolvedTheme === "dark" ? "light" : "dark"} />
@@ -188,11 +200,11 @@ export default function RootLayout() {
             screenOptions={{
               headerShown: false,
               animation: "none",
+              // Web only: the stack card defaults to a light grey that shows as a
+              // hairline at the edges of the width-capped content column.
+              contentStyle: Platform.OS === "web" ? { backgroundColor: colors.background } : undefined,
               // animationEnabled: true,
               // animationTypeForReplace: false,
-              // contentStyle: {
-              //   backgroundColor: isDark ? "#000000" : "#ffffff",
-              // },
             }}
           >
             <Stack.Screen
@@ -323,6 +335,7 @@ export default function RootLayout() {
           <ConfirmDialog />
         </BottomSheetModalProvider>
       </GestureHandlerRootView>
+        )}
       </WebAppShell>
       <Toast />
     </SafeAreaProvider>

@@ -5,6 +5,25 @@ import WebSidebar from "@/shared/components/web-sidebar";
 import WebTopBar from "@/shared/components/web-top-bar";
 import GlobalSearchModal from "@/shared/components/global-search-modal";
 import { useGlobalSearchStore } from "@/shared/hooks/use-global-search";
+import { usePathname } from "expo-router";
+import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
+import { CONTENT_WIDTHS } from "@/shared/components/max-width-layout";
+
+// How wide a routed screen's column may get on desktop. Chat is a split pane
+// and fills the space; tables, admin queues and the my-*/list-*/search-*
+// screens use the wide column; everything else reads best at the standard one.
+function contentMaxWidth(pathname: string): number | undefined {
+  if (pathname === "/chat" || pathname.startsWith("/chat/")) return undefined;
+  const last = pathname.split("/").filter(Boolean).pop() ?? "";
+  if (
+    pathname.startsWith("/admin") ||
+    /^(my-|list-|search-)/.test(last) ||
+    last === "kyc-review"
+  ) {
+    return CONTENT_WIDTHS.wide;
+  }
+  return CONTENT_WIDTHS.standard;
+}
 
 interface WebAppShellProps {
   children: React.ReactNode;
@@ -74,6 +93,9 @@ const WebAppShell: React.FC<WebAppShellProps> = ({ children, showChrome = true }
   }
 
   const { colors } = useTheme();
+  const pathname = usePathname();
+  const breakpoint = useBreakpoint();
+  const maxWidth = breakpoint === "compact" ? undefined : contentMaxWidth(pathname);
 
   useEffect(() => {
     if (typeof window === "undefined" || !showChrome) return;
@@ -122,7 +144,12 @@ const WebAppShell: React.FC<WebAppShellProps> = ({ children, showChrome = true }
           className="flex-1"
           style={{ outlineStyle: "none" } as any}
         >
-          {children}
+          {maxWidth ? (
+            <View // overflow hidden: the stack card paints an edge shadow that shows as a line once the column is narrower than the page
+            style={{ flex: 1, width: "100%", maxWidth, alignSelf: "center", overflow: "hidden" }}>{children}</View>
+          ) : (
+            children
+          )}
         </View>
       </View>
       <GlobalSearchModal />

@@ -3,6 +3,8 @@
  * https://docs.expo.dev/guides/color-schemes/
  */
 
+import { useMemo } from "react";
+import { Platform, useWindowDimensions } from "react-native";
 import { Colors } from "@/shared/constants/theme";
 import { useColorScheme } from "@/shared/hooks/use-color-scheme";
 import { useThemeStore } from "./use-theme-store";
@@ -27,8 +29,20 @@ export function useTheme() {
   const resolvedTheme: "light" | "dark" =
     (themeMode === "system" ? scheme : themeMode) === "dark" ? "dark" : "light";
 
+  // Full-screen web (the sidebar layout, 768px and up) paints every page on
+  // the softer `canvas` colour instead of pure black/white, so the whole app
+  // shares one backdrop without each screen opting in. Phones, native and
+  // compact web keep `background` untouched. Memoised so consumers that list
+  // `colors` as a dependency don't see a new object on every render.
+  const { width } = useWindowDimensions();
+  const desktopWeb = Platform.OS === "web" && width >= 768;
+  const colors = useMemo(() => {
+    const base = Colors[resolvedTheme];
+    return desktopWeb ? { ...base, background: base.canvas } : base;
+  }, [resolvedTheme, desktopWeb]);
+
   return {
-    colors: Colors[resolvedTheme],
+    colors,
     // The user's actual preference, including "system" itself — this
     // is what the appearance picker in settings should show as
     // selected, not resolvedTheme (which would make "system" appear to

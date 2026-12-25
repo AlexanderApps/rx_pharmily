@@ -3,6 +3,8 @@ import { View, Text, Pressable, Platform } from "react-native";
 import { router } from "expo-router";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useTheme } from "@/shared/hooks/use-theme";
+import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
+import { Typography } from "@/shared/constants/typography";
 
 interface ScreenHeaderProps {
   title: string;
@@ -50,7 +52,43 @@ const ScreenHeader: React.FC<ScreenHeaderProps> = ({
   backIcon = "arrow-left",
 }) => {
   const { colors } = useTheme();
+  const breakpoint = useBreakpoint();
   const handleBack = onBack ?? (() => router.back());
+
+  // Full-screen web: a page title on the page background, matching
+  // PageHeader (no band, no divider; the top bar is the only bar). Phones,
+  // native and compact web keep the bar below.
+  if (Platform.OS === "web" && breakpoint !== "compact") {
+    return (
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 16,
+          paddingHorizontal: 24,
+          paddingTop: 20,
+          paddingBottom: 12,
+        }}
+      >
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text
+            role="heading"
+            aria-level={1}
+            style={[Typography.title, { color: colors.text }, centered ? { textAlign: "center" } : null]}
+            numberOfLines={1}
+          >
+            {title}
+          </Text>
+          {subtitle && !centered ? (
+            <Text style={[Typography.body, { color: colors.textSecondary }]} numberOfLines={1}>
+              {subtitle}
+            </Text>
+          ) : null}
+        </View>
+        {actions && <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>{actions}</View>}
+      </View>
+    );
+  }
 
   return (
     <View
