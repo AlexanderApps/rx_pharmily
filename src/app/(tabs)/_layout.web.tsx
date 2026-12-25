@@ -6,10 +6,14 @@ import { useTheme } from "@/shared/hooks/use-theme";
 import AppTabs from "@/shared/components/app-tabs";
 
 export default function TabLayout() {
-  const { resolvedTheme } = useTheme();
+  const { resolvedTheme, colors } = useTheme();
+  // Use the app background (the canvas on desktop) so the navigator's default grey
+  // does not show as a hairline beside the width-capped column.
+  const base = resolvedTheme === "dark" ? DarkTheme : DefaultTheme;
+  const navTheme = { ...base, colors: { ...base.colors, background: colors.background } };
 
   return (
-    <ThemeProvider value={resolvedTheme === "dark" ? DarkTheme : DefaultTheme}>
+    <ThemeProvider value={navTheme}>
       {/*<AnimatedSplashOverlay />*/}
       <AppTabs />
     </ThemeProvider>
