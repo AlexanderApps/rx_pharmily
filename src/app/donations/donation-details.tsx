@@ -8,6 +8,7 @@ import { useDesktopWeb } from "@/shared/hooks/use-breakpoint";
 import { HubCard, HubLayout } from "@/shared/components/web-hub";
 import ScreenHeader from "@/shared/components/screen-header";
 import { toast } from "@/shared/hooks/use-toast";
+import { goBackOr } from "@/shared/utils/go-back-or";
 import { confirm } from "@/shared/hooks/use-confirm";
 import DetailSkeleton from "@/shared/components/detail-skeleton";
 import { useAuthStore } from "@/features/auth/hooks/use-auth-data";
@@ -280,7 +281,7 @@ export default function DonationDetailsScreen() {
     const ok = await deleteDonation(donation.id);
     if (ok) {
       toast.success("Donation deleted.");
-      router.back();
+      goBackOr("/donations/my-donations");
     } else {
       toast.error("Couldn't delete the donation.");
     }

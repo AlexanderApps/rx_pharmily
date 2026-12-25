@@ -7,6 +7,7 @@ import { format } from "timeago.js";
 import { useTheme } from "@/shared/hooks/use-theme";
 import { confirm } from "@/shared/hooks/use-confirm";
 import { toast } from "@/shared/hooks/use-toast";
+import { goBackOr } from "@/shared/utils/go-back-or";
 import DetailSkeleton from "@/shared/components/detail-skeleton";
 import ScreenHeader from "@/shared/components/screen-header";
 import ClickableAvatar from "@/features/profile/components/clickable-avatar";
@@ -57,7 +58,7 @@ export default function AdDetailsScreen() {
     const success = await deleteAd(ad.id);
     if (success) {
       toast.success("Ad deleted.");
-      router.back();
+      goBackOr("/ads/my-ads");
     } else {
       toast.error("Couldn't delete the ad.");
     }

@@ -10,6 +10,7 @@ import { HubCard, HubLayout } from "@/shared/components/web-hub";
 import DesktopHeader from "@/shared/components/desktop-header";
 import { confirm } from "@/shared/hooks/use-confirm";
 import { toast } from "@/shared/hooks/use-toast";
+import { goBackOr } from "@/shared/utils/go-back-or";
 import DetailSkeleton from "@/shared/components/detail-skeleton";
 import { useAuthStore } from "@/features/auth/hooks/use-auth-data";
 import ClickableAvatar from "@/features/profile/components/clickable-avatar";
@@ -156,7 +157,7 @@ export default function JobDetailsScreen() {
     const success = await deleteJob(job.id);
     if (success) {
       toast.success("Listing deleted.");
-      router.back();
+      goBackOr("/jobs/my-jobs");
     } else {
       toast.error("Couldn't delete the listing.");
     }

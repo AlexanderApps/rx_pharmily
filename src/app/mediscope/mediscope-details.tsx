@@ -8,6 +8,7 @@ import { useDesktopWeb } from "@/shared/hooks/use-breakpoint";
 import { HubCard, HubLayout } from "@/shared/components/web-hub";
 import ScreenHeader from "@/shared/components/screen-header";
 import { toast } from "@/shared/hooks/use-toast";
+import { goBackOr } from "@/shared/utils/go-back-or";
 import { confirm } from "@/shared/hooks/use-confirm";
 import DetailSkeleton from "@/shared/components/detail-skeleton";
 import LoadingImage from "@/shared/components/loading-image";
@@ -136,7 +137,7 @@ export default function MediscopeDetailsScreen() {
     const ok = await deleteRequest(request.id);
     if (ok) {
       toast.success("Request deleted.");
-      router.back();
+      goBackOr("/mediscope/my-mediscope");
     } else {
       toast.error("Couldn't delete the request.");
     }
