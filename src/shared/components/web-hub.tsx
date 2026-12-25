@@ -63,6 +63,34 @@ export const HubPage: React.FC<HubPageProps> = ({ title, subtitle, primaryAction
   </ThemedView>
 );
 
+interface WebListHeaderProps {
+  title: string;
+  subtitle: string;
+  searchPlaceholder: string;
+  onSearchPress: () => void;
+  primaryAction?: PageHeaderPrimaryAction;
+  /** Quick-filter chips shown under the search field. */
+  filters?: React.ReactNode;
+}
+
+/** Title, search and quick filters for browse/list screens (desktop web only). */
+export const WebListHeader: React.FC<WebListHeaderProps> = ({
+  title,
+  subtitle,
+  searchPlaceholder,
+  onSearchPress,
+  primaryAction,
+  filters,
+}) => (
+  <>
+    <PageHeader title={title} subtitle={subtitle} breadcrumbs={[]} primaryAction={primaryAction} contentSize="wide" />
+    <View style={{ paddingHorizontal: 24, paddingTop: 12, paddingBottom: 4, gap: 12 }}>
+      <HubSearch placeholder={searchPlaceholder} onPress={onSearchPress} />
+      {filters ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{filters}</View> : null}
+    </View>
+  </>
+);
+
 // ---------------------------------------------------------------------------
 // Layout
 // ---------------------------------------------------------------------------

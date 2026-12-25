@@ -23,6 +23,9 @@ export default function RxAdsScreen() {
   // Full-screen web only: phones, native and compact web keep the layout below.
   const webHub = Platform.OS === "web" && breakpoint !== "compact";
   const hasPermission = usePermissionsStore((state) => state.hasPermission);
+  // A selector that returns the boolean (not the hasPermission function) so the header action
+  // appears when permissions load after the first render; React Compiler would otherwise cache it.
+  const canUsePrimaryAction = usePermissionsStore((state) => state.hasPermission("ads.create"));
   const insets = useSafeAreaInsets();
   const currentUserId = useAuthStore((state) => state.user?.id);
   const isAdmin = useAuthStore((state) => isAdminRole(state.profile?.accountRole));
@@ -70,7 +73,7 @@ export default function RxAdsScreen() {
         title="RxAds"
         subtitle="Reach pharmacy professionals directly"
         primaryAction={
-          hasPermission("ads.create")
+          canUsePrimaryAction
             ? { label: "Create ad", icon: "plus", onPress: () => router.push("/ads/create-ad") }
             : undefined
         }

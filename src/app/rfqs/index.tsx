@@ -33,6 +33,9 @@ export default function RxRfqScreen() {
   // Full-screen web only: phones, native and compact web keep the layout below.
   const webHub = Platform.OS === "web" && breakpoint !== "compact";
   const hasPermission = usePermissionsStore((state) => state.hasPermission);
+  // A selector that returns the boolean (not the hasPermission function) so the header action
+  // appears when permissions load after the first render; React Compiler would otherwise cache it.
+  const canUsePrimaryAction = usePermissionsStore((state) => state.hasPermission("rxrfq.create"));
   const nearByRequests = useRxRfqsStore((state) => state.rxrfqs);
   const rxrfqMarketPlace = useRxRfqsStore((state) => state.rxrfqMarketPlace);
 
@@ -130,7 +133,7 @@ export default function RxRfqScreen() {
         title="RxRFQs"
         subtitle="Get quotes for your medications"
         primaryAction={
-          hasPermission("rxrfq.create")
+          canUsePrimaryAction
             ? { label: "New RxRFQ", icon: "plus", onPress: () => router.push("/rfqs/add-rfqs") }
             : undefined
         }

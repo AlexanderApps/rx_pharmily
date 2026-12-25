@@ -2,6 +2,9 @@ import { useMemo, useState } from "react";
 import { router } from "expo-router";
 import { Pressable, FlatList, Platform} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
+import { usePermissionsStore } from "@/features/auth/hooks/use-permissions";
+import { WebListHeader } from "@/shared/components/web-hub";
 
 import { Ionicons } from "@expo/vector-icons";
 
@@ -23,6 +26,13 @@ const CLOSING_SOON_DAYS = 7;
 
 export default function ListRFQs() {
   const { colors } = useTheme();
+  const breakpoint = useBreakpoint();
+  const hasPermission = usePermissionsStore((state) => state.hasPermission);
+  // A selector that returns the boolean (not the hasPermission function) so the header action
+  // appears when permissions load after the first render; React Compiler would otherwise cache it.
+  const canUsePrimaryAction = usePermissionsStore((state) => state.hasPermission("rxrfq.create"));
+  // Full-screen web only: title + search + filters header. Phones keep the original header.
+  const webList = Platform.OS === "web" && breakpoint !== "compact";
   const rxRfqData = useRxRfqsStore((state) => state.rxrfqs);
   const [closingSoonOnly, setClosingSoonOnly] = useState(false);
 
@@ -46,6 +56,29 @@ export default function ListRFQs() {
   return (
     <ThemedView style={{ flex: 1 }}>
       <SafeAreaView style={{ flex: 1 }}>
+        {webList ? (
+          <WebListHeader
+            title="Browse RxRFQs"
+            subtitle="Open requests from facilities"
+            searchPlaceholder="Search medication..."
+            onSearchPress={() => router.push("/rfqs/search-rfqs")}
+            primaryAction={
+              canUsePrimaryAction
+                ? { label: "New RxRFQ", icon: "plus", onPress: () => router.push("/rfqs/add-rfqs") }
+                : undefined
+            }
+            filters={
+              <SearchFilterChip
+                label="Closing Soon"
+                icon="clock-alert-outline"
+                active={closingSoonOnly}
+                activeColor={colors.error}
+                onPress={() => setClosingSoonOnly((v) => !v)}
+                />
+            }
+          />
+        ) : (
+          <>
         {/* Header */}
         <ThemedView
           style={{
@@ -127,6 +160,9 @@ export default function ListRFQs() {
             onPress={() => setClosingSoonOnly((v) => !v)}
           />
         </ThemedView>
+
+          </>
+        )}
 
         {/* Screen Content Feed */}
         <ThemedView style={{ flex: 1 }}>

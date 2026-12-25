@@ -2,6 +2,9 @@ import { useMemo, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { Pressable, Platform} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
+import { usePermissionsStore } from "@/features/auth/hooks/use-permissions";
+import { WebListHeader } from "@/shared/components/web-hub";
 
 import { Ionicons } from "@expo/vector-icons";
 
@@ -25,6 +28,13 @@ const EXPIRING_SOON_DAYS = 30;
 
 export default function Donations() {
   const { colors } = useTheme();
+  const breakpoint = useBreakpoint();
+  const hasPermission = usePermissionsStore((state) => state.hasPermission);
+  // A selector that returns the boolean (not the hasPermission function) so the header action
+  // appears when permissions load after the first render; React Compiler would otherwise cache it.
+  const canUsePrimaryAction = usePermissionsStore((state) => state.hasPermission("donations.create"));
+  // Full-screen web only: title + search + filters header. Phones keep the original header.
+  const webList = Platform.OS === "web" && breakpoint !== "compact";
   const currentUserId = useAuthStore((state) => state.user?.id);
   const donations = useDonationStore((state) => state.donations);
   const deleteDonation = useDonationStore((state) => state.deleteDonation);
@@ -72,6 +82,29 @@ export default function Donations() {
   return (
     <ThemedView style={{ flex: 1 }}>
       <SafeAreaView style={{ flex: 1 }}>
+        {webList ? (
+          <WebListHeader
+            title="Browse donations"
+            subtitle="Medications available to claim"
+            searchPlaceholder="Search donations..."
+            onSearchPress={() => router.push("/donations/search-donations")}
+            primaryAction={
+              canUsePrimaryAction
+                ? { label: "New donation", icon: "plus", onPress: () => router.push("/donations/add-donation") }
+                : undefined
+            }
+            filters={
+              <SearchFilterChip
+                label="Expiring Soon"
+                icon="clock-alert-outline"
+                active={expiringSoonOnly}
+                activeColor={colors.error}
+                onPress={() => setExpiringSoonOnly((v) => !v)}
+                />
+            }
+          />
+        ) : (
+          <>
         {/* Header */}
         <ThemedView
           style={{
@@ -143,6 +176,9 @@ export default function Donations() {
           />
         </ThemedView>
 
+          </>
+        )}
+
         {/* Screen Content Feed */}
         <ThemedView style={{ flex: 1, paddingHorizontal: 0 }}>
           <DonationList
@@ -167,7 +203,8 @@ export default function Donations() {
           />
         </ThemedView>
 
-        {/* Floating Add Donation Button */}
+        {/* Floating Add Donation Button (the desktop header has its own New donation action) */}
+        {!webList && (
         <Pressable
           onPress={() => router.push("/donations/add-donation")}
           style={{
@@ -197,6 +234,7 @@ export default function Donations() {
         >
           <Ionicons name="add" size={32} color="#ffffff" />
         </Pressable>
+        )}
       </SafeAreaView>
     </ThemedView>
   );

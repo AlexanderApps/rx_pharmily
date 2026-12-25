@@ -2,6 +2,9 @@ import { useMemo, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { Pressable, Platform} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
+import { usePermissionsStore } from "@/features/auth/hooks/use-permissions";
+import { WebListHeader } from "@/shared/components/web-hub";
 
 import { Ionicons } from "@expo/vector-icons";
 
@@ -24,6 +27,13 @@ const CLOSING_SOON_DAYS = 7;
 
 export default function ListMediscope() {
   const { colors } = useTheme();
+  const breakpoint = useBreakpoint();
+  const hasPermission = usePermissionsStore((state) => state.hasPermission);
+  // A selector that returns the boolean (not the hasPermission function) so the header action
+  // appears when permissions load after the first render; React Compiler would otherwise cache it.
+  const canUsePrimaryAction = usePermissionsStore((state) => state.hasPermission("mediscope.create"));
+  // Full-screen web only: title + search + filters header. Phones keep the original header.
+  const webList = Platform.OS === "web" && breakpoint !== "compact";
   const requests = useMediscopeStore((state) => state.requests);
   const mediscopeDefaultDeadlineDays = useAppSettingsStore((state) => state.mediscopeDefaultDeadlineDays);
   const { mine } = useLocalSearchParams<{ mine?: string }>();
@@ -63,6 +73,29 @@ export default function ListMediscope() {
   return (
     <ThemedView style={{ flex: 1 }}>
       <SafeAreaView style={{ flex: 1 }}>
+        {webList ? (
+          <WebListHeader
+            title="Browse MediScope"
+            subtitle="Products people are looking for"
+            searchPlaceholder="Search for a product..."
+            onSearchPress={() => router.push("/mediscope/search-mediscope")}
+            primaryAction={
+              canUsePrimaryAction
+                ? { label: "New request", icon: "plus", onPress: () => router.push("/mediscope/add-mediscope-request") }
+                : undefined
+            }
+            filters={
+              <SearchFilterChip
+                label="Closing Soon"
+                icon="clock-alert-outline"
+                active={closingSoonOnly}
+                activeColor={colors.error}
+                onPress={() => setClosingSoonOnly((v) => !v)}
+                />
+            }
+          />
+        ) : (
+          <>
         <ThemedView
           style={{
             paddingHorizontal: 20,
@@ -122,6 +155,9 @@ export default function ListMediscope() {
             onPress={() => setClosingSoonOnly((v) => !v)}
           />
         </ThemedView>
+
+          </>
+        )}
 
         <ThemedView style={{ flex: 1 }}>
           <MediscopeListContainer

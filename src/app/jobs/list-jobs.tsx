@@ -2,6 +2,9 @@ import { useMemo, useState } from "react";
 import { router } from "expo-router";
 import { Pressable, Platform} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
+import { usePermissionsStore } from "@/features/auth/hooks/use-permissions";
+import { WebListHeader } from "@/shared/components/web-hub";
 
 import { Ionicons } from "@expo/vector-icons";
 
@@ -18,6 +21,13 @@ import { JobUrgency } from "@/features/rxjobs/types/rxjobs.types";
 
 export default function ListJobs() {
   const { colors } = useTheme();
+  const breakpoint = useBreakpoint();
+  const hasPermission = usePermissionsStore((state) => state.hasPermission);
+  // A selector that returns the boolean (not the hasPermission function) so the header action
+  // appears when permissions load after the first render; React Compiler would otherwise cache it.
+  const canUsePrimaryAction = usePermissionsStore((state) => state.hasPermission("jobs.post"));
+  // Full-screen web only: title + search + filters header. Phones keep the original header.
+  const webList = Platform.OS === "web" && breakpoint !== "compact";
   const currentUserId = useAuthStore((state) => state.user?.id);
   const jobs = useRxJobsStore((state) => state.jobs);
   const [urgentOnly, setUrgentOnly] = useState(false);
@@ -35,6 +45,29 @@ export default function ListJobs() {
   return (
     <ThemedView style={{ flex: 1 }}>
       <SafeAreaView style={{ flex: 1 }}>
+        {webList ? (
+          <WebListHeader
+            title="RxJobs"
+            subtitle="Browse open pharmacy roles"
+            searchPlaceholder="Search jobs, companies, locations..."
+            onSearchPress={() => router.push("/jobs/search-jobs")}
+            primaryAction={
+              canUsePrimaryAction
+                ? { label: "Post a job", icon: "plus", onPress: () => router.push("/jobs/post-job") }
+                : undefined
+            }
+            filters={
+              <SearchFilterChip
+                label="Hiring Immediately"
+                icon="lightning-bolt-outline"
+                active={urgentOnly}
+                activeColor={colors.error}
+                onPress={() => setUrgentOnly((v) => !v)}
+                />
+            }
+          />
+        ) : (
+          <>
         {/* Header */}
         <ThemedView
           style={{
@@ -105,6 +138,9 @@ export default function ListJobs() {
             onPress={() => setUrgentOnly((v) => !v)}
           />
         </ThemedView>
+
+          </>
+        )}
 
         {/* Screen Content Feed */}
         <ThemedView style={{ flex: 1 }}>
