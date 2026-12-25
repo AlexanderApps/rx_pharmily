@@ -10,7 +10,6 @@ import {
   MediscopeResponseFormData,
   MediscopeStatus,
 } from "@/features/mediscope/types/mediscope.types";
-import { useNotificationStore } from "@/features/notifications/hooks/use-notifications-data";
 import { useProfileStore } from "@/features/profile/hooks/use-profile-data";
 
 function generateCode(id: string) {
@@ -274,18 +273,6 @@ export const useMediscopeStore = create<MediscopeStore>((set, get) => ({
     }
 
     await get().fetchRequest(row.id);
-
-    const request = get().requests.find((r) => r.id === row.id);
-    if (request && request.status === "published") {
-      useNotificationStore.getState().addBroadcastNotification(
-        "mediscope_new_entry",
-        "New MediScope request",
-        `${request.facilityName} is searching for ${request.product}.`,
-        { pathname: "/mediscope/mediscope-market-details", params: { id: request.id } },
-      );
-    } else if (request) {
-      console.log(`[mediscope] addRequest: created as "${request.status}", not "published" — no broadcast sent`);
-    }
 
     return row.id;
   },

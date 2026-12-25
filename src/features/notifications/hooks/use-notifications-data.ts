@@ -286,33 +286,17 @@ type NotificationStore = {
   subscribeToNotifications: (userId: string) => void;
   unsubscribeFromNotifications: () => void;
 
-  // Fire-and-forget from every call site's point of view — none of the
-  // ~30 places this is called from need to await it, since notification
-  // delivery is never on the critical path of the action it's attached
-  // to. recipientId is the person who should SEE this, which is very
-  // often not the current user (e.g. "your RFQ got a response" is
-  // triggered by the responder, but delivered to the RFQ's owner).
+  // For admin decisions only: the database refuses it from anyone else.
+  // Every other notification is created on the server, by the
+  // notify-dispatch function or the notify_new_listing trigger. Add new
+  // ones there. Call sites don't need to await it. recipientId is the
+  // person who should see it.
   addNotification: (
     recipientId: string,
     category: NotificationCategory,
     title: string,
     body: string,
     link?: AppNotification["link"],
-  ) => Promise<void>;
-
-  // For "_new_entry" style categories — a new listing genuinely has no
-  // single recipient, it's meant for everyone who's opted into hearing
-  // about new posts in that category (which is why every _new_entry
-  // category in CATEGORY_META defaults to OFF — this is the noisy,
-  // opt-in tier, unlike "someone responded to your own thing"). Finds
-  // every profile that's explicitly turned this category on and writes
-  // one row per recipient.
-  addBroadcastNotification: (
-    category: NotificationCategory,
-    title: string,
-    body: string,
-    link?: AppNotification["link"],
-    adminOnly?: boolean,
   ) => Promise<void>;
 
   markAsRead: (id: string) => Promise<void>;
@@ -466,91 +450,6 @@ export const useNotificationStore = create<NotificationStore>((set, get) => ({
       });
     } else {
       console.log(`[notifications] addNotification(${category}): sent to ${recipientId}`);
-    }
-  },
-
-  addBroadcastNotification: async (category, title, body, link, adminOnly) => {
-    const currentUserId = await requireUserId();
-    // IMPORTANT STRUCTURAL LIMITATION, not just a logging nuance:
-    // notification_settings' RLS policy is "user_id = auth.uid()" — a
-    // regular authenticated client can only ever see its OWN row here,
-    // never another user's. That means this query can never actually
-    // discover who else has this category enabled; optedInIds below can
-    // only ever come out as [] or [currentUserId], regardless of how
-    // many other accounts are genuinely opted in. This function has
-    // effectively never been able to broadcast correctly to anyone but
-    // possibly-yourself. The Edge Function version of this same logic
-    // (supabase/functions/notify-dispatch/helpers.ts) doesn't have this
-    // problem — it runs with the service role key, which bypasses RLS
-    // entirely, so it can see every user's real settings. That's the
-    // actual fix; once a table's webhook is verified working (see that
-    // function's README), remove the matching client-side call here
-    // rather than trying to patch this one further.
-    const { data: settingsRows, error: settingsError } = await supabase
-      .from("notification_settings")
-      .select("user_id")
-      .eq("category", category)
-      .eq("enabled", true);
-    if (settingsError) {
-      console.warn(`[notifications] addBroadcastNotification(${category}) settings lookup failed:`, settingsError.message);
-      return;
-    }
-    const optedInIds = (settingsRows ?? []).map((r) => r.user_id as string);
-    let recipientIds = optedInIds.filter((id) => id !== currentUserId);
-    if (recipientIds.length === 0) {
-      console.log(
-        `[notifications] addBroadcastNotification(${category}): 0 recipients visible to this client — this ` +
-          `does NOT mean nobody else is opted in. RLS restricts this query to the acting user's own ` +
-          `notification_settings row, so other accounts' settings are invisible here by design. Check the ` +
-          `Edge Function's logs instead once its webhook is set up — it uses the service role and can see ` +
-          `everyone's real settings.`,
-      );
-      return;
-    }
-
-    if (adminOnly) {
-      // Some categories (RxLink today) are meaningless for a regular
-      // user to receive — only admins/superadmins can actually act on
-      // them, matching that feature's own response-permission design.
-      // Two queries + a client-side intersection rather than a
-      // relational join, to keep this predictable rather than betting
-      // on embedded-resource filter syntax.
-      const { data: adminRows, error: adminError } = await supabase
-        .from("profiles")
-        .select("id")
-        .in("account_role", ["admin", "superadmin"])
-        .in("id", recipientIds);
-      if (adminError) {
-        console.warn(`[notifications] addBroadcastNotification(${category}) admin lookup failed:`, adminError.message);
-        return;
-      }
-      const adminIds = new Set((adminRows ?? []).map((r) => r.id as string));
-      recipientIds = recipientIds.filter((id) => adminIds.has(id));
-      if (recipientIds.length === 0) {
-        console.log(`[notifications] addBroadcastNotification(${category}): 0 recipients after admin-only filter`);
-        return;
-      }
-    }
-
-    const { error: insertError } = await supabase.from("notifications").insert(
-      recipientIds.map((userId) => ({
-        user_id: userId,
-        category,
-        title,
-        body,
-        link_pathname: link?.pathname ?? null,
-        link_params: link?.params ?? null,
-      })),
-    );
-    if (insertError) {
-      console.warn(`[notifications] addBroadcastNotification(${category}) insert failed:`, {
-        message: insertError.message,
-        code: (insertError as any).code,
-        details: (insertError as any).details,
-        hint: (insertError as any).hint,
-      });
-    } else {
-      console.log(`[notifications] addBroadcastNotification(${category}): sent to ${recipientIds.length} recipient(s)`);
     }
   },
 

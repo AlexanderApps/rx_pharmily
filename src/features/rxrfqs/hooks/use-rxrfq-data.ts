@@ -10,7 +10,6 @@ import {
   RxRfqResponseData,
   RxRfqResponseCardData,
 } from "@/features/rxrfqs/types/rxrfqs.types";
-import { useNotificationStore } from "@/features/notifications/hooks/use-notifications-data";
 import { useProfileStore } from "@/features/profile/hooks/use-profile-data";
 import { IncotermOption } from "@/shared/types/shared.types";
 
@@ -397,22 +396,6 @@ export const useRxRfqsStore = create<RxRfqsStore>((set, get) => ({
     }
 
     await get().fetchRxRfq(row.id);
-
-    if (row.status === "published") {
-      useNotificationStore.getState().addBroadcastNotification(
-        "rxrfq_new_entry",
-        "New RxRFQ posted",
-        `${row.code} — ${row.description || "a new request for quote"} was posted.`,
-        { pathname: "/rfqs/rxrfq-market-details", params: { id: row.id } },
-      );
-    } else {
-      // Not a bug — a draft RFQ isn't visible to anyone else yet, so
-      // there's genuinely nothing to notify. Logged because "did my RFQ
-      // actually get created as published?" is otherwise invisible —
-      // the status dropdown in the form defaults to "Draft", and it's
-      // easy to submit without explicitly changing it.
-      console.log(`[rxrfq] addRxRfq: created as "${row.status}", not "published" — no broadcast sent`);
-    }
 
     return row.id;
   },
