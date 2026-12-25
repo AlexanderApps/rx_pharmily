@@ -11,8 +11,8 @@
 --   2. Everyone runs an app build that uses my_profile(), profile_card(),
 --      join_requester_emails(), admin_profiles(), visible_facilities() and
 --      visible_organizations().
---   3. The ERPNext connector doesn't read these columns straight from the
---      tables (its erp_* functions are fine).
+-- The ERPNext connector is not affected (checked 2026-12-25): it only calls
+-- database functions, sign-in and photo storage, never these tables.
 --
 -- To undo:
 --   grant select on public.profiles, public.facilities, public.organizations
