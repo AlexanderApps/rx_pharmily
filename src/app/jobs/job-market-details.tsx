@@ -7,6 +7,11 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useTheme } from "@/shared/hooks/use-theme";
 import { toast } from "@/shared/hooks/use-toast";
 import DetailSkeleton from "@/shared/components/detail-skeleton";
+import { ThemedView } from "@/shared/components/themed-view";
+import PageHeader from "@/shared/components/page-header";
+import MaxWidthLayout from "@/shared/components/max-width-layout";
+import { HubLayout } from "@/shared/components/web-hub";
+import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
 import { useAuthStore } from "@/features/auth/hooks/use-auth-data";
 import ClickableAvatar from "@/features/profile/components/clickable-avatar";
 import { useRxJobsStore } from "@/features/rxjobs/hooks/use-rxjobs-data";
@@ -57,6 +62,9 @@ const APPLICATION_STATUS_META: Record<
 // view; this file is now what it always should have been.
 export default function JobMarketDetailsScreen() {
   const { colors } = useTheme();
+  const breakpoint = useBreakpoint();
+  // Full-screen web only: header + two columns. Phones keep the original layout.
+  const webDetail = Platform.OS === "web" && breakpoint !== "compact";
   const currentUserId = useAuthStore((state) => state.user?.id);
   const { id } = useLocalSearchParams<{ id: string }>();
 
@@ -152,79 +160,8 @@ export default function JobMarketDetailsScreen() {
   const statusColor = colors[statusMeta.tone];
   const canApply = job.status === "open" && !job.isRemoved && !hasApplied(job.id);
 
-  return (
-    <SafeAreaView className="flex-1" style={{ backgroundColor: colors.background }}>
-      {/* Navbar */}
-      <View
-        className="flex-row items-center px-4 py-3 border-b gap-3"
-        style={{ borderBottomColor: colors.border }}
-      >
-        {Platform.OS !== "web" && (
-          <Pressable
-            onPress={() => router.back()}
-            className="w-9 h-9 justify-center items-center"
-            hitSlop={8}
-          >
-            <Ionicons name="arrow-back-outline" size={22} color={colors.text} />
-          </Pressable>
-        )}
-        <View className="flex-1">
-          <Text
-            className="text-[15px] font-semibold"
-            style={{ color: colors.text }}
-            numberOfLines={1}
-          >
-            {job.title}
-          </Text>
-          <View className="flex-row items-center gap-2 mt-0.5">
-            <View
-              className="flex-row items-center gap-1 px-2 py-0.5 rounded-md"
-              style={{ backgroundColor: statusColor + "18" }}
-            >
-              <MaterialCommunityIcons name={statusMeta.icon} size={11} color={statusColor} />
-              <Text className="text-[10px] font-bold" style={{ color: statusColor }}>
-                {statusMeta.label}
-              </Text>
-            </View>
-            <Text className="text-xs" style={{ color: colors.textSecondary }}>
-              Posted {format(job.createdAt)}
-            </Text>
-          </View>
-        </View>
-        <Pressable
-          onPress={() =>
-            toggleBookmark("job", job.id, {
-              code: job.id.slice(0, 8),
-              title: job.title,
-              subtitle: job.companyName,
-              status: job.status,
-            })
-          }
-          className="w-9 h-9 rounded-[10px] justify-center items-center"
-          style={{ backgroundColor: colors.backgroundSecondary }}
-        >
-          <MaterialCommunityIcons
-            name={isBookmarked ? "bookmark" : "bookmark-outline"}
-            size={18}
-            color={isBookmarked ? colors.primary : colors.text}
-          />
-        </Pressable>
-        <Pressable
-          onPress={() => shareToChatRef.current?.present()}
-          className="w-9 h-9 rounded-[10px] justify-center items-center"
-          style={{ backgroundColor: colors.backgroundSecondary }}
-        >
-          <MaterialCommunityIcons name="share-outline" size={18} color={colors.text} />
-        </Pressable>
-      </View>
-
-      <ScrollView contentContainerClassName="px-4 pt-4 pb-6">
-        <ModerationControl
-          contentType="job"
-          isRemoved={job.isRemoved}
-          removedReason={job.removedReason}
-        />
-
+  const postedBy = (
+    <>
         {/* Posted by */}
         <View className="flex-row items-center gap-2.5 mb-3.5">
           <ClickableAvatar
@@ -247,7 +184,11 @@ export default function JobMarketDetailsScreen() {
             </Text>
           </View>
         </View>
+    </>
+  );
 
+  const infoCard = (
+    <>
         {/* Info card */}
         <View
           className="rounded-2xl border overflow-hidden mb-5"
@@ -297,7 +238,11 @@ export default function JobMarketDetailsScreen() {
             </View>
           )}
         </View>
+    </>
+  );
 
+  const descriptionBlock = (
+    <>
         {/* Description */}
         {job.description ? (
           <View className="mb-5">
@@ -312,7 +257,11 @@ export default function JobMarketDetailsScreen() {
             </Text>
           </View>
         ) : null}
+    </>
+  );
 
+  const requirementsBlock = (
+    <>
         {/* Requirements */}
         {job.requirements.length > 0 && (
           <View className="mb-5">
@@ -342,7 +291,11 @@ export default function JobMarketDetailsScreen() {
             </View>
           </View>
         )}
+    </>
+  );
 
+  const applicationBlock = (
+    <>
         {/* Application */}
         <Text
           className="text-xs font-medium uppercase tracking-wide mb-2"
@@ -415,6 +368,138 @@ export default function JobMarketDetailsScreen() {
             </Pressable>
           </View>
         )}
+    </>
+  );
+
+  const headerActions = (
+    <>
+        <Pressable
+          onPress={() =>
+            toggleBookmark("job", job.id, {
+              code: job.id.slice(0, 8),
+              title: job.title,
+              subtitle: job.companyName,
+              status: job.status,
+            })
+          }
+          className="w-9 h-9 rounded-[10px] justify-center items-center"
+          style={{ backgroundColor: colors.backgroundSecondary }}
+        >
+          <MaterialCommunityIcons
+            name={isBookmarked ? "bookmark" : "bookmark-outline"}
+            size={18}
+            color={isBookmarked ? colors.primary : colors.text}
+          />
+        </Pressable>
+        <Pressable
+          onPress={() => shareToChatRef.current?.present()}
+          className="w-9 h-9 rounded-[10px] justify-center items-center"
+          style={{ backgroundColor: colors.backgroundSecondary }}
+        >
+          <MaterialCommunityIcons name="share-outline" size={18} color={colors.text} />
+        </Pressable>
+    </>
+  );
+
+  if (webDetail) {
+    return (
+      <ThemedView type="canvas" className="flex-1">
+        <SafeAreaView className="flex-1" edges={["top", "left", "right"]}>
+          <PageHeader
+            title={job.title}
+            subtitle={`${job.companyName} · ${statusMeta.label} · Posted ${format(job.createdAt)}`}
+            breadcrumbs={[]}
+            actions={<View style={{ flexDirection: "row", gap: 8 }}>{headerActions}</View>}
+            contentSize="standard"
+          />
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 24, paddingBottom: 48 }}>
+            <MaxWidthLayout size="standard">
+              <ModerationControl contentType="job" isRemoved={job.isRemoved} removedReason={job.removedReason} />
+              <HubLayout
+                main={
+                  <>
+                    {postedBy}
+                    {descriptionBlock}
+                    {requirementsBlock}
+                  </>
+                }
+                rail={
+                  <>
+                    {infoCard}
+                    {applicationBlock}
+                  </>
+                }
+              />
+            </MaxWidthLayout>
+          </ScrollView>
+          <ShareToChatSheet
+            ref={shareToChatRef}
+            entity={{ type: "job", id: job.id, code: job.id.slice(0, 8), title: job.title, subtitle: job.companyName, status: job.status }}
+          />
+        </SafeAreaView>
+      </ThemedView>
+    );
+  }
+
+  return (
+    <SafeAreaView className="flex-1" style={{ backgroundColor: colors.background }}>
+      {/* Navbar */}
+      <View
+        className="flex-row items-center px-4 py-3 border-b gap-3"
+        style={{ borderBottomColor: colors.border }}
+      >
+        {Platform.OS !== "web" && (
+          <Pressable
+            onPress={() => router.back()}
+            className="w-9 h-9 justify-center items-center"
+            hitSlop={8}
+          >
+            <Ionicons name="arrow-back-outline" size={22} color={colors.text} />
+          </Pressable>
+        )}
+        <View className="flex-1">
+          <Text
+            className="text-[15px] font-semibold"
+            style={{ color: colors.text }}
+            numberOfLines={1}
+          >
+            {job.title}
+          </Text>
+          <View className="flex-row items-center gap-2 mt-0.5">
+            <View
+              className="flex-row items-center gap-1 px-2 py-0.5 rounded-md"
+              style={{ backgroundColor: statusColor + "18" }}
+            >
+              <MaterialCommunityIcons name={statusMeta.icon} size={11} color={statusColor} />
+              <Text className="text-[10px] font-bold" style={{ color: statusColor }}>
+                {statusMeta.label}
+              </Text>
+            </View>
+            <Text className="text-xs" style={{ color: colors.textSecondary }}>
+              Posted {format(job.createdAt)}
+            </Text>
+          </View>
+        </View>
+        {headerActions}
+      </View>
+
+      <ScrollView contentContainerClassName="px-4 pt-4 pb-6">
+        <ModerationControl
+          contentType="job"
+          isRemoved={job.isRemoved}
+          removedReason={job.removedReason}
+        />
+
+        {postedBy}
+
+        {infoCard}
+
+        {descriptionBlock}
+
+        {requirementsBlock}
+
+        {applicationBlock}
+
       </ScrollView>
 
       <ShareToChatSheet

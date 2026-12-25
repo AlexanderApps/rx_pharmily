@@ -7,6 +7,11 @@ import { format } from "timeago.js";
 import { useTheme } from "@/shared/hooks/use-theme";
 import { toast } from "@/shared/hooks/use-toast";
 import DetailSkeleton from "@/shared/components/detail-skeleton";
+import { ThemedView } from "@/shared/components/themed-view";
+import PageHeader from "@/shared/components/page-header";
+import MaxWidthLayout from "@/shared/components/max-width-layout";
+import { HubLayout, HubStats } from "@/shared/components/web-hub";
+import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
 import ClickableAvatar from "@/features/profile/components/clickable-avatar";
 import { useDonationStore } from "@/features/donations/hooks/use-donation-data";
 import ModerationControl from "@/features/content-moderation/components/moderation-control";
@@ -25,6 +30,8 @@ import { buildDonationItemListHtml } from "@/features/donations/utils/donation-p
 // /donations/donation-details for management instead.
 export default function DonationMarketDetailsScreen() {
   const { colors } = useTheme();
+  const breakpoint = useBreakpoint();
+  const webDetail = Platform.OS === "web" && breakpoint !== "compact";
   const { id } = useLocalSearchParams<{ id: string }>();
   const donations = useDonationStore((state) => state.donations);
   const isLoadingDonations = useDonationStore((state) => state.isLoading);
@@ -38,7 +45,7 @@ export default function DonationMarketDetailsScreen() {
   );
   const isBookmarked = useBookmarksStore((state) => state.isBookmarked("donation", donation?.id ?? ""));
   const toggleBookmark = useBookmarksStore((state) => state.toggleBookmark);
-  const hasPermission = usePermissionsStore((state) => state.hasPermission);
+  const canClaimPermission = usePermissionsStore((state) => state.hasPermission("donations.claim"));
 
   if (!donation) {
     if (isLoadingDonations) {
@@ -61,7 +68,7 @@ export default function DonationMarketDetailsScreen() {
   }
 
   const activeItems = donation.donatedItems.filter(isDonationItemAvailable);
-  const canClaim = donation.status === "opened" && !donation.isRemoved && activeItems.length > 0 && hasPermission("donations.claim");
+  const canClaim = donation.status === "opened" && !donation.isRemoved && activeItems.length > 0 && canClaimPermission;
 
   const handleSubmitClaim = async (data: DonationResponseFormData) => {
     const ok = await addResponse(data);
@@ -83,95 +90,8 @@ export default function DonationMarketDetailsScreen() {
     } catch {}
   };
 
-  return (
-    <SafeAreaView
-      className="flex-1"
-      style={{ backgroundColor: colors.background }}
-    >
-      {/* Navbar */}
-      <View
-        className="flex-row items-center px-4 py-3 border-b-[0.5px] gap-3"
-        style={{ borderBottomColor: colors.border }}
-      >
-        {Platform.OS !== "web" && (
-        <Pressable
-          onPress={() => router.back()}
-          className="w-9 h-9 justify-center items-center"
-          hitSlop={8}
-        >
-          <Ionicons name="arrow-back-outline" size={22} color={colors.text} />
-        </Pressable>
-        )}
-
-        <View className="flex-1">
-          <Text
-            className="text-[15px] font-medium"
-            style={{ color: colors.text }}
-          >
-            {donation.code}
-          </Text>
-          <Text
-            className="text-xs mt-px"
-            style={{ color: colors.textSecondary }}
-          >
-            {format(donation.createdAt)}
-          </Text>
-        </View>
-
-        <PrintButton
-          variant="icon"
-          fileName={`Donation-${donation.code}-Items`}
-          getHtml={() => buildDonationItemListHtml(donation)}
-        />
-
-        <Pressable
-          onPress={handleShare}
-          className="w-9 h-9 justify-center items-center"
-          hitSlop={8}
-        >
-          <Ionicons
-            name="share-outline"
-            size={20}
-            color={colors.textSecondary}
-          />
-        </Pressable>
-
-        <Pressable
-          onPress={() => shareToChatRef.current?.present()}
-          className="w-9 h-9 justify-center items-center"
-          hitSlop={8}
-        >
-          <MaterialCommunityIcons name="chat-plus-outline" size={20} color={colors.textSecondary} />
-        </Pressable>
-
-        <Pressable
-          onPress={() =>
-            donation &&
-            toggleBookmark("donation", donation.id, {
-              code: donation.code,
-              title: donation.facilityName,
-              subtitle: donation.facilityLocation,
-              status: donation.status,
-            })
-          }
-          className="w-9 h-9 justify-center items-center"
-          hitSlop={8}
-        >
-          <MaterialCommunityIcons
-            name={isBookmarked ? "bookmark" : "bookmark-outline"}
-            size={20}
-            color={isBookmarked ? colors.primary : colors.textSecondary}
-          />
-        </Pressable>
-      </View>
-
-      <ScrollView contentContainerClassName="px-4 pt-4">
-        <ModerationControl
-          contentType="donation"
-          isRemoved={donation.isRemoved}
-          removedReason={donation.removedReason}
-        />
-
+  const heroBlock = (
+    <>
         {/* Hero */}
         <View className="flex-row items-center gap-3 mb-3">
           <ClickableAvatar
@@ -204,7 +124,11 @@ export default function DonationMarketDetailsScreen() {
             </View>
           </View>
         </View>
+    </>
+  );
 
+  const categoriesBlock = (
+    <>
         {/* Categories */}
         {donation.categories.length > 0 && (
           <View className="flex-row flex-wrap gap-1.5 mb-3">
@@ -224,7 +148,11 @@ export default function DonationMarketDetailsScreen() {
             ))}
           </View>
         )}
+    </>
+  );
 
+  const commentBlock = (
+    <>
         {/* Comment */}
         {donation.comment ? (
           <Text
@@ -234,7 +162,11 @@ export default function DonationMarketDetailsScreen() {
             {donation.comment}
           </Text>
         ) : null}
+    </>
+  );
 
+  const termsBlock = (
+    <>
         {/* Terms */}
         {donation.termsOfService ? (
           <View
@@ -258,7 +190,11 @@ export default function DonationMarketDetailsScreen() {
             </Text>
           </View>
         ) : null}
+    </>
+  );
 
+  const itemsBlock = (
+    <>
         {/* Available Items */}
         <Text
           className="text-xs font-medium uppercase tracking-wide mb-2"
@@ -330,13 +266,61 @@ export default function DonationMarketDetailsScreen() {
             </Text>
           )}
         </View>
+    </>
+  );
 
-        <View className={canClaim ? "h-[100px]" : "h-6"} />
-      </ScrollView>
+  const headerActions = (
+    <>
+        <PrintButton
+          variant="icon"
+          fileName={`Donation-${donation.code}-Items`}
+          getHtml={() => buildDonationItemListHtml(donation)}
+        />
 
-      {/* Claim FAB */}
-      {canClaim && (
-        <View className="absolute bottom-6 left-4 right-4">
+        <Pressable
+          onPress={handleShare}
+          className="w-9 h-9 justify-center items-center"
+          hitSlop={8}
+        >
+          <Ionicons
+            name="share-outline"
+            size={20}
+            color={colors.textSecondary}
+          />
+        </Pressable>
+
+        <Pressable
+          onPress={() => shareToChatRef.current?.present()}
+          className="w-9 h-9 justify-center items-center"
+          hitSlop={8}
+        >
+          <MaterialCommunityIcons name="chat-plus-outline" size={20} color={colors.textSecondary} />
+        </Pressable>
+
+        <Pressable
+          onPress={() =>
+            donation &&
+            toggleBookmark("donation", donation.id, {
+              code: donation.code,
+              title: donation.facilityName,
+              subtitle: donation.facilityLocation,
+              status: donation.status,
+            })
+          }
+          className="w-9 h-9 justify-center items-center"
+          hitSlop={8}
+        >
+          <MaterialCommunityIcons
+            name={isBookmarked ? "bookmark" : "bookmark-outline"}
+            size={20}
+            color={isBookmarked ? colors.primary : colors.textSecondary}
+          />
+        </Pressable>
+    </>
+  );
+
+  const claimButton = (
+    <>
           <Pressable
             onPress={() => claimSheetRef.current?.open()}
             className="h-12 rounded-[14px] flex-row items-center justify-center gap-2 active:opacity-90"
@@ -351,6 +335,121 @@ export default function DonationMarketDetailsScreen() {
               Claim Items
             </Text>
           </Pressable>
+    </>
+  );
+
+  if (webDetail) {
+    return (
+      <ThemedView type="canvas" className="flex-1">
+        <SafeAreaView className="flex-1" edges={["top", "left", "right"]}>
+          <PageHeader
+            title={donation.code}
+            subtitle={`${donation.facilityName} · Posted ${format(donation.createdAt)}`}
+            breadcrumbs={[]}
+            actions={<View style={{ flexDirection: "row", gap: 4 }}>{headerActions}</View>}
+            contentSize="standard"
+          />
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 24, paddingBottom: 48 }}>
+            <MaxWidthLayout size="standard">
+              <ModerationControl contentType="donation" isRemoved={donation.isRemoved} removedReason={donation.removedReason} />
+              <HubLayout
+                main={
+                  <>
+                    {heroBlock}
+                    {categoriesBlock}
+                    {commentBlock}
+                    {itemsBlock}
+                  </>
+                }
+                rail={
+                  <>
+                    {canClaim ? claimButton : null}
+                    <HubStats
+                      title="Details"
+                      items={[
+                        { label: "Status", value: donation.status === "opened" ? "Open" : donation.status, tone: donation.status === "opened" ? "success" : "neutral" },
+                        { label: "Items available", value: activeItems.length, tone: "info" },
+                        { label: "Posted", value: format(donation.createdAt) },
+                      ]}
+                    />
+                    {termsBlock}
+                  </>
+                }
+              />
+            </MaxWidthLayout>
+          </ScrollView>
+          <DonationClaimSheet ref={claimSheetRef} donationId={donation.id} items={donation.donatedItems} onSubmit={handleSubmitClaim} />
+          <ShareToChatSheet
+            ref={shareToChatRef}
+            entity={{ type: "donation", id: donation.id, code: donation.code, title: donation.facilityName, subtitle: donation.facilityLocation, status: donation.status }}
+          />
+        </SafeAreaView>
+      </ThemedView>
+    );
+  }
+
+  return (
+    <SafeAreaView
+      className="flex-1"
+      style={{ backgroundColor: colors.background }}
+    >
+      {/* Navbar */}
+      <View
+        className="flex-row items-center px-4 py-3 border-b-[0.5px] gap-3"
+        style={{ borderBottomColor: colors.border }}
+      >
+        {Platform.OS !== "web" && (
+        <Pressable
+          onPress={() => router.back()}
+          className="w-9 h-9 justify-center items-center"
+          hitSlop={8}
+        >
+          <Ionicons name="arrow-back-outline" size={22} color={colors.text} />
+        </Pressable>
+        )}
+
+        <View className="flex-1">
+          <Text
+            className="text-[15px] font-medium"
+            style={{ color: colors.text }}
+          >
+            {donation.code}
+          </Text>
+          <Text
+            className="text-xs mt-px"
+            style={{ color: colors.textSecondary }}
+          >
+            {format(donation.createdAt)}
+          </Text>
+        </View>
+
+        {headerActions}
+      </View>
+
+      <ScrollView contentContainerClassName="px-4 pt-4">
+        <ModerationControl
+          contentType="donation"
+          isRemoved={donation.isRemoved}
+          removedReason={donation.removedReason}
+        />
+
+        {heroBlock}
+
+        {categoriesBlock}
+
+        {commentBlock}
+
+        {termsBlock}
+
+        {itemsBlock}
+
+        <View className={canClaim ? "h-[100px]" : "h-6"} />
+      </ScrollView>
+
+      {/* Claim FAB */}
+      {canClaim && (
+        <View className="absolute bottom-6 left-4 right-4">
+          {claimButton}
         </View>
       )}
 
