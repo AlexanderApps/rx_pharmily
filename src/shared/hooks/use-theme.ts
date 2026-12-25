@@ -38,7 +38,9 @@ export function useTheme() {
   const desktopWeb = Platform.OS === "web" && width >= 768;
   const colors = useMemo(() => {
     const base = Colors[resolvedTheme];
-    return desktopWeb ? { ...base, background: base.canvas } : base;
+    // Cards use `surface` there too, so older screens (backgroundSecondary) and the
+    // newer desktop ones share one card colour that stays visible on the canvas.
+    return desktopWeb ? { ...base, background: base.canvas, backgroundSecondary: base.surface } : base;
   }, [resolvedTheme, desktopWeb]);
 
   return {

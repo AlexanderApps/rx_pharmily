@@ -13,11 +13,13 @@ import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useTheme } from "@/shared/hooks/use-theme";
+import { useDesktopWeb } from "@/shared/hooks/use-breakpoint";
 import LogoMark from "@/shared/components/logo-mark";
 import { useAuthStore } from "@/features/auth/hooks/use-auth-data";
 
 export default function SignUpScreen() {
   const { colors } = useTheme();
+  const desktopWeb = useDesktopWeb();
   const signUp = useAuthStore((state) => state.signUp);
 
   const [fullName, setFullName] = useState("");
@@ -64,7 +66,7 @@ export default function SignUpScreen() {
       <SafeAreaView
         style={{
           flex: 1,
-          backgroundColor: Platform.OS === "web" ? colors.backgroundSecondary : colors.background,
+          backgroundColor: desktopWeb ? colors.background : Platform.OS === "web" ? colors.backgroundSecondary : colors.background,
         }}
       >
         <View className="flex-1 items-center justify-center p-8">
@@ -75,7 +77,7 @@ export default function SignUpScreen() {
                 ? {
                     width: "100%",
                     maxWidth: 440,
-                    backgroundColor: colors.background,
+                    backgroundColor: desktopWeb ? colors.surface : colors.background,
                     borderRadius: 16,
                     borderWidth: 1,
                     borderColor: colors.border,
@@ -107,7 +109,7 @@ export default function SignUpScreen() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: Platform.OS === "web" ? colors.backgroundSecondary : colors.background }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: desktopWeb ? colors.background : Platform.OS === "web" ? colors.backgroundSecondary : colors.background }}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
         <View className="flex-row items-center gap-3 px-4 py-3 border-b-[0.5px]" style={{ borderBottomColor: colors.border, backgroundColor: colors.background }}>
           {Platform.OS !== "web" && (
@@ -133,7 +135,7 @@ export default function SignUpScreen() {
                 ? {
                     width: "100%",
                     maxWidth: 440,
-                    backgroundColor: colors.background,
+                    backgroundColor: desktopWeb ? colors.surface : colors.background,
                     borderRadius: 16,
                     borderWidth: 1,
                     borderColor: colors.border,

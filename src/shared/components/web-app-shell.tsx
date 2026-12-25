@@ -111,7 +111,7 @@ const WebAppShell: React.FC<WebAppShellProps> = ({ children, showChrome = true }
 
   if (!showChrome) {
     return (
-      <View className="flex-1 items-center" style={{ backgroundColor: colors.backgroundSecondary, minHeight: "100dvh" as any }}>
+      <View className="flex-1 items-center" style={{ backgroundColor: breakpoint === "compact" ? colors.backgroundSecondary : colors.background, minHeight: "100dvh" as any }}>
         <View className="w-full flex-1" style={{ maxWidth: 480, backgroundColor: colors.background }}>
           {children}
         </View>

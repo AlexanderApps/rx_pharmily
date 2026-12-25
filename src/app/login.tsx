@@ -13,11 +13,13 @@ import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useTheme } from "@/shared/hooks/use-theme";
+import { useDesktopWeb } from "@/shared/hooks/use-breakpoint";
 import LogoMark from "@/shared/components/logo-mark";
 import { useAuthStore } from "@/features/auth/hooks/use-auth-data";
 
 export default function LoginScreen() {
   const { colors } = useTheme();
+  const desktopWeb = useDesktopWeb();
   const signIn = useAuthStore((state) => state.signIn);
 
   const [email, setEmail] = useState("");
@@ -43,7 +45,7 @@ export default function LoginScreen() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: Platform.OS === "web" ? colors.backgroundSecondary : colors.background }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: desktopWeb ? colors.background : Platform.OS === "web" ? colors.backgroundSecondary : colors.background }}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
         <ScrollView
           contentContainerStyle={
@@ -59,7 +61,7 @@ export default function LoginScreen() {
                 ? {
                     width: "100%",
                     maxWidth: 440,
-                    backgroundColor: colors.background,
+                    backgroundColor: desktopWeb ? colors.surface : colors.background,
                     borderRadius: 16,
                     borderWidth: 1,
                     borderColor: colors.border,
