@@ -3,7 +3,7 @@ import {
   View,
   Text,
   Pressable,
-  Animated, Platform} from "react-native";
+  Animated, Platform, ScrollView} from "react-native";
 import { MaterialCommunityIcons, Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/shared/hooks/use-theme";
 import { useAuthStore } from "@/features/auth/hooks/use-auth-data";
@@ -20,9 +20,17 @@ import { useRxJobsStore } from "@/features/rxjobs/hooks/use-rxjobs-data";
 import { Job } from "@/features/rxjobs/types/rxjobs.types";
 import PermissionGate from "@/shared/components/permission-gate";
 import { usePermissionsStore } from "@/features/auth/hooks/use-permissions";
+import PageHeader from "@/shared/components/page-header";
+import MaxWidthLayout from "@/shared/components/max-width-layout";
+import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
+import { FeatureColors } from "@/shared/constants/feature-colors";
+import { HubLayout, HubCard, HubStats, HubActions, HubSearch } from "@/shared/components/web-hub";
 
 export default function RxJobsScreen() {
   const { colors } = useTheme();
+  const breakpoint = useBreakpoint();
+  // Full-screen web only: phones, native and compact web keep the layout below.
+  const webHub = Platform.OS === "web" && breakpoint !== "compact";
   const hasPermission = usePermissionsStore((state) => state.hasPermission);
   const currentUserId = useAuthStore((state) => state.user?.id);
   const jobs = useRxJobsStore((state) => state.jobs);
@@ -92,6 +100,98 @@ export default function RxJobsScreen() {
       params: { id },
     });
   };
+
+  if (webHub) {
+    const latestOpenings = [...jobs]
+      .filter((item) => item.status === "open" && !item.isRemoved)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      .slice(0, 9);
+    const openMine = (item: Job) => openJobDetails(item.id, true);
+    const openAny = (item: Job) => openJobDetails(item.id, item.postedBy === currentUserId);
+
+    return (
+      <ThemedView className="flex-1">
+        <SafeAreaView className="flex-1" edges={["top", "left", "right"]}>
+          <PageHeader
+            title="RxJobs"
+            subtitle="Find your next pharmacy role"
+            primaryAction={
+              hasPermission("jobs.post")
+                ? { label: "Post a job", icon: "plus", onPress: () => router.push("/jobs/post-job") }
+                : undefined
+            }
+            contentSize="standard"
+          />
+          <PermissionGate permission="jobs.view" featureName="Jobs">
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 24, paddingBottom: 48 }}>
+              <MaxWidthLayout size="standard">
+                <View style={{ gap: 20 }}>
+                  <HubSearch placeholder="Search jobs, companies, locations..." onPress={() => router.push("/jobs/search-jobs")} />
+                  <HubLayout
+                    main={
+                      <>
+                        <HubCard
+                          title="My Jobs"
+                          onActionPress={() => router.push("/jobs/my-jobs")}
+                          isEmpty={myRecentJobs.length === 0}
+                          emptyMessage="No jobs posted yet — post one to start hiring."
+                        >
+                          {myRecentJobs.map((item, index, all) => (
+                            <JobRow key={item.id} item={item} isLastItem={index === all.length - 1} onPress={openMine} />
+                          ))}
+                        </HubCard>
+
+                        {immediateJobs.length > 0 && (
+                          <HubCard title="Hiring Now" onActionPress={() => router.push("/jobs/list-jobs")}>
+                            {immediateJobs.slice(0, 3).map((item, index, all) => (
+                              <JobRow key={item.id} item={item} isLastItem={index === Math.min(all.length, 3) - 1} onPress={openAny} />
+                            ))}
+                          </HubCard>
+                        )}
+
+                        <HubCard
+                          title="Latest Openings"
+                          onActionPress={() => router.push("/jobs/list-jobs")}
+                          isEmpty={latestOpenings.length === 0}
+                          emptyMessage="No open positions right now."
+                          padded
+                        >
+                          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+                            {latestOpenings.map((item) => (
+                              <JobHsCard key={item.id} item={item} onPress={() => openAny(item)} />
+                            ))}
+                          </View>
+                        </HubCard>
+                      </>
+                    }
+                    rail={
+                      <>
+                        <HubStats
+                          items={[
+                            { label: "Active postings", value: overviewStats.activeCount, tone: "success", onPress: () => router.push("/jobs/my-jobs") },
+                            { label: "Applicants", value: overviewStats.totalApplicants, tone: "info", onPress: () => router.push("/jobs/my-jobs") },
+                            { label: "Awaiting applicants", value: overviewStats.awaitingReview, tone: "warning", onPress: () => router.push("/jobs/my-jobs") },
+                          ]}
+                        />
+                        <HubActions
+                          accent={FeatureColors.Jobs}
+                          items={[
+                            { label: "Browse jobs", description: "All open roles", icon: "briefcase-search-outline", onPress: () => router.push("/jobs/list-jobs") },
+                            { label: "My applications", description: "Roles you have applied to", icon: "file-account-outline", onPress: () => router.push("/jobs/my-applications") },
+                            { label: "Post a job", description: "Create a new posting", icon: "plus-box-outline", onPress: () => router.push("/jobs/post-job") },
+                          ]}
+                        />
+                      </>
+                    }
+                  />
+                </View>
+              </MaxWidthLayout>
+            </ScrollView>
+          </PermissionGate>
+        </SafeAreaView>
+      </ThemedView>
+    );
+  }
 
   return (
     <ThemedView className="flex-1">

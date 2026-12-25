@@ -1,0 +1,301 @@
+import React from "react";
+import { View, Text, Pressable, type TextStyle } from "react-native";
+import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import { useTheme } from "@/shared/hooks/use-theme";
+import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
+import { Radii } from "@/shared/constants/radii";
+import { Typography } from "@/shared/constants/typography";
+import { focusRingStyle } from "@/shared/constants/state-layer";
+
+// Desktop-web building blocks for a feature's landing ("hub") screen —
+// RxRFQs, Jobs, Donations, MediScope, Ads. Used ONLY from each screen's
+// web branch (Platform.OS === "web" && breakpoint !== "compact"); the phone
+// layout of those screens never renders any of this.
+//
+// Direction (docs/DESIGN_DIRECTION.md, same vocabulary as the Frappe-style
+// workspace in rx_ui): neutral surfaces with a hairline border, one accent
+// colour per feature used only for icon tiles, status shown by a small dot
+// rather than a tinted block, and a main-column + right-rail layout from
+// the wide breakpoint up.
+
+const RAIL_WIDTH = 320;
+const GAP = 20;
+
+// ---------------------------------------------------------------------------
+// Layout
+// ---------------------------------------------------------------------------
+
+interface HubLayoutProps {
+  main: React.ReactNode;
+  rail: React.ReactNode;
+}
+
+/**
+ * Wide: main column on the left, a 320px rail on the right.
+ * Regular: one column, the rail (overview + quick actions, both short)
+ * first so the glanceable part stays at the top.
+ */
+export const HubLayout: React.FC<HubLayoutProps> = ({ main, rail }) => {
+  const breakpoint = useBreakpoint();
+  if (breakpoint === "wide") {
+    return (
+      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: GAP }}>
+        <View style={{ flex: 1, minWidth: 0, gap: GAP }}>{main}</View>
+        <View style={{ width: RAIL_WIDTH, gap: GAP }}>{rail}</View>
+      </View>
+    );
+  }
+  return (
+    <View style={{ gap: GAP }}>
+      <View style={{ gap: GAP }}>{rail}</View>
+      <View style={{ gap: GAP }}>{main}</View>
+    </View>
+  );
+};
+
+// ---------------------------------------------------------------------------
+// Card
+// ---------------------------------------------------------------------------
+
+interface HubCardProps {
+  title: string;
+  /** Link on the right of the header ("View all"). */
+  actionLabel?: string;
+  onActionPress?: () => void;
+  /** Shown instead of children when the card has nothing to list. */
+  emptyMessage?: string;
+  isEmpty?: boolean;
+  /** Pad the body (for grids / free content). Lists of rows manage their own padding. */
+  padded?: boolean;
+  children?: React.ReactNode;
+}
+
+export const HubCard: React.FC<HubCardProps> = ({
+  title,
+  actionLabel = "View all",
+  onActionPress,
+  emptyMessage,
+  isEmpty = false,
+  padded = false,
+  children,
+}) => {
+  const { colors } = useTheme();
+  return (
+    <View
+      style={{
+        backgroundColor: colors.surface,
+        borderColor: colors.border,
+        borderWidth: 1,
+        borderRadius: Radii.md,
+        overflow: "hidden",
+      }}
+    >
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          paddingHorizontal: 16,
+          paddingVertical: 12,
+          borderBottomWidth: 1,
+          borderBottomColor: colors.divider,
+        }}
+      >
+        <Text style={[Typography["title-sm"], { color: colors.text }]}>{title}</Text>
+        {onActionPress && !isEmpty ? (
+          <Pressable onPress={onActionPress} accessibilityRole="link" accessibilityLabel={`${actionLabel}: ${title}`}>
+            {({ hovered, focused }: { hovered?: boolean; focused?: boolean }) => (
+              <Text
+                style={[
+                  Typography.label,
+                  { color: colors.primary, textDecorationLine: hovered ? "underline" : "none" },
+                  focusRingStyle(focused, colors.focusRing) as TextStyle | null,
+                ]}
+              >
+                {actionLabel}
+              </Text>
+            )}
+          </Pressable>
+        ) : null}
+      </View>
+      {isEmpty ? (
+        <Text
+          style={[
+            Typography["body-sm"],
+            { color: colors.textMuted, textAlign: "center", paddingVertical: 28, paddingHorizontal: 16 },
+          ]}
+        >
+          {emptyMessage ?? "Nothing here yet."}
+        </Text>
+      ) : (
+        <View style={padded ? { padding: 16 } : undefined}>{children}</View>
+      )}
+    </View>
+  );
+};
+
+// ---------------------------------------------------------------------------
+// Overview (replaces the three tinted stat blocks)
+// ---------------------------------------------------------------------------
+
+export interface HubStatItem {
+  label: string;
+  value: number | string;
+  /** A small dot, so the state reads without a coloured block. */
+  tone?: "success" | "info" | "warning" | "neutral";
+  onPress?: () => void;
+}
+
+export const HubStats: React.FC<{ title?: string; items: HubStatItem[] }> = ({ title = "Overview", items }) => {
+  const { colors } = useTheme();
+  const dot = (tone: HubStatItem["tone"]) =>
+    tone === "success"
+      ? colors.success
+      : tone === "warning"
+        ? colors.warning
+        : tone === "info"
+          ? colors.primary
+          : colors.textMuted;
+
+  return (
+    <HubCard title={title}>
+      {items.map((item, index) => (
+        <Pressable
+          key={item.label}
+          onPress={item.onPress}
+          disabled={!item.onPress}
+          accessibilityRole={item.onPress ? "button" : undefined}
+          accessibilityLabel={`${item.label}: ${item.value}`}
+        >
+          {({ hovered, focused }: { hovered?: boolean; focused?: boolean }) => (
+            <View
+              style={[
+                {
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  paddingHorizontal: 16,
+                  height: 44,
+                  backgroundColor: hovered && item.onPress ? colors.surfaceSunken : "transparent",
+                  borderTopWidth: index === 0 ? 0 : 1,
+                  borderTopColor: colors.divider,
+                },
+                focusRingStyle(focused, colors.focusRing),
+              ]}
+            >
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dot(item.tone) }} />
+                <Text style={[Typography.body, { color: colors.text }]}>{item.label}</Text>
+              </View>
+              <Text style={[Typography["title-sm"], { color: colors.text, fontVariant: ["tabular-nums"] }]}>
+                {item.value}
+              </Text>
+            </View>
+          )}
+        </Pressable>
+      ))}
+    </HubCard>
+  );
+};
+
+// ---------------------------------------------------------------------------
+// Quick actions
+// ---------------------------------------------------------------------------
+
+export interface HubActionItem {
+  label: string;
+  description?: string;
+  icon: keyof typeof MaterialCommunityIcons.glyphMap;
+  onPress: () => void;
+}
+
+/** One accent for the whole list — the feature's own colour (FeatureColors). */
+export const HubActions: React.FC<{ title?: string; accent: string; items: HubActionItem[] }> = ({
+  title = "Quick actions",
+  accent,
+  items,
+}) => {
+  const { colors } = useTheme();
+  return (
+    <HubCard title={title}>
+      {items.map((item, index) => (
+        <Pressable key={item.label} onPress={item.onPress} accessibilityRole="button" accessibilityLabel={item.label}>
+          {({ hovered, focused }: { hovered?: boolean; focused?: boolean }) => (
+            <View
+              style={[
+                {
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 12,
+                  paddingHorizontal: 16,
+                  paddingVertical: 12,
+                  backgroundColor: hovered ? colors.surfaceSunken : "transparent",
+                  borderTopWidth: index === 0 ? 0 : 1,
+                  borderTopColor: colors.divider,
+                },
+                focusRingStyle(focused, colors.focusRing),
+              ]}
+            >
+              <View
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: Radii.sm,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  backgroundColor: accent + "1F",
+                }}
+              >
+                <MaterialCommunityIcons name={item.icon} size={20} color={accent} />
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[Typography.body, { color: colors.text, fontWeight: "500" }]} numberOfLines={1}>
+                  {item.label}
+                </Text>
+                {item.description ? (
+                  <Text style={[Typography["body-sm"], { color: colors.textMuted }]} numberOfLines={1}>
+                    {item.description}
+                  </Text>
+                ) : null}
+              </View>
+              <MaterialCommunityIcons name="chevron-right" size={18} color={hovered ? colors.text : colors.textMuted} />
+            </View>
+          )}
+        </Pressable>
+      ))}
+    </HubCard>
+  );
+};
+
+// ---------------------------------------------------------------------------
+// Search entry
+// ---------------------------------------------------------------------------
+
+export const HubSearch: React.FC<{ placeholder: string; onPress: () => void }> = ({ placeholder, onPress }) => {
+  const { colors } = useTheme();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="search" accessibilityLabel={placeholder}>
+      {({ hovered, focused }: { hovered?: boolean; focused?: boolean }) => (
+        <View
+          style={[
+            {
+              height: 40,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 10,
+              paddingHorizontal: 12,
+              borderRadius: Radii.sm,
+              borderWidth: 1,
+              borderColor: hovered ? colors.borderStrong : colors.border,
+              backgroundColor: colors.surface,
+            },
+            focusRingStyle(focused, colors.focusRing),
+          ]}
+        >
+          <MaterialCommunityIcons name="magnify" size={18} color={colors.textMuted} />
+          <Text style={[Typography.body, { color: colors.textMuted }]}>{placeholder}</Text>
+        </View>
+      )}
+    </Pressable>
+  );
+};
