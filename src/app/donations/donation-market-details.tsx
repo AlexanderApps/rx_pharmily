@@ -10,7 +10,7 @@ import DetailSkeleton from "@/shared/components/detail-skeleton";
 import { ThemedView } from "@/shared/components/themed-view";
 import PageHeader from "@/shared/components/page-header";
 import MaxWidthLayout from "@/shared/components/max-width-layout";
-import { HubLayout, HubStats } from "@/shared/components/web-hub";
+import { HubCard, HubLayout, HubStats } from "@/shared/components/web-hub";
 import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
 import ClickableAvatar from "@/features/profile/components/clickable-avatar";
 import { useDonationStore } from "@/features/donations/hooks/use-donation-data";
@@ -329,9 +329,9 @@ export default function DonationMarketDetailsScreen() {
             <MaterialCommunityIcons
               name="hand-heart-outline"
               size={18}
-              color="#fff"
+              color={webDetail ? colors.onPrimary : "#fff"}
             />
-            <Text className="text-white text-[15px] font-semibold">
+            <Text className="text-[15px] font-semibold" style={{ color: webDetail ? colors.onPrimary : "#fff" }}>
               Claim Items
             </Text>
           </Pressable>
@@ -355,10 +355,14 @@ export default function DonationMarketDetailsScreen() {
               <HubLayout
                 main={
                   <>
-                    {heroBlock}
-                    {categoriesBlock}
-                    {commentBlock}
-                    {itemsBlock}
+                    <HubCard title="About this donation" padded>
+                      <View style={{ marginBottom: -12 }}>
+                        {heroBlock}
+                        {categoriesBlock}
+                        {commentBlock}
+                      </View>
+                    </HubCard>
+                    <View>{itemsBlock}</View>
                   </>
                 }
                 rail={

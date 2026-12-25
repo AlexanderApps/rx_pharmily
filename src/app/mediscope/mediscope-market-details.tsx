@@ -5,7 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ThemedView } from "@/shared/components/themed-view";
 import PageHeader from "@/shared/components/page-header";
 import MaxWidthLayout from "@/shared/components/max-width-layout";
-import { HubLayout, HubStats } from "@/shared/components/web-hub";
+import { HubCard, HubLayout, HubStats } from "@/shared/components/web-hub";
 import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
@@ -106,9 +106,12 @@ export default function MediscopeMarketDetailsScreen() {
           />
         )}
 
-        <Text className="text-[19px] font-bold mb-3" style={{ color: colors.text }}>
-          {request.product}
-        </Text>
+        {/* on desktop the page header already shows the product name */}
+        {webDetail ? null : (
+          <Text className="text-[19px] font-bold mb-3" style={{ color: colors.text }}>
+            {request.product}
+          </Text>
+        )}
     </>
   );
 
@@ -231,8 +234,8 @@ export default function MediscopeMarketDetailsScreen() {
             className="h-12 rounded-[14px] flex-row items-center justify-center gap-2"
             style={{ backgroundColor: colors.primary }}
           >
-            <MaterialCommunityIcons name="reply-outline" size={18} color="#fff" />
-            <Text className="text-white text-[15px] font-semibold">Respond</Text>
+            <MaterialCommunityIcons name="reply-outline" size={18} color={webDetail ? colors.onPrimary : "#fff"} />
+            <Text className="text-[15px] font-semibold" style={{ color: webDetail ? colors.onPrimary : "#fff" }}>Respond</Text>
           </Pressable>
     </>
   );
@@ -254,9 +257,13 @@ export default function MediscopeMarketDetailsScreen() {
               <HubLayout
                 main={
                   <>
-                    {imageTitle}
-                    {heroBlock}
-                    {commentBlock}
+                    <HubCard title="About this request" padded>
+                      <View style={{ marginBottom: -12 }}>
+                        {imageTitle}
+                        {heroBlock}
+                        {commentBlock}
+                      </View>
+                    </HubCard>
                   </>
                 }
                 rail={

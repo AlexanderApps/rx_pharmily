@@ -347,10 +347,15 @@ const RxMarketplaceDetailScreen: React.FC = () => {
               <HubLayout
                 main={
                   <>
-                    {heroBlock}
-                    {descriptionBlock}
-                    {categoriesBlock}
-                    {productsBlock}
+                    <HubCard title="About this request" padded>
+                      <View style={{ marginBottom: -12 }}>
+                        {heroBlock}
+                        {descriptionBlock}
+                        {categoriesBlock}
+                      </View>
+                    </HubCard>
+                    {/* the section labels carry their own 20px top margin */}
+                    <View style={{ marginTop: -20 }}>{productsBlock}</View>
                   </>
                 }
                 rail={
@@ -363,8 +368,8 @@ const RxMarketplaceDetailScreen: React.FC = () => {
                             className="h-11 rounded-[10px] flex-row items-center justify-center gap-2"
                             style={{ backgroundColor: colors.primary }}
                           >
-                            <MaterialCommunityIcons name="reply-outline" size={16} color="#fff" />
-                            <Text className="text-white text-[14px] font-semibold">Submit response</Text>
+                            <MaterialCommunityIcons name="reply-outline" size={16} color={colors.onPrimary} />
+                            <Text className="text-[14px] font-semibold" style={{ color: colors.onPrimary }}>Submit response</Text>
                           </Pressable>
                         ) : null}
                         {actionRow("message-text-outline", "Contact facility", handleContact)}
@@ -372,8 +377,10 @@ const RxMarketplaceDetailScreen: React.FC = () => {
                         {actionRow(isBookmarked ? "bookmark" : "bookmark-outline", isBookmarked ? "Bookmarked" : "Bookmark", handleToggleBookmark, isBookmarked)}
                       </View>
                     </HubCard>
-                    {deliveryBlock}
-                    {termsBlock}
+                    <View style={{ marginTop: -20 }}>
+                      {deliveryBlock}
+                      {termsBlock}
+                    </View>
                   </>
                 }
               />

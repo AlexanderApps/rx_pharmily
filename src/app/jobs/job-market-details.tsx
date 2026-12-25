@@ -10,7 +10,7 @@ import DetailSkeleton from "@/shared/components/detail-skeleton";
 import { ThemedView } from "@/shared/components/themed-view";
 import PageHeader from "@/shared/components/page-header";
 import MaxWidthLayout from "@/shared/components/max-width-layout";
-import { HubLayout } from "@/shared/components/web-hub";
+import { HubCard, HubLayout } from "@/shared/components/web-hub";
 import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
 import { useAuthStore } from "@/features/auth/hooks/use-auth-data";
 import ClickableAvatar from "@/features/profile/components/clickable-avatar";
@@ -362,7 +362,7 @@ export default function JobMarketDetailsScreen() {
               className="py-3.5 rounded-xl items-center"
               style={{ backgroundColor: colors.primary, opacity: submitting ? 0.7 : 1 }}
             >
-              <Text className="text-white text-[15px] font-semibold">
+              <Text className="text-[15px] font-semibold" style={{ color: webDetail ? colors.onPrimary : "#fff" }}>
                 {submitting ? "Submitting..." : "Apply"}
               </Text>
             </Pressable>
@@ -418,15 +418,21 @@ export default function JobMarketDetailsScreen() {
               <HubLayout
                 main={
                   <>
-                    {postedBy}
-                    {descriptionBlock}
-                    {requirementsBlock}
+                    <HubCard title="About this job" padded>
+                      <View style={{ marginBottom: -12 }}>
+                        {postedBy}
+                        {descriptionBlock}
+                        {requirementsBlock}
+                      </View>
+                    </HubCard>
                   </>
                 }
                 rail={
                   <>
-                    {infoCard}
-                    {applicationBlock}
+                    <View>
+                      {infoCard}
+                      {applicationBlock}
+                    </View>
                   </>
                 }
               />
