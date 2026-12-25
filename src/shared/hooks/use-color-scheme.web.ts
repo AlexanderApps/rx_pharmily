@@ -1,29 +1,26 @@
-import { useEffect, useState } from 'react';
-import { useColorScheme as useRNColorScheme } from 'react-native';
+import { useSyncExternalStore } from "react";
 
-// Static rendering needs the first client render to match the server's ("light"),
-// so the real scheme is only used after the app has hydrated. That is a one-time
-// event for the whole page, so it lives at module level: a component that mounts
-// later (every screen after a navigation) must start with the real scheme, not
-// repeat the "light" first frame, which showed as a white flash in dark mode.
-let appHasHydrated = false;
+type Scheme = "light" | "dark";
+
+const query =
+  typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+
+function subscribe(onChange: () => void) {
+  query?.addEventListener("change", onChange);
+  return () => query?.removeEventListener("change", onChange);
+}
+
+const getScheme = (): Scheme => (query?.matches ? "dark" : "light");
+const getServerScheme = (): Scheme => "light";
 
 /**
- * To support static rendering, this value needs to be re-calculated on the client side for web
+ * React Native Web's own hook subscribes again on every render, so when the system
+ * theme changed while the app was open, some components missed it and the page showed
+ * a mix of light and dark until a reload.
+ *
+ * The server value is only used while the statically rendered page hydrates. Screens
+ * mounted later start with the real scheme, so dark mode has no white first frame.
  */
-export function useColorScheme() {
-  const [hasHydrated, setHasHydrated] = useState(appHasHydrated);
-
-  useEffect(() => {
-    appHasHydrated = true;
-    setHasHydrated(true);
-  }, []);
-
-  const colorScheme = useRNColorScheme();
-
-  if (hasHydrated) {
-    return colorScheme;
-  }
-
-  return 'light';
+export function useColorScheme(): Scheme {
+  return useSyncExternalStore(subscribe, getScheme, getServerScheme);
 }
