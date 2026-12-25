@@ -177,6 +177,17 @@ export default function FacilityProfileScreen() {
 
   const { role: viewerRole, canSee } = useFacilityFieldAccess(facility);
 
+  // Every hook sits above this exit: the effects above already use some of these
+  // while the page is still loading.
+  const requestModalRef = useRef<BottomSheetModal>(null);
+  const ownershipTransferModalRef = useRef<BottomSheetModal>(null);
+  const ratingSheetRef = useRef<BottomSheetModal>(null);
+  const fetchRatingsForEntity = useRatingsStore((state) => state.fetchRatingsForEntity);
+  const getMyRatingFor = useRatingsStore((state) => state.getMyRatingFor);
+  const phoneVerificationRef = useRef<BottomSheetModal>(null);
+  const canRequestUpdate = usePermissionsStore((state) => state.hasPermission("profile.request_update"));
+  const canRequestTransfer = usePermissionsStore((state) => state.hasPermission("ownership_transfer.request"));
+
   if (!facility) {
     if (isLoadingFacility) {
       return (
@@ -195,15 +206,7 @@ export default function FacilityProfileScreen() {
   }
 
   const isVerified = facility.kyc.status === "verified";
-  const requestModalRef = useRef<BottomSheetModal>(null);
-  const ownershipTransferModalRef = useRef<BottomSheetModal>(null);
-  const ratingSheetRef = useRef<BottomSheetModal>(null);
-  const fetchRatingsForEntity = useRatingsStore((state) => state.fetchRatingsForEntity);
-  const getMyRatingFor = useRatingsStore((state) => state.getMyRatingFor);
-  const phoneVerificationRef = useRef<BottomSheetModal>(null);
   const isUserVerified = user.kyc.status === "verified";
-  const canRequestUpdate = usePermissionsStore((state) => state.hasPermission("profile.request_update"));
-  const canRequestTransfer = usePermissionsStore((state) => state.hasPermission("ownership_transfer.request"));
   // Named isOwner rather than something like isOwnerOrAdmin because
   // every owner-level check in this file already reads this one
   // variable — per the spec, admin gets "everything" a facility owner

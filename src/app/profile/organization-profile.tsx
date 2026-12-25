@@ -142,6 +142,30 @@ export default function OrganizationProfileScreen() {
 
   const { role: viewerRole, canSee } = useOrganizationFieldAccess(organization);
 
+  // Every hook sits above this exit: the effects above already use some of these
+  // while the page is still loading.
+  const requestModalRef = useRef<BottomSheetModal>(null);
+  const ownershipTransferModalRef = useRef<BottomSheetModal>(null);
+  const ratingSheetRef = useRef<BottomSheetModal>(null);
+  const fetchRatingsForEntity = useRatingsStore((state) => state.fetchRatingsForEntity);
+  const getMyRatingFor = useRatingsStore((state) => state.getMyRatingFor);
+  const phoneVerificationRef = useRef<BottomSheetModal>(null);
+  const currentUser = useProfileStore((state) => state.user);
+  const canRequestUpdate = usePermissionsStore((state) => state.hasPermission("profile.request_update"));
+  const canRequestTransfer = usePermissionsStore((state) => state.hasPermission("ownership_transfer.request"));
+
+  const members = useMemo(
+    () => (params.id ? organizationMemberships.filter((m) => m.organizationId === params.id) : []),
+    [organizationMemberships, params.id],
+  );
+  const pendingRequests = useMemo(
+    () =>
+      params.id
+        ? membershipRequests.filter((r) => r.organizationId === params.id && r.status === "pending")
+        : [],
+    [membershipRequests, params.id],
+  );
+
   if (!organization) {
     if (isLoadingOrganization) {
       return (
@@ -158,31 +182,11 @@ export default function OrganizationProfileScreen() {
   }
 
   const isVerified = organization.kyc.status === "verified";
-  const requestModalRef = useRef<BottomSheetModal>(null);
-  const ownershipTransferModalRef = useRef<BottomSheetModal>(null);
-  const ratingSheetRef = useRef<BottomSheetModal>(null);
-  const fetchRatingsForEntity = useRatingsStore((state) => state.fetchRatingsForEntity);
-  const getMyRatingFor = useRatingsStore((state) => state.getMyRatingFor);
-  const phoneVerificationRef = useRef<BottomSheetModal>(null);
   const isOrgAdmin = viewerRole === "owner";
-  const currentUser = useProfileStore((state) => state.user);
   const isUserVerified = currentUser.kyc.status === "verified";
-  const canRequestUpdate = usePermissionsStore((state) => state.hasPermission("profile.request_update"));
-  const canRequestTransfer = usePermissionsStore((state) => state.hasPermission("ownership_transfer.request"));
   const canManageRequests = viewerRole === "owner" || viewerRole === "admin";
   const isMember = viewerRole === "owner" || viewerRole === "member" || viewerRole === "admin";
   const canManageMembers = viewerRole === "owner" || viewerRole === "admin";
-  const members = useMemo(
-    () => (params.id ? organizationMemberships.filter((m) => m.organizationId === params.id) : []),
-    [organizationMemberships, params.id],
-  );
-  const pendingRequests = useMemo(
-    () =>
-      params.id
-        ? membershipRequests.filter((r) => r.organizationId === params.id && r.status === "pending")
-        : [],
-    [membershipRequests, params.id],
-  );
   const myPendingRequest = membershipRequests.find(
     (r) =>
       r.organizationId === organization.id &&
