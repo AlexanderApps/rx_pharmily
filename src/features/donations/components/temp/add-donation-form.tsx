@@ -22,6 +22,7 @@ import CategoriesMultiSelect from "./categories-multiselect";
 import StatusDropdown from "./status-dropdown";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/shared/hooks/use-theme";
+import DesktopHeader from "@/shared/components/desktop-header";
 import { confirm } from "@/shared/hooks/use-confirm";
 import { useUnsavedChangesGuard } from "@/shared/hooks/use-unsaved-changes-guard";
 import { VisibilityManager } from "@/shared/components/visibility/visibility-manager";
@@ -179,42 +180,44 @@ const AddDonationForm: React.FC<{
         className="flex-1"
       >
         {/* Enhanced Header Section with Back Navigation */}
-        <ThemedView
-          className="flex-row items-center justify-between px-4 py-3 border-b"
-          style={{
-            backgroundColor: colors.background,
-            borderBottomColor: colors.border,
-          }}
-        >
-          {Platform.OS !== "web" && (
-          <TouchableOpacity
-            onPress={guardedBack}
-            className="p-2 rounded-lg w-10 h-10 items-center justify-center"
-            style={{ backgroundColor: colors.backgroundElement }}
-            accessibilityLabel="Go back"
+        <DesktopHeader title="New donation" subtitle="Create a new contribution entry">
+          <ThemedView
+            className="flex-row items-center justify-between px-4 py-3 border-b"
+            style={{
+              backgroundColor: colors.background,
+              borderBottomColor: colors.border,
+            }}
           >
-            <Ionicons name="arrow-back" size={22} color={colors.text} />
-          </TouchableOpacity>
-          )}
+            {Platform.OS !== "web" && (
+            <TouchableOpacity
+              onPress={guardedBack}
+              className="p-2 rounded-lg w-10 h-10 items-center justify-center"
+              style={{ backgroundColor: colors.backgroundElement }}
+              accessibilityLabel="Go back"
+            >
+              <Ionicons name="arrow-back" size={22} color={colors.text} />
+            </TouchableOpacity>
+            )}
 
-          <ThemedView className="items-center flex-1">
-            <ThemedText
-              className="text-lg font-bold"
-              style={{ color: colors.text }}
-            >
-              Add Donation
-            </ThemedText>
-            <ThemedText
-              className="text-xs mt-0.5"
-              style={{ color: colors.textSecondary }}
-            >
-              Create a new contribution entry
-            </ThemedText>
+            <ThemedView className="items-center flex-1">
+              <ThemedText
+                className="text-lg font-bold"
+                style={{ color: colors.text }}
+              >
+                Add Donation
+              </ThemedText>
+              <ThemedText
+                className="text-xs mt-0.5"
+                style={{ color: colors.textSecondary }}
+              >
+                Create a new contribution entry
+              </ThemedText>
+            </ThemedView>
+
+            {/* Visual Anchor Balance Block */}
+            <View style={{ width: 40 }} />
           </ThemedView>
-
-          {/* Visual Anchor Balance Block */}
-          <View style={{ width: 40 }} />
-        </ThemedView>
+        </DesktopHeader>
 
         <ScrollView
           className="flex-1"

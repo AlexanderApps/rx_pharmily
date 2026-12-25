@@ -6,7 +6,7 @@ import { useTheme } from "@/shared/hooks/use-theme";
 import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
 import { Typography } from "@/shared/constants/typography";
 
-interface ScreenHeaderProps {
+export interface ScreenHeaderProps {
   title: string;
   subtitle?: string;
   // Defaults to router.back() — override only when a screen's back
@@ -28,6 +28,8 @@ interface ScreenHeaderProps {
   // difference (dismiss vs. go back), not inconsistency, so it's a
   // prop rather than something normalized away.
   backIcon?: keyof typeof MaterialCommunityIcons.glyphMap;
+  /** Desktop web only: side padding, to line the title up with the page's content. Default 16. */
+  inset?: number;
 }
 
 // Consolidates the mobile-style header pattern that was duplicated
@@ -50,6 +52,7 @@ const ScreenHeader: React.FC<ScreenHeaderProps> = ({
   actions,
   centered,
   backIcon = "arrow-left",
+  inset = 16,
 }) => {
   const { colors } = useTheme();
   const breakpoint = useBreakpoint();
@@ -65,7 +68,7 @@ const ScreenHeader: React.FC<ScreenHeaderProps> = ({
           flexDirection: "row",
           alignItems: "center",
           gap: 16,
-          paddingHorizontal: 24,
+          paddingHorizontal: inset,
           paddingTop: 20,
           paddingBottom: 12,
         }}
@@ -74,12 +77,12 @@ const ScreenHeader: React.FC<ScreenHeaderProps> = ({
           <Text
             role="heading"
             aria-level={1}
-            style={[Typography.title, { color: colors.text }, centered ? { textAlign: "center" } : null]}
+            style={[Typography.title, { color: colors.text }]}
             numberOfLines={1}
           >
             {title}
           </Text>
-          {subtitle && !centered ? (
+          {subtitle ? (
             <Text style={[Typography.body, { color: colors.textSecondary }]} numberOfLines={1}>
               {subtitle}
             </Text>

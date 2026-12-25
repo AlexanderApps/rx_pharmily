@@ -1,6 +1,7 @@
 import React from "react";
 import { View, Text } from "react-native";
 import { useTheme } from "@/shared/hooks/use-theme";
+import { useDesktopWeb } from "@/shared/hooks/use-breakpoint";
 
 interface DonationFormSectionProps {
   title: string;
@@ -16,6 +17,7 @@ const DonationFormSection: React.FC<DonationFormSectionProps> = ({
   subtitle,
 }) => {
   const { colors } = useTheme();
+  const desktopWeb = useDesktopWeb();
 
   return (
     <View
@@ -24,6 +26,10 @@ const DonationFormSection: React.FC<DonationFormSectionProps> = ({
         backgroundColor: colors.backgroundSelected,
         borderLeftColor: colors.backgroundSelected,
         shadowColor: colors.text,
+        // Full-screen web: the same bordered white/dark card as every other desktop page.
+        ...(desktopWeb
+          ? { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderLeftWidth: 1, borderLeftColor: colors.border, borderRadius: 12, marginBottom: 20 }
+          : null),
         // shadowOffset: { width: 0, height: 1 },
         // shadowOpacity: 0.05,
         // shadowRadius: 2,

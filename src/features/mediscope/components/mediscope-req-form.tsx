@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useTheme } from "@/shared/hooks/use-theme";
+import DesktopHeader from "@/shared/components/desktop-header";
 import SubmitButton from "@/shared/components/submit-button";
 import FormSectionContainer from "@/shared/components/forms/form-section-container";
 import MyFacilityPicker from "@/shared/components/forms/my-facility-picker";
@@ -135,29 +136,31 @@ const MediscopeRequestForm: React.FC<MediscopeRequestFormProps> = ({
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         className="flex-1"
       >
-        <View
-          className="flex-row items-center justify-between px-4 py-3 border-b"
-          style={{ backgroundColor: colors.background, borderBottomColor: colors.border }}
-        >
-          {Platform.OS !== "web" && (
-          <Pressable
-            onPress={guardedBack}
-            className="p-2 rounded-lg w-10 h-10 items-center justify-center"
-            style={{ backgroundColor: colors.backgroundElement }}
+        <DesktopHeader title={isEdit ? "Edit MediScope Request" : "New MediScope Request"} subtitle="Ask the network if anyone has it">
+          <View
+            className="flex-row items-center justify-between px-4 py-3 border-b"
+            style={{ backgroundColor: colors.background, borderBottomColor: colors.border }}
           >
-            <MaterialCommunityIcons name="arrow-left" size={22} color={colors.text} />
-          </Pressable>
-          )}
-          <View className="items-center flex-1">
-            <Text className="text-lg font-bold" style={{ color: colors.text }}>
-              {isEdit ? "Edit MediScope Request" : "New MediScope Request"}
-            </Text>
-            <Text className="text-xs mt-0.5" style={{ color: colors.textSecondary }}>
-              Ask the network if anyone has it
-            </Text>
+            {Platform.OS !== "web" && (
+            <Pressable
+              onPress={guardedBack}
+              className="p-2 rounded-lg w-10 h-10 items-center justify-center"
+              style={{ backgroundColor: colors.backgroundElement }}
+            >
+              <MaterialCommunityIcons name="arrow-left" size={22} color={colors.text} />
+            </Pressable>
+            )}
+            <View className="items-center flex-1">
+              <Text className="text-lg font-bold" style={{ color: colors.text }}>
+                {isEdit ? "Edit MediScope Request" : "New MediScope Request"}
+              </Text>
+              <Text className="text-xs mt-0.5" style={{ color: colors.textSecondary }}>
+                Ask the network if anyone has it
+              </Text>
+            </View>
+            <View style={{ width: 40 }} />
           </View>
-          <View style={{ width: 40 }} />
-        </View>
+        </DesktopHeader>
 
         <ScrollView
           contentContainerStyle={{ paddingVertical: 16, paddingHorizontal: 16 }}

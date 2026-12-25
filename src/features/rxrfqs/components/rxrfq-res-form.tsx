@@ -21,6 +21,7 @@ import FormButton from "@/shared/components/forms/form-button";
 import MyFacilityPicker from "@/shared/components/forms/my-facility-picker";
 import StatusDropdown from "@/features/rxrfqs/components/rxrfq-status-dropdown";
 import { useTheme } from "@/shared/hooks/use-theme";
+import DesktopHeader from "@/shared/components/desktop-header";
 import DatePicker from "@/shared/components/date-picker";
 import {
   RxRfqMarketPlaceData,
@@ -78,42 +79,44 @@ const RxRfqsResponseForm: React.FC<{
         className="flex-1"
       >
         {/* Enhanced Header Section with Back Navigation */}
-        <ThemedView
-          className="flex-row items-center justify-center px-4 py-3.5 border-b-[0.5px] relative min-h-14"
-          style={{
-            backgroundColor: colors.background,
-            borderBottomColor: colors.border,
-          }}
-        >
-          {/* 1. Left Action Button */}
-          {Platform.OS !== "web" && (
-          <TouchableOpacity
-            onPress={() => router.back()}
-            className="absolute left-4 z-10 p-2 rounded-xl w-10 h-10 items-center justify-center"
+        <DesktopHeader title="RxRFQ response" subtitle="Send your quote for this request">
+          <ThemedView
+            className="flex-row items-center justify-center px-4 py-3.5 border-b-[0.5px] relative min-h-14"
             style={{
-              backgroundColor:
-                colors.backgroundElement || "rgba(128,128,128,0.08)",
+              backgroundColor: colors.background,
+              borderBottomColor: colors.border,
             }}
-            accessibilityLabel="Go back"
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
-            <Ionicons name="arrow-back-sharp" size={22} color={colors.text} />
-          </TouchableOpacity>
-          )}
-
-          {/* 2. Centered Content Container */}
-          <ThemedView className="items-center justify-center max-w-[70%]">
-            <ThemedText className="text-[17px] font-bold -tracking-[0.2px]" style={{ color: colors.text }}>
-              RxRFQ Response
-            </ThemedText>
-            <ThemedText
-              className="text-xs font-normal mt-0.5 opacity-80"
-              style={{ color: colors.textSecondary }}
+            {/* 1. Left Action Button */}
+            {Platform.OS !== "web" && (
+            <TouchableOpacity
+              onPress={() => router.back()}
+              className="absolute left-4 z-10 p-2 rounded-xl w-10 h-10 items-center justify-center"
+              style={{
+                backgroundColor:
+                  colors.backgroundElement || "rgba(128,128,128,0.08)",
+              }}
+              accessibilityLabel="Go back"
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             >
-              Create a new response for quote entry
-            </ThemedText>
+              <Ionicons name="arrow-back-sharp" size={22} color={colors.text} />
+            </TouchableOpacity>
+            )}
+
+            {/* 2. Centered Content Container */}
+            <ThemedView className="items-center justify-center max-w-[70%]">
+              <ThemedText className="text-[17px] font-bold -tracking-[0.2px]" style={{ color: colors.text }}>
+                RxRFQ Response
+              </ThemedText>
+              <ThemedText
+                className="text-xs font-normal mt-0.5 opacity-80"
+                style={{ color: colors.textSecondary }}
+              >
+                Create a new response for quote entry
+              </ThemedText>
+            </ThemedView>
           </ThemedView>
-        </ThemedView>
+        </DesktopHeader>
 
         <ScrollView
           className="flex-1"
