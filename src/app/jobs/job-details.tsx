@@ -5,6 +5,8 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { format } from "timeago.js";
 import { router, useLocalSearchParams } from "expo-router";
 import { useTheme } from "@/shared/hooks/use-theme";
+import { useDesktopWeb } from "@/shared/hooks/use-breakpoint";
+import { HubCard, HubLayout } from "@/shared/components/web-hub";
 import DesktopHeader from "@/shared/components/desktop-header";
 import { confirm } from "@/shared/hooks/use-confirm";
 import { toast } from "@/shared/hooks/use-toast";
@@ -68,6 +70,7 @@ const NEXT_ACTIONS: { status: ApplicationStatus; label: string }[] = [
 // routed to /jobs/job-market-details instead.
 export default function JobDetailsScreen() {
   const { colors } = useTheme();
+  const desktopWeb = useDesktopWeb();
   const currentUserId = useAuthStore((state) => state.user?.id);
   const { id } = useLocalSearchParams<{ id: string }>();
 
@@ -221,61 +224,8 @@ export default function JobDetailsScreen() {
     </>
   );
 
-  return (
-    <SafeAreaView className="flex-1" style={{ backgroundColor: colors.background }}>
-      {/* Navbar */}
-      <DesktopHeader title={job.title} subtitle={`${statusMeta.label} · Posted ${format(job.createdAt)}`} actions={headerActions}>
-        <View
-          className="flex-row items-center px-4 py-3 border-b gap-3"
-          style={{ borderBottomColor: colors.border }}
-        >
-          {Platform.OS !== "web" && (
-          <Pressable
-            onPress={() => router.back()}
-            className="w-9 h-9 justify-center items-center"
-            hitSlop={8}
-          >
-            <Ionicons name="arrow-back-outline" size={22} color={colors.text} />
-          </Pressable>
-          )}
-          <View className="flex-1">
-            <Text
-              className="text-[15px] font-semibold"
-              style={{ color: colors.text }}
-              numberOfLines={1}
-            >
-              {job.title}
-            </Text>
-            <View className="flex-row items-center gap-2 mt-0.5">
-              <View
-                className="flex-row items-center gap-1 px-2 py-0.5 rounded-md"
-                style={{ backgroundColor: statusColor + "18" }}
-              >
-                <MaterialCommunityIcons
-                  name={statusMeta.icon}
-                  size={11}
-                  color={statusColor}
-                />
-                <Text className="text-[10px] font-bold" style={{ color: statusColor }}>
-                  {statusMeta.label}
-                </Text>
-              </View>
-              <Text className="text-xs" style={{ color: colors.textSecondary }}>
-                Posted {format(job.createdAt)}
-              </Text>
-            </View>
-          </View>
-          {headerActions}
-        </View>
-      </DesktopHeader>
-
-      <ScrollView contentContainerClassName="px-4 pt-4">
-        <ModerationControl
-          contentType="job"
-          isRemoved={job.isRemoved}
-          removedReason={job.removedReason}
-        />
-
+  const postedByBlock = (
+    <>
         {/* Posted by */}
         <View className="flex-row items-center gap-2.5 mb-3.5">
           <ClickableAvatar
@@ -298,7 +248,11 @@ export default function JobDetailsScreen() {
             </Text>
           </View>
         </View>
+    </>
+  );
 
+  const infoBlock = (
+    <>
         {/* Info card */}
         <View
           className="rounded-2xl border overflow-hidden mb-5"
@@ -351,7 +305,11 @@ export default function JobDetailsScreen() {
             </View>
           )}
         </View>
+    </>
+  );
 
+  const applicantsBlock = (
+    <>
         {/* Applicants */}
         <Text
           className="text-xs font-medium uppercase tracking-wide mb-2"
@@ -440,7 +398,11 @@ export default function JobDetailsScreen() {
             })}
           </View>
         )}
+    </>
+  );
 
+  const manageBlock = (
+    <>
         {/* Listing status actions */}
         <Text
           className="text-xs font-medium uppercase tracking-wide mb-2 mt-5"
@@ -518,6 +480,90 @@ export default function JobDetailsScreen() {
             Delete listing
           </Text>
         </Pressable>
+    </>
+  );
+
+  return (
+    <SafeAreaView className="flex-1" style={{ backgroundColor: colors.background }}>
+      {/* Navbar */}
+      <DesktopHeader title={job.title} subtitle={`${statusMeta.label} · Posted ${format(job.createdAt)}`} actions={headerActions}>
+        <View
+          className="flex-row items-center px-4 py-3 border-b gap-3"
+          style={{ borderBottomColor: colors.border }}
+        >
+          {Platform.OS !== "web" && (
+          <Pressable
+            onPress={() => router.back()}
+            className="w-9 h-9 justify-center items-center"
+            hitSlop={8}
+          >
+            <Ionicons name="arrow-back-outline" size={22} color={colors.text} />
+          </Pressable>
+          )}
+          <View className="flex-1">
+            <Text
+              className="text-[15px] font-semibold"
+              style={{ color: colors.text }}
+              numberOfLines={1}
+            >
+              {job.title}
+            </Text>
+            <View className="flex-row items-center gap-2 mt-0.5">
+              <View
+                className="flex-row items-center gap-1 px-2 py-0.5 rounded-md"
+                style={{ backgroundColor: statusColor + "18" }}
+              >
+                <MaterialCommunityIcons
+                  name={statusMeta.icon}
+                  size={11}
+                  color={statusColor}
+                />
+                <Text className="text-[10px] font-bold" style={{ color: statusColor }}>
+                  {statusMeta.label}
+                </Text>
+              </View>
+              <Text className="text-xs" style={{ color: colors.textSecondary }}>
+                Posted {format(job.createdAt)}
+              </Text>
+            </View>
+          </View>
+          {headerActions}
+        </View>
+      </DesktopHeader>
+
+      <ScrollView contentContainerClassName="px-4 pt-4">
+        <ModerationControl
+          contentType="job"
+          isRemoved={job.isRemoved}
+          removedReason={job.removedReason}
+        />
+
+        {desktopWeb ? (
+          <HubLayout
+            stackMainFirst
+            main={
+              jobApplications.length === 0 ? (
+                <HubCard title="Applicants" isEmpty emptyMessage="No applicants yet." />
+              ) : (
+                <View>{applicantsBlock}</View>
+              )
+            }
+            rail={
+              <View>
+                {postedByBlock}
+                {infoBlock}
+                <View style={{ marginTop: -20 }}>{manageBlock}</View>
+              </View>
+            }
+          />
+        ) : (
+          <>
+            {postedByBlock}
+            {infoBlock}
+            {applicantsBlock}
+            {manageBlock}
+          </>
+        )}
 
         <View className="h-6" />
       </ScrollView>

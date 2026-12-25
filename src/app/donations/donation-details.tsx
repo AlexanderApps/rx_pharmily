@@ -4,6 +4,8 @@ import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useTheme } from "@/shared/hooks/use-theme";
+import { useDesktopWeb } from "@/shared/hooks/use-breakpoint";
+import { HubCard, HubLayout } from "@/shared/components/web-hub";
 import ScreenHeader from "@/shared/components/screen-header";
 import { toast } from "@/shared/hooks/use-toast";
 import { confirm } from "@/shared/hooks/use-confirm";
@@ -130,6 +132,7 @@ function ItemRow({ item }: { item: DonationItem }) {
 // dashboard navigation for the ownership check.
 export default function DonationDetailsScreen() {
   const { colors } = useTheme();
+  const desktopWeb = useDesktopWeb();
   const currentUserId = useAuthStore((state) => state.user?.id);
   const { id } = useLocalSearchParams<{ id: string }>();
   const donations = useDonationStore((state) => state.donations);
@@ -283,56 +286,8 @@ export default function DonationDetailsScreen() {
     }
   };
 
-  return (
-    <SafeAreaView
-      className="flex-1"
-      style={{ backgroundColor: colors.background }}
-    >
-      {/* Header */}
-      <ScreenHeader
-        title={donation.facilityName}
-        subtitle={donation.code}
-        actions={
-          <>
-            <PrintButton
-              variant="icon"
-              fileName={`Donation-${donation.code}-Items`}
-              getHtml={() => buildDonationItemListHtml(donation)}
-            />
-            <TouchableOpacity
-              onPress={() => shareToChatRef.current?.present()}
-              className="w-[34px] h-[34px] rounded-[10px] items-center justify-center"
-              style={{ backgroundColor: colors.backgroundSecondary }}
-            >
-              <MaterialCommunityIcons name="share-outline" size={18} color={colors.text} />
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() =>
-                router.push({
-                  pathname: "/donations/add-donation",
-                  params: { id: donation.id },
-                })
-              }
-              className="w-[34px] h-[34px] rounded-[10px] items-center justify-center"
-              style={{ backgroundColor: colors.backgroundSecondary }}
-            >
-              <MaterialCommunityIcons
-                name="pencil-outline"
-                size={18}
-                color={colors.text}
-              />
-            </TouchableOpacity>
-          </>
-        }
-      />
-
-      <ScrollView contentContainerClassName="p-4 gap-3.5">
-        <ModerationControl
-          contentType="donation"
-          isRemoved={donation.isRemoved}
-          removedReason={donation.removedReason}
-        />
-
+  const postedByBlock = (
+    <>
         {/* Posted by */}
         <View className="flex-row items-center gap-2.5 mb-3.5">
           <ClickableAvatar
@@ -358,7 +313,11 @@ export default function DonationDetailsScreen() {
             </Text>
           </View>
         </View>
+    </>
+  );
 
+  const detailsBlock = (
+    <>
         {/* Details card */}
         <View
           className="rounded-[14px] border p-4 gap-2"
@@ -456,7 +415,11 @@ export default function DonationDetailsScreen() {
             </View>
           ) : null}
         </View>
+    </>
+  );
 
+  const alertsBlock = (
+    <>
         {/* Alerts */}
         {(expiredCount > 0 || expiringSoonCount > 0) && (
           <View className="flex-row gap-2 flex-wrap">
@@ -498,7 +461,11 @@ export default function DonationDetailsScreen() {
             )}
           </View>
         )}
+    </>
+  );
 
+  const itemsBlock = (
+    <>
         {/* Items */}
         <Text className="text-sm font-bold" style={{ color: colors.text }}>
           Items ({donation.donatedItems.length})
@@ -508,7 +475,11 @@ export default function DonationDetailsScreen() {
             <ItemRow key={item.id} item={item} />
           ))}
         </View>
+    </>
+  );
 
+  const claimsBlock = (
+    <>
         {/* Claims */}
         <Text className="text-sm font-bold" style={{ color: colors.text }}>
           Claims ({responses.length})
@@ -530,7 +501,11 @@ export default function DonationDetailsScreen() {
             ))}
           </View>
         )}
+    </>
+  );
 
+  const visibilityBlock = (
+    <>
         {/* Visibility */}
         <Text className="text-sm font-bold" style={{ color: colors.text }}>
           Visibility
@@ -554,11 +529,11 @@ export default function DonationDetailsScreen() {
                 <MaterialCommunityIcons
                   name={meta.icon as any}
                   size={15}
-                  color={active ? "#fff" : colors.text}
+                  color={active ? (desktopWeb ? colors.onPrimary : "#fff") : colors.text}
                 />
                 <Text
                   className="text-xs font-semibold"
-                  style={{ color: active ? "#fff" : colors.text }}
+                  style={{ color: active ? (desktopWeb ? colors.onPrimary : "#fff") : colors.text }}
                 >
                   {meta.label}
                 </Text>
@@ -566,7 +541,11 @@ export default function DonationDetailsScreen() {
             );
           })}
         </View>
+    </>
+  );
 
+  const deleteBlock = (
+    <>
         {/* Delete */}
         <TouchableOpacity
           onPress={handleDelete}
@@ -585,6 +564,95 @@ export default function DonationDetailsScreen() {
             Delete donation
           </Text>
         </TouchableOpacity>
+    </>
+  );
+
+  return (
+    <SafeAreaView
+      className="flex-1"
+      style={{ backgroundColor: colors.background }}
+    >
+      {/* Header */}
+      <ScreenHeader
+        title={donation.facilityName}
+        subtitle={donation.code}
+        actions={
+          <>
+            <PrintButton
+              variant="icon"
+              fileName={`Donation-${donation.code}-Items`}
+              getHtml={() => buildDonationItemListHtml(donation)}
+            />
+            <TouchableOpacity
+              onPress={() => shareToChatRef.current?.present()}
+              className="w-[34px] h-[34px] rounded-[10px] items-center justify-center"
+              style={{ backgroundColor: colors.backgroundSecondary }}
+            >
+              <MaterialCommunityIcons name="share-outline" size={18} color={colors.text} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() =>
+                router.push({
+                  pathname: "/donations/add-donation",
+                  params: { id: donation.id },
+                })
+              }
+              className="w-[34px] h-[34px] rounded-[10px] items-center justify-center"
+              style={{ backgroundColor: colors.backgroundSecondary }}
+            >
+              <MaterialCommunityIcons
+                name="pencil-outline"
+                size={18}
+                color={colors.text}
+              />
+            </TouchableOpacity>
+          </>
+        }
+      />
+
+      <ScrollView contentContainerClassName="p-4 gap-3.5">
+        <ModerationControl
+          contentType="donation"
+          isRemoved={donation.isRemoved}
+          removedReason={donation.removedReason}
+        />
+
+        {desktopWeb ? (
+          <HubLayout
+            stackMainFirst
+            main={
+              <>
+                {alertsBlock}
+                {responses.length === 0 ? (
+                  <HubCard title="Claims" isEmpty emptyMessage="No claims yet." />
+                ) : (
+                  <View style={{ gap: 8 }}>{claimsBlock}</View>
+                )}
+                <View style={{ gap: 8 }}>{itemsBlock}</View>
+              </>
+            }
+            rail={
+              <>
+                <View>
+                  {postedByBlock}
+                  {detailsBlock}
+                </View>
+                <View style={{ gap: 8 }}>{visibilityBlock}</View>
+                {deleteBlock}
+              </>
+            }
+          />
+        ) : (
+          <>
+            {postedByBlock}
+            {detailsBlock}
+            {alertsBlock}
+            {itemsBlock}
+            {claimsBlock}
+            {visibilityBlock}
+            {deleteBlock}
+          </>
+        )}
 
         <View className="h-6" />
       </ScrollView>

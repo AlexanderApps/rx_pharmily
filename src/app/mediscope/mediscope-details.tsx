@@ -4,6 +4,8 @@ import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useTheme } from "@/shared/hooks/use-theme";
+import { useDesktopWeb } from "@/shared/hooks/use-breakpoint";
+import { HubCard, HubLayout } from "@/shared/components/web-hub";
 import ScreenHeader from "@/shared/components/screen-header";
 import { toast } from "@/shared/hooks/use-toast";
 import { confirm } from "@/shared/hooks/use-confirm";
@@ -42,6 +44,7 @@ const STATUS_META: Record<MediscopeStatus, { label: string; icon: string }> = {
 // routed to /mediscope/mediscope-market-details instead.
 export default function MediscopeDetailsScreen() {
   const { colors } = useTheme();
+  const desktopWeb = useDesktopWeb();
   const currentUserId = useAuthStore((state) => state.user?.id);
   const { id } = useLocalSearchParams<{ id: string }>();
 
@@ -150,55 +153,8 @@ export default function MediscopeDetailsScreen() {
     );
   };
 
-  return (
-    <SafeAreaView className="flex-1" style={{ backgroundColor: colors.background }}>
-      {/* Header */}
-      <ScreenHeader
-        title={request.product}
-        subtitle={request.code}
-        actions={
-          <>
-            {(request.status === "draft" || request.status === "published") && (
-              <Pressable
-                onPress={() =>
-                  router.push({
-                    pathname: "/mediscope/add-mediscope-request",
-                    params: { id: request.id },
-                  })
-                }
-                className="w-[34px] h-[34px] rounded-[10px] items-center justify-center"
-                style={{ backgroundColor: colors.backgroundSecondary }}
-              >
-                <MaterialCommunityIcons
-                  name="pencil-outline"
-                  size={18}
-                  color={colors.text}
-                />
-              </Pressable>
-            )}
-            <PrintButton
-              variant="icon"
-              fileName={`MediScope-${request.code}`}
-              getHtml={() => buildMediscopeSummaryHtml(request, responses)}
-            />
-            <Pressable
-              onPress={() => shareToChatRef.current?.present()}
-              className="w-[34px] h-[34px] rounded-[10px] items-center justify-center"
-              style={{ backgroundColor: colors.backgroundSecondary }}
-            >
-              <MaterialCommunityIcons name="share-outline" size={18} color={colors.text} />
-            </Pressable>
-          </>
-        }
-      />
-
-      <ScrollView contentContainerClassName="p-4 gap-3.5">
-        <ModerationControl
-          contentType="mediscope_request"
-          isRemoved={request.isRemoved}
-          removedReason={request.removedReason}
-        />
-
+  const imageBlock = (
+    <>
         {request.imageUrl ? (
           <LoadingImage
             source={{ uri: request.imageUrl }}
@@ -213,7 +169,11 @@ export default function MediscopeDetailsScreen() {
             fontSize={22}
           />
         )}
+    </>
+  );
 
+  const statusBlock = (
+    <>
         {/* Status pills */}
         <View className="flex-row gap-2">
           <View
@@ -245,7 +205,11 @@ export default function MediscopeDetailsScreen() {
             </View>
           )}
         </View>
+    </>
+  );
 
+  const postedByBlock = (
+    <>
         {/* Posted by */}
         <View className="flex-row items-center gap-2.5 mb-3.5">
           <ClickableAvatar
@@ -268,7 +232,11 @@ export default function MediscopeDetailsScreen() {
             </Text>
           </View>
         </View>
+    </>
+  );
 
+  const infoBlock = (
+    <>
         {/* Info card */}
         <View
           className="rounded-[14px] border p-4 gap-2"
@@ -317,7 +285,11 @@ export default function MediscopeDetailsScreen() {
             </View>
           ) : null}
         </View>
+    </>
+  );
 
+  const responsesBlock = (
+    <>
         {/* Responses */}
         <Text className="text-sm font-bold" style={{ color: colors.text }}>
           Responses ({responses.length})
@@ -345,7 +317,11 @@ export default function MediscopeDetailsScreen() {
             ))}
           </View>
         )}
+    </>
+  );
 
+  const manageBlock = (
+    <>
         {/* Manage */}
         <Text className="text-sm font-bold" style={{ color: colors.text }}>
           Manage
@@ -408,6 +384,90 @@ export default function MediscopeDetailsScreen() {
             Delete request
           </Text>
         </Pressable>
+    </>
+  );
+
+  return (
+    <SafeAreaView className="flex-1" style={{ backgroundColor: colors.background }}>
+      {/* Header */}
+      <ScreenHeader
+        title={request.product}
+        subtitle={request.code}
+        actions={
+          <>
+            {(request.status === "draft" || request.status === "published") && (
+              <Pressable
+                onPress={() =>
+                  router.push({
+                    pathname: "/mediscope/add-mediscope-request",
+                    params: { id: request.id },
+                  })
+                }
+                className="w-[34px] h-[34px] rounded-[10px] items-center justify-center"
+                style={{ backgroundColor: colors.backgroundSecondary }}
+              >
+                <MaterialCommunityIcons
+                  name="pencil-outline"
+                  size={18}
+                  color={colors.text}
+                />
+              </Pressable>
+            )}
+            <PrintButton
+              variant="icon"
+              fileName={`MediScope-${request.code}`}
+              getHtml={() => buildMediscopeSummaryHtml(request, responses)}
+            />
+            <Pressable
+              onPress={() => shareToChatRef.current?.present()}
+              className="w-[34px] h-[34px] rounded-[10px] items-center justify-center"
+              style={{ backgroundColor: colors.backgroundSecondary }}
+            >
+              <MaterialCommunityIcons name="share-outline" size={18} color={colors.text} />
+            </Pressable>
+          </>
+        }
+      />
+
+      <ScrollView contentContainerClassName="p-4 gap-3.5">
+        <ModerationControl
+          contentType="mediscope_request"
+          isRemoved={request.isRemoved}
+          removedReason={request.removedReason}
+        />
+
+        {desktopWeb ? (
+          <HubLayout
+            stackMainFirst
+            main={
+              responses.length === 0 ? (
+                <HubCard title="Responses" isEmpty emptyMessage="No responses yet." />
+              ) : (
+                <View style={{ gap: 8 }}>{responsesBlock}</View>
+              )
+            }
+            rail={
+              <>
+                {imageBlock}
+                {statusBlock}
+                <View>
+                  {postedByBlock}
+                  {infoBlock}
+                </View>
+                <View style={{ gap: 8 }}>{manageBlock}</View>
+              </>
+            }
+          />
+        ) : (
+          <>
+            {imageBlock}
+            {statusBlock}
+            {postedByBlock}
+            {infoBlock}
+            {responsesBlock}
+            {manageBlock}
+          </>
+        )}
 
         <View className="h-6" />
       </ScrollView>

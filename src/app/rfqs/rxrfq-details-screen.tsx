@@ -9,6 +9,8 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { useTheme } from "@/shared/hooks/use-theme";
+import { useDesktopWeb } from "@/shared/hooks/use-breakpoint";
+import { HubLayout, HubStats } from "@/shared/components/web-hub";
 import DesktopHeader from "@/shared/components/desktop-header";
 import DetailSkeleton from "@/shared/components/detail-skeleton";
 import ClickableAvatar from "@/features/profile/components/clickable-avatar";
@@ -62,6 +64,7 @@ const diffDays = (a: Date, b: Date) =>
 
 const RxRfqDetailsScreen: React.FC = () => {
   const { colors } = useTheme();
+  const desktopWeb = useDesktopWeb();
   const router = useRouter();
   const currentUserId = useAuthStore((state) => state.user?.id);
 
@@ -167,22 +170,17 @@ const RxRfqDetailsScreen: React.FC = () => {
       </SafeAreaView>
     );
   }
-  const daysToDeadline = useMemo(
-    () => diffDays(new Date(), rfq.submissionDeadline),
-    [rfq.submissionDeadline],
-  );
-
-  const deadlineColor = useMemo(() => {
-    if (rfq.status !== "published") return colors.textSecondary;
-    if (daysToDeadline <= 1) return colors.error;
-    if (daysToDeadline <= 3) return colors.warning;
-    return colors.success;
-  }, [daysToDeadline, rfq.status, colors]);
-
-  const sortedResponses = useMemo(
-    () => [...responses].sort((a, b) => b.grandTotal - a.grandTotal),
-    [responses],
-  );
+  // Plain values, not useMemo: this runs after the early returns above, where hooks are not allowed.
+  const daysToDeadline = diffDays(new Date(), rfq.submissionDeadline);
+  const deadlineColor =
+    rfq.status !== "published"
+      ? colors.textSecondary
+      : daysToDeadline <= 1
+        ? colors.error
+        : daysToDeadline <= 3
+          ? colors.warning
+          : colors.success;
+  const sortedResponses = [...responses].sort((a, b) => b.grandTotal - a.grandTotal);
 
   const handleStatusAction = (action: RxRfqStatusAction) => {
     actionsSheetRef.current?.dismiss();
@@ -261,51 +259,8 @@ const RxRfqDetailsScreen: React.FC = () => {
     </>
   );
 
-  return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-      <View
-        className="flex-1"
-        style={{ backgroundColor: colors.background }}
-      >
-        {/* Header */}
-        <DesktopHeader title={rfq.code} subtitle={`${rfq.status.charAt(0).toUpperCase()}${rfq.status.slice(1).replace(/_/g, " ")}`} actions={headerActions}>
-          <View className="flex-row items-center px-3 py-3 border-b gap-1" style={{ borderBottomColor: colors.border }}>
-            {Platform.OS !== "web" && (
-            <TouchableOpacity
-              onPress={() => router.back()}
-              className="p-1.5"
-            >
-              <MaterialCommunityIcons
-                name="arrow-left"
-                size={22}
-                color={colors.text}
-              />
-            </TouchableOpacity>
-            )}
-
-            <View className="flex-1 items-center gap-1">
-              <Text className="text-[15px] font-bold" style={{ color: colors.text }}>
-                {rfq.code}
-              </Text>
-              <RxRfqStatusBadge status={rfq.status} size="sm" />
-            </View>
-
-            {headerActions}
-          </View>
-        </DesktopHeader>
-
-        <ScrollView
-          contentContainerStyle={{ padding: 16, gap: 12 }}
-          showsVerticalScrollIndicator={false}
-        >
-          {/* Content moderation — remove/restore for admins, a removed
-              notice for everyone else. See features/content-moderation. */}
-          <ModerationControl
-            contentType="rxrfq"
-            isRemoved={rfq.isRemoved}
-            removedReason={rfq.removedReason}
-          />
-
+  const awardBlock = (
+    <>
           {/* Award banner */}
           {rfq.status === "awarded" && (
             <View
@@ -333,7 +288,11 @@ const RxRfqDetailsScreen: React.FC = () => {
               </View>
             </View>
           )}
+    </>
+  );
 
+  const aboutBlock = (
+    <>
           {/* Title card */}
           <View
             className="rounded-[14px] border p-4 gap-2.5"
@@ -385,7 +344,11 @@ const RxRfqDetailsScreen: React.FC = () => {
               </View>
             )}
           </View>
+    </>
+  );
 
+  const statsBlock = (
+    <>
           {/* Stats */}
           <View className="flex-row flex-wrap gap-2">
             <View
@@ -469,7 +432,11 @@ const RxRfqDetailsScreen: React.FC = () => {
               </Text>
             </View>
           </View>
+    </>
+  );
 
+  const timelineBlock = (
+    <>
           {/* Timeline */}
           <View
             className="rounded-[14px] border p-4 gap-2.5"
@@ -568,7 +535,11 @@ const RxRfqDetailsScreen: React.FC = () => {
               </Text>
             </View>
           </View>
+    </>
+  );
 
+  const termsBlock = (
+    <>
           {/* Requirements & terms */}
           <View
             className="rounded-[14px] border p-4 gap-2.5"
@@ -641,7 +612,11 @@ const RxRfqDetailsScreen: React.FC = () => {
               </View>
             ) : null}
           </View>
+    </>
+  );
 
+  const itemsBlock = (
+    <>
           {/* Items */}
           <View
             className="rounded-[14px] border p-4 gap-2.5"
@@ -655,7 +630,11 @@ const RxRfqDetailsScreen: React.FC = () => {
             </Text>
             <RxRfqReadonlyItemsList items={rfq.items} />
           </View>
+    </>
+  );
 
+  const visibilityBlock = (
+    <>
           {/* Visibility */}
           <View
             className="rounded-[14px] border p-4 gap-2.5"
@@ -702,7 +681,11 @@ const RxRfqDetailsScreen: React.FC = () => {
                 </View>
               )}
           </View>
+    </>
+  );
 
+  const responsesBlock = (
+    <>
           {/* Responses */}
           <View className="gap-2">
             <View className="flex-row justify-between items-baseline">
@@ -760,6 +743,94 @@ const RxRfqDetailsScreen: React.FC = () => {
               </View>
             )}
           </View>
+    </>
+  );
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+      <View
+        className="flex-1"
+        style={{ backgroundColor: colors.background }}
+      >
+        {/* Header */}
+        <DesktopHeader title={rfq.code} subtitle={`${rfq.status.charAt(0).toUpperCase()}${rfq.status.slice(1).replace(/_/g, " ")}`} actions={headerActions}>
+          <View className="flex-row items-center px-3 py-3 border-b gap-1" style={{ borderBottomColor: colors.border }}>
+            {Platform.OS !== "web" && (
+            <TouchableOpacity
+              onPress={() => router.back()}
+              className="p-1.5"
+            >
+              <MaterialCommunityIcons
+                name="arrow-left"
+                size={22}
+                color={colors.text}
+              />
+            </TouchableOpacity>
+            )}
+
+            <View className="flex-1 items-center gap-1">
+              <Text className="text-[15px] font-bold" style={{ color: colors.text }}>
+                {rfq.code}
+              </Text>
+              <RxRfqStatusBadge status={rfq.status} size="sm" />
+            </View>
+
+            {headerActions}
+          </View>
+        </DesktopHeader>
+
+        <ScrollView
+          contentContainerStyle={{ padding: 16, gap: 12 }}
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Content moderation — remove/restore for admins, a removed
+              notice for everyone else. See features/content-moderation. */}
+          <ModerationControl
+            contentType="rxrfq"
+            isRemoved={rfq.isRemoved}
+            removedReason={rfq.removedReason}
+          />
+
+          {desktopWeb ? (
+            <HubLayout
+              stackMainFirst
+              main={
+                <>
+                  {awardBlock}
+                  {aboutBlock}
+                  {responsesBlock}
+                  {itemsBlock}
+                </>
+              }
+              rail={
+                <>
+                  <HubStats
+                    title="Summary"
+                    items={[
+                      { label: "Products", value: rfq.productCount },
+                      { label: "Responses", value: rfq.responseCount, tone: rfq.responseCount > 0 ? "info" : "neutral" },
+                      { label: "Currency", value: rfq.currency || "-" },
+                      { label: "Incoterms", value: rfq.incoterms || "-" },
+                    ]}
+                  />
+                  {timelineBlock}
+                  {termsBlock}
+                  {visibilityBlock}
+                </>
+              }
+            />
+          ) : (
+            <>
+              {awardBlock}
+              {aboutBlock}
+              {statsBlock}
+              {timelineBlock}
+              {termsBlock}
+              {itemsBlock}
+              {visibilityBlock}
+              {responsesBlock}
+            </>
+          )}
 
           <View style={{ height: 24 }} />
         </ScrollView>

@@ -98,6 +98,8 @@ export const WebListHeader: React.FC<WebListHeaderProps> = ({
 interface HubLayoutProps {
   main: React.ReactNode;
   rail: React.ReactNode;
+  /** Below the wide breakpoint, which column comes first. Default: the rail. */
+  stackMainFirst?: boolean;
 }
 
 /**
@@ -105,7 +107,7 @@ interface HubLayoutProps {
  * Regular: one column, the rail (overview + quick actions, both short)
  * first so the glanceable part stays at the top.
  */
-export const HubLayout: React.FC<HubLayoutProps> = ({ main, rail }) => {
+export const HubLayout: React.FC<HubLayoutProps> = ({ main, rail, stackMainFirst = false }) => {
   const breakpoint = useBreakpoint();
   if (breakpoint === "wide") {
     return (
@@ -117,8 +119,8 @@ export const HubLayout: React.FC<HubLayoutProps> = ({ main, rail }) => {
   }
   return (
     <View style={{ gap: GAP }}>
-      <View style={{ gap: GAP }}>{rail}</View>
-      <View style={{ gap: GAP }}>{main}</View>
+      <View style={{ gap: GAP }}>{stackMainFirst ? main : rail}</View>
+      <View style={{ gap: GAP }}>{stackMainFirst ? rail : main}</View>
     </View>
   );
 };
