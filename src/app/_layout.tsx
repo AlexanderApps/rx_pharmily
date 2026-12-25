@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import { StatusBar } from "expo-status-bar";
-import { useColorScheme, Platform } from "react-native";
+import { AppState, useColorScheme, Platform } from "react-native";
 import {
   SafeAreaProvider,
   initialWindowMetrics,
@@ -15,6 +15,8 @@ import { useCatalogStore } from "@/features/catalog/hooks/use-catalog-data";
 import { useReferenceDataStore } from "@/features/reference-data/hooks/use-reference-data";
 import { useAppSettingsStore } from "@/features/app-settings/hooks/use-app-settings";
 import { useProfileStore } from "@/features/profile/hooks/use-profile-data";
+import { APP_VERSION } from "@/shared/constants/app-version";
+import { isOlderVersion } from "@/shared/utils/version";
 import { isCurrentlyRestricted } from "@/features/moderation/types/moderation.types";
 import { useRxRfqsStore } from "@/features/rxrfqs/hooks/use-rxrfq-data";
 import { useDonationStore } from "@/features/donations/hooks/use-donation-data";
@@ -43,6 +45,7 @@ export default function RootLayout() {
   const fetchProducts = useCatalogStore((state) => state.fetchProducts);
   const fetchReferenceData = useReferenceDataStore((state) => state.fetchAll);
   const fetchAppSettings = useAppSettingsStore((state) => state.fetchAppSettings);
+  const minimumAppVersion = useAppSettingsStore((state) => state.minimumAppVersion);
   const fetchNotificationSettings = useNotificationStore((state) => state.fetchSettings);
   const fetchNotifications = useNotificationStore((state) => state.fetchNotifications);
   const subscribeToNotifications = useNotificationStore((state) => state.subscribeToNotifications);
@@ -128,6 +131,20 @@ export default function RootLayout() {
     }
   }, [session]);
 
+  // Apps and tabs stay open for days, so look again when someone comes back to them.
+  useEffect(() => {
+    if (!session) return;
+    let lastChecked = Date.now();
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state !== "active" || Date.now() - lastChecked < 10 * 60 * 1000) return;
+      lastChecked = Date.now();
+      fetchAppSettings();
+    });
+    return () => subscription.remove();
+  }, [session, fetchAppSettings]);
+
+  const needsUpdate = isOlderVersion(APP_VERSION, minimumAppVersion);
+  const onUpdateScreen = (segments[0] as string) === "update-required";
   const onAuthScreen = segments[0] === "login" || segments[0] === "signup";
   const onRestrictedScreen = segments[0] === "account-restricted";
   const onAcceptTermsScreen = segments[0] === "accept-terms";
@@ -154,6 +171,11 @@ export default function RootLayout() {
       router.replace("/login");
     } else if (session && onAuthScreen) {
       router.replace("/(tabs)");
+    } else if (session && needsUpdate) {
+      // Before every other check: an old copy may not be able to load the profile they rely on.
+      if (!onUpdateScreen) router.replace("/update-required");
+    } else if (session && onUpdateScreen) {
+      router.replace("/(tabs)");
     } else if (session && isRestricted && !onRestrictedScreen) {
       router.replace("/account-restricted");
     } else if (session && !isRestricted && onRestrictedScreen) {
@@ -166,7 +188,7 @@ export default function RootLayout() {
     } else if (session && !needsTermsAcceptance && onAcceptTermsScreen) {
       router.replace("/(tabs)");
     }
-  }, [isLoading, session, segments, isRestricted, onRestrictedScreen, needsTermsAcceptance, onAcceptTermsScreen]);
+  }, [isLoading, session, segments, needsUpdate, onUpdateScreen, isRestricted, onRestrictedScreen, needsTermsAcceptance, onAcceptTermsScreen]);
 
   if (isLoading) {
     return (
@@ -191,7 +213,7 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider initialMetrics={initialWindowMetrics}>
-      <WebAppShell showChrome={!onAuthScreen}>
+      <WebAppShell showChrome={!onAuthScreen && !onUpdateScreen}>
         {withNavTheme(
         <GestureHandlerRootView style={{ flex: 1 }}>
           <BottomSheetModalProvider>

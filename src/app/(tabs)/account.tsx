@@ -2,6 +2,7 @@ import React from "react";
 import { View, Text, ScrollView, Pressable } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useTheme } from "@/shared/hooks/use-theme";
+import { APP_VERSION } from "@/shared/constants/app-version";
 import { useDesktopWeb } from "@/shared/hooks/use-breakpoint";
 import { Radii } from "@/shared/constants/radii";
 import ScreenHeader from "@/shared/components/screen-header";
@@ -160,7 +161,7 @@ export default function AccountScreen() {
             {column(groups.filter((_, i) => i % 2 === 0))}
             {column(groups.filter((_, i) => i % 2 === 1))}
           </View>
-          <Text className="text-[12px]" style={{ color: colors.textMuted }}>Version 1.0.4 (Production)</Text>
+          <Text className="text-[12px]" style={{ color: colors.textMuted }}>Version {APP_VERSION}</Text>
         </ScrollView>
       </ThemedView>
     );
@@ -307,7 +308,7 @@ export default function AccountScreen() {
             className="text-[11px] text-center font-semibold mt-2" 
             style={{ color: colors.textSecondary }}
           >
-            Version 1.0.4 (Production)
+            Version {APP_VERSION}
           </Text>
         </ScrollView>
       </SafeAreaView>

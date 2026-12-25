@@ -9,6 +9,8 @@ import { useAuthStore } from "@/features/auth/hooks/use-auth-data";
 import { isSuperadminRole } from "@/features/auth/types/auth.types";
 import { useAppSettingsStore } from "@/features/app-settings/hooks/use-app-settings";
 import { toast } from "@/shared/hooks/use-toast";
+import { APP_VERSION } from "@/shared/constants/app-version";
+import { isOlderVersion, isVersion } from "@/shared/utils/version";
 
 export default function AppSettingsScreen() {
   const { colors } = useTheme();
@@ -16,6 +18,7 @@ export default function AppSettingsScreen() {
   const showUserTitleInBrackets = useAppSettingsStore((state) => state.showUserTitleInBrackets);
   const mediscopeDefaultDeadlineDays = useAppSettingsStore((state) => state.mediscopeDefaultDeadlineDays);
   const showRatings = useAppSettingsStore((state) => state.showRatings);
+  const minimumAppVersion = useAppSettingsStore((state) => state.minimumAppVersion);
   const fetchAppSettings = useAppSettingsStore((state) => state.fetchAppSettings);
   const updateSetting = useAppSettingsStore((state) => state.updateSetting);
   const [isSaving, setIsSaving] = useState(false);
@@ -23,9 +26,18 @@ export default function AppSettingsScreen() {
   const [isSavingDeadline, setIsSavingDeadline] = useState(false);
   const [deadlineInput, setDeadlineInput] = useState(String(mediscopeDefaultDeadlineDays));
 
+  // Empty means every version is accepted, stored as "0.0.0".
+  const savedVersion = minimumAppVersion === "0.0.0" ? "" : minimumAppVersion;
+  const [versionInput, setVersionInput] = useState(savedVersion);
+  const [isSavingVersion, setIsSavingVersion] = useState(false);
+
   useEffect(() => {
     fetchAppSettings();
   }, [fetchAppSettings]);
+
+  useEffect(() => {
+    setVersionInput(savedVersion);
+  }, [savedVersion]);
 
   // Keeps the input in sync once the real value arrives from the fetch
   // above — the store starts at a hardcoded 30 before that resolves.
@@ -67,6 +79,25 @@ export default function AppSettingsScreen() {
     else toast.error("Couldn't save the setting. Please try again.");
   };
 
+  const handleSaveVersion = async () => {
+    const version = versionInput.trim();
+    if (version && !isVersion(version)) {
+      toast.error("Enter a version like 1.1.0, or leave it empty.");
+      return;
+    }
+    // Would lock this copy out too, and with it the way to undo the setting.
+    if (version && isOlderVersion(APP_VERSION, version)) {
+      toast.error(`You're on ${APP_VERSION}. The minimum can't be newer than that.`);
+      return;
+    }
+    setIsSavingVersion(true);
+    const ok = await updateSetting("minimum_app_version", version || "0.0.0");
+    setIsSavingVersion(false);
+    if (ok) toast.success("Saved.");
+    else toast.error("Couldn't save the setting. Please try again.");
+  };
+
+  const versionChanged = versionInput.trim() !== savedVersion;
   const deadlineChanged = deadlineInput !== String(mediscopeDefaultDeadlineDays);
 
   return (
@@ -139,6 +170,37 @@ export default function AppSettingsScreen() {
               disabled={isSavingDeadline || !deadlineChanged}
               className="px-4 py-2 rounded-lg"
               style={{ backgroundColor: colors.primary, opacity: isSavingDeadline || !deadlineChanged ? 0.5 : 1 }}
+            >
+              <Text className="text-sm font-semibold" style={{ color: "#ffffff" }}>Save</Text>
+            </Pressable>
+          </View>
+        </View>
+
+        <View className="rounded-xl overflow-hidden px-4 py-3.5 gap-2.5" style={{ backgroundColor: colors.backgroundSecondary }}>
+          <View>
+            <Text className="text-sm font-semibold" style={{ color: colors.text }}>
+              Minimum app version
+            </Text>
+            <Text className="text-xs mt-0.5" style={{ color: colors.textSecondary }}>
+              Anyone on an older version only sees "Update required". Leave it empty to accept every
+              version. Versions before 1.1.0 can't show the message. You're on {APP_VERSION}.
+            </Text>
+          </View>
+          <View className="flex-row items-center gap-2.5">
+            <TextInput
+              value={versionInput}
+              onChangeText={setVersionInput}
+              placeholder="Off"
+              placeholderTextColor={colors.textSecondary}
+              autoCapitalize="none"
+              className="rounded-lg border px-3 py-2 text-sm w-20"
+              style={{ borderColor: colors.border, color: colors.text, backgroundColor: colors.backgroundElement }}
+            />
+            <Pressable
+              onPress={handleSaveVersion}
+              disabled={isSavingVersion || !versionChanged}
+              className="px-4 py-2 rounded-lg"
+              style={{ backgroundColor: colors.primary, opacity: isSavingVersion || !versionChanged ? 0.5 : 1 }}
             >
               <Text className="text-sm font-semibold" style={{ color: "#ffffff" }}>Save</Text>
             </Pressable>

@@ -13,17 +13,21 @@ interface AppSettingsStore {
   // point is being visible; starting hidden would need deliberately
   // turning it off, not on.
   showRatings: boolean;
+  // Copies of the app older than this only see "Update required".
+  // "0.0.0" (also when the setting doesn't exist yet) accepts every version.
+  minimumAppVersion: string;
   hasFetched: boolean;
   fetchAppSettings: () => Promise<void>;
   // Superadmin-only in practice — RLS enforces this regardless of what
   // calls it, this isn't itself a permission check.
-  updateSetting: (key: string, value: boolean | number) => Promise<boolean>;
+  updateSetting: (key: string, value: boolean | number | string) => Promise<boolean>;
 }
 
 export const useAppSettingsStore = create<AppSettingsStore>((set, get) => ({
   showUserTitleInBrackets: false,
   mediscopeDefaultDeadlineDays: 30,
   showRatings: true,
+  minimumAppVersion: "0.0.0",
   hasFetched: false,
 
   fetchAppSettings: async () => {
@@ -36,6 +40,7 @@ export const useAppSettingsStore = create<AppSettingsStore>((set, get) => ({
     const titleRow = (data ?? []).find((r) => r.key === "show_user_title_in_brackets");
     const deadlineRow = (data ?? []).find((r) => r.key === "mediscope_default_deadline_days");
     const ratingsRow = (data ?? []).find((r) => r.key === "show_ratings");
+    const versionRow = (data ?? []).find((r) => r.key === "minimum_app_version");
     set({
       showUserTitleInBrackets: titleRow?.value === true,
       // Falls back to the same 30 the migration seeds if the row is
@@ -49,12 +54,14 @@ export const useAppSettingsStore = create<AppSettingsStore>((set, get) => ({
       // missing, default to showing ratings rather than silently
       // hiding a feature nobody asked to turn off.
       showRatings: ratingsRow?.value !== false,
+      minimumAppVersion: typeof versionRow?.value === "string" ? versionRow.value : "0.0.0",
       hasFetched: true,
     });
   },
 
   updateSetting: async (key, value) => {
-    const { error } = await supabase.from("app_settings").update({ value }).eq("key", key);
+    // upsert: a plain update on a setting that doesn't exist yet saves nothing, without an error
+    const { error } = await supabase.from("app_settings").upsert({ key, value });
     if (error) {
       console.warn(`[app-settings] updateSetting(${key}) failed:`, error.message);
       return false;
@@ -65,6 +72,8 @@ export const useAppSettingsStore = create<AppSettingsStore>((set, get) => ({
       set({ mediscopeDefaultDeadlineDays: value });
     } else if (key === "show_ratings" && typeof value === "boolean") {
       set({ showRatings: value });
+    } else if (key === "minimum_app_version" && typeof value === "string") {
+      set({ minimumAppVersion: value });
     }
     return true;
   },
