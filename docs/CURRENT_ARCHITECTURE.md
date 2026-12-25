@@ -77,6 +77,7 @@ The database enforces what the app shows or hides:
 - Banned or suspended accounts can't write anything (trigger `block_restricted_accounts`). **A new table needs this trigger too.**
 - A banned facility or organization can't be acted for, and its listings are hidden.
 - Jobs can only be posted for your own facility or organization.
+- Only the server and admins create notifications (`20261225001200`). New ones belong in `notify-dispatch` or a trigger, not in the app.
 
 **Open:** `profiles` is readable in full by every signed-in user, including email, phone, licence number and location. `public_show_email` and `public_show_phone` are only applied by the app.
 
