@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from "react";
 import { View, Text, TouchableOpacity, FlatList, ScrollView } from "react-native";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useTheme } from "@/shared/hooks/use-theme";
+import { DONATION_CATEGORIES } from "@/features/donations/utils/donation-categories";
 import BottomSheet from "@/shared/components/bottom-sheet";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 
@@ -10,17 +11,6 @@ interface CategoriesMultiSelectProps {
   onChange: (categories: string[]) => void;
   error?: string;
 }
-
-const CATEGORIES = [
-  { id: "1", name: "Medical Supplies" },
-  { id: "2", name: "Medications" },
-  { id: "3", name: "Equipment" },
-  { id: "4", name: "Consumables" },
-  { id: "5", name: "Furniture" },
-  { id: "6", name: "Electronics" },
-  { id: "7", name: "Linens & Textiles" },
-  { id: "8", name: "Diagnostic Tools" },
-];
 
 const CategoriesMultiSelect: React.FC<CategoriesMultiSelectProps> = ({
   selectedCategories,
@@ -33,16 +23,11 @@ const CategoriesMultiSelect: React.FC<CategoriesMultiSelectProps> = ({
 
   const snapPoints = useMemo(() => ["60%", "85%"], []);
 
-  const selectedCategoryObjects = useMemo(
-    () => CATEGORIES.filter((c) => selectedCategories.includes(c.id)),
-    [selectedCategories],
-  );
-
-  const toggleCategory = (categoryId: string) => {
-    if (selectedCategories.includes(categoryId)) {
-      onChange(selectedCategories.filter((id) => id !== categoryId));
+  const toggleCategory = (category: string) => {
+    if (selectedCategories.includes(category)) {
+      onChange(selectedCategories.filter((selected) => selected !== category));
     } else {
-      onChange([...selectedCategories, categoryId]);
+      onChange([...selectedCategories, category]);
     }
   };
 
@@ -76,17 +61,17 @@ const CategoriesMultiSelect: React.FC<CategoriesMultiSelectProps> = ({
             contentContainerStyle={{ flexDirection: "row", flexWrap: "wrap", gap: 8, flex: 1 }}
             showsHorizontalScrollIndicator={false}
           >
-            {selectedCategoryObjects.map((category) => (
+            {selectedCategories.map((category) => (
               <View
-                key={category.id}
+                key={category}
                 className="flex-row items-center px-2.5 py-1.5 rounded gap-1.5"
                 style={{ backgroundColor: colors.backgroundSelected }}
               >
                 <Text className="text-xs font-medium" style={{ color: colors.text }}>
-                  {category.name}
+                  {category}
                 </Text>
                 <TouchableOpacity
-                  onPress={() => toggleCategory(category.id)}
+                  onPress={() => toggleCategory(category)}
                   className="p-0.5"
                 >
                   <MaterialCommunityIcons
@@ -127,11 +112,11 @@ const CategoriesMultiSelect: React.FC<CategoriesMultiSelectProps> = ({
         backgroundColor={colors.backgroundSecondary}
       >
         <FlatList
-          data={CATEGORIES}
-          keyExtractor={(item) => item.id}
+          data={DONATION_CATEGORIES}
+          keyExtractor={(item) => item}
           contentContainerStyle={{ paddingBottom: 24 }}
           renderItem={({ item }) => {
-            const isChecked = selectedCategories.includes(item.id);
+            const isChecked = selectedCategories.includes(item);
             return (
               <TouchableOpacity
                 className="flex-row items-center justify-between px-4 py-3.5 border-b-[0.5px]"
@@ -139,14 +124,14 @@ const CategoriesMultiSelect: React.FC<CategoriesMultiSelectProps> = ({
                   borderBottomColor: colors.border,
                   backgroundColor: isChecked ? colors.backgroundElement : "transparent",
                 }}
-                onPress={() => toggleCategory(item.id)}
+                onPress={() => toggleCategory(item)}
                 activeOpacity={0.6}
               >
                 <Text
                   className="text-sm flex-1"
                   style={{ color: colors.text, fontWeight: isChecked ? "600" : "500" }}
                 >
-                  {item.name}
+                  {item}
                 </Text>
                 {/* Checkbox moved to the right side 👇 */}
                 <View

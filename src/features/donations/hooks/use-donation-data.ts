@@ -10,6 +10,7 @@ import {
   DonationResponseFormData,
   DonationStatus,
 } from "@/features/donations/types/donation.types";
+import { toCategoryNames } from "@/features/donations/utils/donation-categories";
 import { useProfileStore } from "@/features/profile/hooks/use-profile-data";
 
 function mapItemRow(row: any): DonationItem {
@@ -49,7 +50,7 @@ function mapDonationRow(row: any): Donation {
     facility: row.facility_id,
     facilityName: facility?.name ?? "Unknown facility",
     facilityLocation: facility?.location ?? "-",
-    categories: row.categories ?? [],
+    categories: toCategoryNames(row.categories),
     termsOfService: row.terms_of_service,
     comment: row.comment,
     isActive: row.is_active,
