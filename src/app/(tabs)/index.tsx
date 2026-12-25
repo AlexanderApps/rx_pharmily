@@ -34,6 +34,10 @@ import { useAppSettingsStore } from "@/features/app-settings/hooks/use-app-setti
 import { isJobPastDeadline, isMediscopePastDeadline, isRxRfqPastDeadline } from "@/shared/utils/deadline";
 import { usePermissionsStore } from "@/features/auth/hooks/use-permissions";
 import { FeedItem, rankFeed } from "@/shared/utils/home-feed-ranking";
+import PageHeader from "@/shared/components/page-header";
+import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
+import { FeatureColors } from "@/shared/constants/feature-colors";
+import { HubActions } from "@/shared/components/web-hub";
 
 const PAGE_SIZE = 5;
 
@@ -147,6 +151,10 @@ const IS_WEB = Platform.OS === "web";
 export default function HomeScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const breakpoint = useBreakpoint();
+  // Full-screen web only: a feed column with a right rail. Phones, native and
+  // compact web keep the single-column layout below.
+  const webHome = IS_WEB && breakpoint !== "compact";
   const posts = usePostsStore((state) => state.posts);
   const ads = useAdsStore((state) => state.ads);
   const mediscopeRequests = useMediscopeStore((state) => state.requests);
@@ -547,6 +555,70 @@ export default function HomeScreen() {
                       : "Pharmacist or pharmacy support staff? Get verified for more features."}
                   </Text>
                 </Pressable>
+              )}
+            </View>
+          </MaxWidthLayout>
+        </SafeAreaView>
+      </ThemedView>
+    );
+  }
+
+  if (webHome) {
+    const shortcuts = SHORTCUTS.filter((s) => !hasFetchedFeatures || hasFeature(s.category));
+    const accentFor: Record<string, string> = {
+      RxRFQ: FeatureColors.RxRFQ,
+      Jobs: FeatureColors.Jobs,
+      Donations: FeatureColors.Donations,
+      MediScope: FeatureColors.MediScope,
+      RxLink: FeatureColors.RxLink,
+      RxChat: FeatureColors.RxChat,
+      Ads: FeatureColors.Ads,
+    };
+    const feedHeader = (
+      <View style={{ gap: 16, paddingBottom: 16, paddingHorizontal: 16 }}>
+        <SearchButton placeholder="Search RxPharmily..." variant="default" />
+        <PostComposerTrigger />
+      </View>
+    );
+    return (
+      <ThemedView type="canvas" className="flex-1">
+        <SafeAreaView className="flex-1" edges={["top", "left", "right"]}>
+          <PageHeader title="Home" subtitle="What's happening in your network" breadcrumbs={[]} contentSize="standard" />
+          <MaxWidthLayout size="standard" style={{ flex: 1 }}>
+            <View style={{ flex: 1, flexDirection: "row", gap: 20, paddingTop: 20, paddingHorizontal: 24 }}>
+              {/* the feed rows carry their own 16px side padding; cancel it so they align with the header */}
+              <View style={{ flex: 1, minWidth: 0, marginHorizontal: -16 }}>
+                <FlatList
+                  data={visibleFeed}
+                  keyExtractor={(item) => item.key}
+                  renderItem={renderItem}
+                  ListHeaderComponent={feedHeader}
+                  ListFooterComponent={ListFooter}
+                  contentContainerStyle={{ paddingBottom: 32 }}
+                  onEndReached={handleLoadMore}
+                  onEndReachedThreshold={0.4}
+                  showsVerticalScrollIndicator={false}
+                  maxToRenderPerBatch={3}
+                  updateCellsBatchingPeriod={100}
+                  windowSize={5}
+                  initialNumToRender={3}
+                />
+              </View>
+              {breakpoint === "wide" && (
+                <View style={{ width: 300 }}>
+                  <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 32 }}>
+                    <HubActions
+                      title="Explore"
+                      accent={colors.primary}
+                      items={shortcuts.map((s) => ({
+                        label: s.label,
+                        icon: s.icon,
+                        accent: accentFor[s.category] ?? colors.primary,
+                        onPress: () => router.push(s.route as any),
+                      }))}
+                    />
+                  </ScrollView>
+                </View>
               )}
             </View>
           </MaxWidthLayout>

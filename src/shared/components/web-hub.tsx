@@ -42,7 +42,7 @@ interface HubPageProps {
 
 /** Page frame shared by every feature hub: header, gate, scroll, centred column. */
 export const HubPage: React.FC<HubPageProps> = ({ title, subtitle, primaryAction, permission, featureName, children }) => (
-  <ThemedView className="flex-1">
+  <ThemedView type="canvas" className="flex-1">
     <SafeAreaView className="flex-1" edges={["top", "left", "right"]}>
       {/* an empty breadcrumbs list selects the page-frame header (no back link) even without a primary action */}
       <PageHeader
@@ -262,6 +262,8 @@ export interface HubActionItem {
   description?: string;
   icon: keyof typeof MaterialCommunityIcons.glyphMap;
   onPress: () => void;
+  /** Overrides the list accent, for lists that span several features (Home). */
+  accent?: string;
 }
 
 /** One accent for the whole list — the feature's own colour (FeatureColors). */
@@ -298,10 +300,10 @@ export const HubActions: React.FC<{ title?: string; accent: string; items: HubAc
                   borderRadius: Radii.sm,
                   alignItems: "center",
                   justifyContent: "center",
-                  backgroundColor: accent + "1F",
+                  backgroundColor: (item.accent ?? accent) + "1F",
                 }}
               >
-                <MaterialCommunityIcons name={item.icon} size={20} color={accent} />
+                <MaterialCommunityIcons name={item.icon} size={20} color={item.accent ?? accent} />
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={[Typography.body, { color: colors.text, fontWeight: "500" }]} numberOfLines={1}>
