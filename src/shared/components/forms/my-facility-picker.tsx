@@ -5,6 +5,7 @@ import { useTheme } from "@/shared/hooks/use-theme";
 import BottomSheet from "@/shared/components/bottom-sheet";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { useMyFacilities } from "@/features/profile/hooks/use-profile-data";
+import { isCurrentlyRestricted } from "@/features/moderation/types/moderation.types";
 
 interface MyFacilityPickerProps {
   value: string;
@@ -39,15 +40,16 @@ const MyFacilityPicker: React.FC<MyFacilityPickerProps> = ({
   const sheetRef = useRef<BottomSheetModal>(null);
   const [isOpen, setIsOpen] = useState(false);
   // Every one of this component's callers is a create/respond action
-  // (RxRFQ, MediScope, Donations, Jobs) that an unverified facility
+  // (RxRFQ, MediScope, Donations, Jobs) that an unverified, banned or suspended facility
   // can't actually be used for — showing it here as a selectable option
   // would just lead to an error surfacing somewhere downstream instead
   // of not being offered in the first place.
   const allMyFacilities = useMyFacilities();
   const facilities = useMemo(
-    () => allMyFacilities.filter((f) => f.kyc.status === "verified"),
+    () => allMyFacilities.filter((f) => f.kyc.status === "verified" && !isCurrentlyRestricted(f)),
     [allMyFacilities],
   );
+  const hasRestricted = allMyFacilities.some((f) => isCurrentlyRestricted(f));
 
   const snapPoints = useMemo(() => ["50%", "75%"], []);
   const selected = useMemo(() => facilities.find((f) => f.id === value), [facilities, value]);
@@ -80,7 +82,9 @@ const MyFacilityPicker: React.FC<MyFacilityPickerProps> = ({
         <Text className="text-[13px] text-center py-6" style={{ color: colors.textSecondary }}>
           {allMyFacilities.length === 0
             ? "You don't belong to any facility yet."
-            : "None of your facilities are verified yet — verification is required for this."}
+            : hasRestricted
+              ? "Your facility is banned or suspended, so it can't post or respond right now."
+              : "None of your facilities are verified yet — verification is required for this."}
         </Text>
       ) : (
         facilities.map((item) => {

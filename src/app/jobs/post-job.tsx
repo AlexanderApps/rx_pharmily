@@ -30,6 +30,7 @@ import ReferencePicker from "@/shared/components/forms/reference-picker";
 import MultiSelectPicker from "@/shared/components/forms/multi-select-picker";
 import { useReferenceDataStore } from "@/features/reference-data/hooks/use-reference-data";
 import { useProfileStore } from "@/features/profile/hooks/use-profile-data";
+import { isCurrentlyRestricted } from "@/features/moderation/types/moderation.types";
 
 const JOB_TYPES: JobType[] = [
   "Locum Shift",
@@ -86,7 +87,7 @@ function PostJobScreenContent() {
   // today.
   const myOrganizationOptions = useMemo(
     () =>
-      organizations.filter((o) => o.adminUserId === user?.id).map((o) => ({ id: o.id, label: o.name })),
+      organizations.filter((o) => o.adminUserId === user?.id && !isCurrentlyRestricted(o)).map((o) => ({ id: o.id, label: o.name })),
     [organizations, user?.id],
   );
   const jobCategoryOptions = useMemo(
