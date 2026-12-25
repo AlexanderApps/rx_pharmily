@@ -2,6 +2,10 @@ import React from "react";
 import { View, Text, ScrollView, Pressable } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useTheme } from "@/shared/hooks/use-theme";
+import { useDesktopWeb } from "@/shared/hooks/use-breakpoint";
+import { Radii } from "@/shared/constants/radii";
+import ScreenHeader from "@/shared/components/screen-header";
+import { HubActions } from "@/shared/components/web-hub";
 import LoadingImage from "@/shared/components/loading-image";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
@@ -21,6 +25,7 @@ type MenuLink = {
 
 export default function AccountScreen() {
   const { colors } = useTheme();
+  const desktopWeb = useDesktopWeb();
   const { user } = useProfileStore();
   const profile = useAuthStore((state) => state.profile);
   const signOut = useAuthStore((state) => state.signOut);
@@ -99,6 +104,67 @@ export default function AccountScreen() {
       ],
     },
   ];
+
+  // Full-screen web: a compact profile row, then the menu groups in two columns.
+  if (desktopWeb) {
+    const groups = menuSections.filter((section) => section.links.length > 0);
+    const column = (items: typeof groups) => (
+      <View style={{ flex: 1, minWidth: 0, gap: 20 }}>
+        {items.map((section) => (
+          <HubActions key={section.title} title={section.title} accent={colors.textSecondary} items={section.links} />
+        ))}
+      </View>
+    );
+    return (
+      <ThemedView className="flex-1">
+        <ScreenHeader
+          title="Account"
+          subtitle="Manage your history and settings"
+          actions={
+            <Pressable
+              onPress={handleLogout}
+              accessibilityRole="button"
+              className="flex-row items-center gap-2 h-9 px-3.5 border hover:opacity-80"
+              style={{ borderColor: colors.border, backgroundColor: colors.surface, borderRadius: Radii.sm }}
+            >
+              <MaterialCommunityIcons name="logout" size={16} color={colors.error} />
+              <Text className="text-[14px] font-semibold" style={{ color: colors.error }}>Log out</Text>
+            </Pressable>
+          }
+        />
+        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48, gap: 20 }}>
+          <Pressable
+            onPress={() => router.push("/profile/user-profile")}
+            accessibilityRole="button"
+            accessibilityLabel="Edit your profile"
+            className="flex-row items-center gap-4 p-4 rounded-[12px] border hover:opacity-90"
+            style={{ borderColor: colors.border, backgroundColor: colors.surface }}
+          >
+            {avatarUrl ? (
+              <LoadingImage source={{ uri: avatarUrl }} style={{ width: 56, height: 56, borderRadius: 28 }} />
+            ) : (
+              <View
+                className="w-14 h-14 rounded-full items-center justify-center"
+                style={{ backgroundColor: colors.backgroundElement }}
+              >
+                <MaterialCommunityIcons name="account" size={30} color={colors.textSecondary} />
+              </View>
+            )}
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text className="text-[16px] font-semibold" style={{ color: colors.text }} numberOfLines={1}>{user.fullName}</Text>
+              <Text className="text-[13px]" style={{ color: colors.textSecondary }} numberOfLines={1}>{user.email}</Text>
+            </View>
+            <Text className="text-[13px] font-medium" style={{ color: colors.primary }}>Edit profile</Text>
+          </Pressable>
+          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 20 }}>
+            {column(groups.filter((_, i) => i % 2 === 0))}
+            {column(groups.filter((_, i) => i % 2 === 1))}
+          </View>
+          <Text className="text-[12px]" style={{ color: colors.textMuted }}>Version 1.0.4 (Production)</Text>
+        </ScrollView>
+      </ThemedView>
+    );
+  }
 
   return (
     <ThemedView className="flex-1">

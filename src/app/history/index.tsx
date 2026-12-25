@@ -2,6 +2,9 @@ import React from "react";
 import { View, Text, ScrollView, Pressable, Platform} from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useTheme } from "@/shared/hooks/use-theme";
+import { useDesktopWeb } from "@/shared/hooks/use-breakpoint";
+import ScreenHeader from "@/shared/components/screen-header";
+import { HubActions } from "@/shared/components/web-hub";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { ThemedView } from "@/shared/components/themed-view";
@@ -16,6 +19,7 @@ type HistoryLink = {
 
 export default function HistoryNavScreen() {
   const { colors } = useTheme();
+  const desktopWeb = useDesktopWeb();
 
   // Platform-safe dynamic press highlights matching other screens
   const activeBg = colors.text === "#ffffff" ? "active:bg-white/5" : "active:bg-black/3";
@@ -53,6 +57,19 @@ export default function HistoryNavScreen() {
       ],
     },
   ];
+
+  if (desktopWeb) {
+    return (
+      <ThemedView className="flex-1">
+        <ScreenHeader title="History" subtitle="Your past activity across RxPharmily" />
+        <ScrollView contentContainerStyle={{ padding: 16, gap: 20 }}>
+          {historySections.map((section) => (
+            <HubActions key={section.title} title={section.title} accent={colors.textSecondary} items={section.links} />
+          ))}
+        </ScrollView>
+      </ThemedView>
+    );
+  }
 
   return (
     <ThemedView className="flex-1">

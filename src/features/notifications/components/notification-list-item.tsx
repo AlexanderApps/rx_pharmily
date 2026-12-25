@@ -42,15 +42,77 @@ interface NotificationListItemProps {
   notification: AppNotification;
   onPress: (notification: AppNotification) => void;
   onDelete: (id: string) => void;
+  /** Desktop web: draw as a row of one bordered list instead of a separate card. */
+  row?: { first: boolean; last: boolean };
 }
 
 const NotificationListItem: React.FC<NotificationListItemProps> = ({
   notification,
   onPress,
   onDelete,
+  row,
 }) => {
   const { colors } = useTheme();
   const icon = CATEGORY_ICON[notification.category] ?? "bell-outline";
+
+  if (row) {
+    return (
+      <View
+        style={{
+          backgroundColor: colors.surface,
+          borderColor: colors.border,
+          borderLeftWidth: 1,
+          borderRightWidth: 1,
+          borderTopWidth: 1,
+          borderBottomWidth: row.last ? 1 : 0,
+          borderTopLeftRadius: row.first ? 12 : 0,
+          borderTopRightRadius: row.first ? 12 : 0,
+          borderBottomLeftRadius: row.last ? 12 : 0,
+          borderBottomRightRadius: row.last ? 12 : 0,
+          overflow: "hidden",
+          flexDirection: "row",
+          alignItems: "center",
+        }}
+      >
+        <Pressable
+          onPress={() => onPress(notification)}
+          accessibilityRole="button"
+          accessibilityLabel={`${notification.read ? "" : "Unread. "}${notification.title}. ${notification.body}`}
+          className="flex-row items-center gap-3 hover:opacity-80"
+          style={{ flex: 1, minWidth: 0, paddingLeft: 16, paddingVertical: 12 }}
+        >
+          <View
+            className="w-2 h-2 rounded-full"
+            style={{ backgroundColor: notification.read ? "transparent" : colors.primary }}
+          />
+          <View className="w-9 h-9 rounded-[8px] items-center justify-center" style={{ backgroundColor: colors.primary + "18" }}>
+            <MaterialCommunityIcons name={icon} size={18} color={colors.primary} />
+          </View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text
+              className="text-[14px]"
+              style={{ color: colors.text, fontWeight: notification.read ? "500" : "600" }}
+              numberOfLines={1}
+            >
+              {notification.title}
+            </Text>
+            <Text className="text-[13px] leading-[18px]" style={{ color: colors.textSecondary }} numberOfLines={2}>
+              {notification.body}
+            </Text>
+          </View>
+          <Text className="text-[12px]" style={{ color: colors.textMuted }}>{format(notification.createdAt)}</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => onDelete(notification.id)}
+          accessibilityRole="button"
+          accessibilityLabel="Dismiss notification"
+          className="w-8 h-8 mx-2 rounded-[8px] items-center justify-center hover:opacity-60"
+        >
+          <MaterialCommunityIcons name="close" size={16} color={colors.textSecondary} />
+        </Pressable>
+      </View>
+    );
+  }
 
   return (
     <Pressable

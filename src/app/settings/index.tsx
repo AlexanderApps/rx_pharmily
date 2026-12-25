@@ -2,6 +2,9 @@ import React, { useRef, useMemo } from "react";
 import { View, Text, ScrollView, Pressable, Platform} from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useTheme } from "@/shared/hooks/use-theme";
+import { useDesktopWeb } from "@/shared/hooks/use-breakpoint";
+import DesktopHeader from "@/shared/components/desktop-header";
+import { HubActions } from "@/shared/components/web-hub";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { ThemedView } from "@/shared/components/themed-view";
@@ -22,6 +25,7 @@ export default function SettingsScreen() {
   // Read the real theme state directly, same as every other screen in
   // this app does.
   const { colors, themeMode, setThemeMode } = useTheme();
+  const desktopWeb = useDesktopWeb();
 
   const filterModalRef = useRef<BottomSheetModalHandle>(null);
   const snapPoints = useMemo(() => ["30%"], []);
@@ -75,33 +79,42 @@ export default function SettingsScreen() {
         style={{ backgroundColor: colors.background }}
       >
         {/* Header Bar */}
-        <View className="flex-row items-center px-4 py-3">
-          {Platform.OS !== "web" && (
-          <Pressable
-            onPress={() => router.back()}
-            className="p-1 mr-3 active:opacity-70"
-          >
-            <MaterialCommunityIcons
-              name="arrow-left"
-              size={24}
-              color={colors.text}
-            />
-          </Pressable>
-          )}
-          <Text
-            className="text-[20px] font-semibold"
-            style={{ color: colors.text }}
-          >
-            Settings
-          </Text>
-        </View>
+        <DesktopHeader title="Settings" subtitle="Notifications, appearance and security">
+          <View className="flex-row items-center px-4 py-3">
+            {Platform.OS !== "web" && (
+            <Pressable
+              onPress={() => router.back()}
+              className="p-1 mr-3 active:opacity-70"
+            >
+              <MaterialCommunityIcons
+                name="arrow-left"
+                size={24}
+                color={colors.text}
+              />
+            </Pressable>
+            )}
+            <Text
+              className="text-[20px] font-semibold"
+              style={{ color: colors.text }}
+            >
+              Settings
+            </Text>
+          </View>
+        </DesktopHeader>
 
         {/* Scrollable Container */}
         <ScrollView
           contentContainerClassName="px-4 pt-4 pb-10 gap-6"
           showsVerticalScrollIndicator={false}
         >
-          {settingsGroups.map((group) => (
+          {settingsGroups.map((group) => desktopWeb ? (
+            <HubActions
+              key={group.title}
+              title={group.title}
+              accent={colors.textSecondary}
+              items={group.rows.map((row) => ({ label: row.label, description: row.valueText, icon: row.icon, onPress: row.onPress }))}
+            />
+          ) : (
             <View key={group.title} className="gap-2">
               <Text
                 className="text-[12px] font-semibold uppercase tracking-[0.6px] pl-1"

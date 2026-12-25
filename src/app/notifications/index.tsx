@@ -4,6 +4,8 @@ import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useTheme } from "@/shared/hooks/use-theme";
+import { useDesktopWeb } from "@/shared/hooks/use-breakpoint";
+import { Radii } from "@/shared/constants/radii";
 import EmptyState from "@/shared/components/empty-state";
 import ScreenHeader from "@/shared/components/screen-header";
 import { useNotificationStore } from "@/features/notifications/hooks/use-notifications-data";
@@ -12,6 +14,7 @@ import NotificationListItem from "@/features/notifications/components/notificati
 
 export default function NotificationsScreen() {
   const { colors } = useTheme();
+  const desktopWeb = useDesktopWeb();
   const notifications = useNotificationStore((state) => state.notifications);
   const fetchNotifications = useNotificationStore((state) => state.fetchNotifications);
   const markAsRead = useNotificationStore((state) => state.markAsRead);
@@ -48,14 +51,30 @@ export default function NotificationsScreen() {
         title="Notifications"
         subtitle={unreadCount > 0 ? `${unreadCount} unread` : "You're all caught up"}
         actions={
-          <Pressable onPress={() => router.push("/notifications/settings")} className="p-1.5">
-            <MaterialCommunityIcons name="cog-outline" size={20} color={colors.text} />
-          </Pressable>
+          <>
+            {desktopWeb && unreadCount > 0 ? (
+              <Pressable
+                onPress={markAllRead}
+                accessibilityRole="button"
+                className="h-9 px-3.5 border items-center justify-center hover:opacity-80"
+                style={{ borderColor: colors.border, backgroundColor: colors.surface, borderRadius: Radii.sm }}
+              >
+                <Text className="text-[14px] font-medium" style={{ color: colors.text }}>Mark all as read</Text>
+              </Pressable>
+            ) : null}
+            <Pressable
+              onPress={() => router.push("/notifications/settings")}
+              accessibilityLabel="Notification settings"
+              className="p-1.5"
+            >
+              <MaterialCommunityIcons name="cog-outline" size={20} color={colors.text} />
+            </Pressable>
+          </>
         }
       />
 
       {/* Conditional Batch Action Command */}
-      {unreadCount > 0 && (
+      {!desktopWeb && unreadCount > 0 && (
         <Pressable onPress={markAllRead} className="px-4 pt-3">
           <Text className="text-[13px] font-semibold" style={{ color: colors.primary }}>Mark all as read</Text>
         </Pressable>
@@ -66,12 +85,17 @@ export default function NotificationsScreen() {
         data={sorted}
         keyExtractor={(item) => item.id}
         contentContainerStyle={{ padding: 16, flexGrow: 1 }}
-        ItemSeparatorComponent={() => <View className="h-2" />}
+        ItemSeparatorComponent={desktopWeb ? null : () => <View className="h-2" />}
         ListEmptyComponent={
           <EmptyState icon="bell-off-outline" message="No notifications yet." />
         }
-        renderItem={({ item }) => (
-          <NotificationListItem notification={item} onPress={handlePress} onDelete={deleteNotification} />
+        renderItem={({ item, index }) => (
+          <NotificationListItem
+            notification={item}
+            onPress={handlePress}
+            onDelete={deleteNotification}
+            row={desktopWeb ? { first: index === 0, last: index === sorted.length - 1 } : undefined}
+          />
         )}
       />
     </SafeAreaView>
