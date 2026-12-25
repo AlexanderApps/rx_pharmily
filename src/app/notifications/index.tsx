@@ -2,7 +2,7 @@ import React, { useEffect, useMemo } from "react";
 import { View, Text, FlatList, Pressable } from "react-native";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import HeaderIconButton from "@/shared/components/header-icon-button";
 import { useTheme } from "@/shared/hooks/use-theme";
 import { useDesktopWeb } from "@/shared/hooks/use-breakpoint";
 import { Radii } from "@/shared/constants/radii";
@@ -62,13 +62,11 @@ export default function NotificationsScreen() {
                 <Text className="text-[14px] font-medium" style={{ color: colors.text }}>Mark all as read</Text>
               </Pressable>
             ) : null}
-            <Pressable
+            <HeaderIconButton
+              icon="cog-outline"
+              label="Notification settings"
               onPress={() => router.push("/notifications/settings")}
-              accessibilityLabel="Notification settings"
-              className="p-1.5"
-            >
-              <MaterialCommunityIcons name="cog-outline" size={20} color={colors.text} />
-            </Pressable>
+            />
           </>
         }
       />

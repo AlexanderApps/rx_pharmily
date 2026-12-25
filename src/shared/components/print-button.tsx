@@ -56,6 +56,8 @@ const PrintButton: React.FC<PrintButtonProps> = ({
       <Pressable
         onPress={handlePress}
         disabled={loading}
+        accessibilityRole="button"
+        accessibilityLabel={label}
         className="w-[34px] h-[34px] rounded-[10px] items-center justify-center active:opacity-70"
         style={{ backgroundColor: colors.backgroundSecondary }}
       >

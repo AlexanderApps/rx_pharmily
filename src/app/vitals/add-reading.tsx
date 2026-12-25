@@ -13,6 +13,7 @@ import {
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import HeaderIconButton from "@/shared/components/header-icon-button";
 import { useTheme } from "@/shared/hooks/use-theme";
 import ScreenHeader from "@/shared/components/screen-header";
 import { toast } from "@/shared/hooks/use-toast";
@@ -110,9 +111,7 @@ export default function AddVitalReadingScreen() {
           title="Record a Reading"
           backIcon="close"
           actions={
-            <Pressable onPress={handleSubmit} className="p-1.5">
-              <MaterialCommunityIcons name="check" size={22} color={colors.primary} />
-            </Pressable>
+            <HeaderIconButton icon="check" label="Save reading" size={22} color={colors.primary} onPress={handleSubmit} />
           }
         />
 

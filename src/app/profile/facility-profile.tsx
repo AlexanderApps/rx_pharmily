@@ -9,6 +9,7 @@ import {
   Platform,
   Alert,
 } from "react-native";
+import HeaderIconButton from "@/shared/components/header-icon-button";
 import ModernSwitch from "@/shared/components/switch";
 import { router, useLocalSearchParams } from "expo-router";
 import * as Location from "expo-location";
@@ -298,16 +299,12 @@ export default function FacilityProfileScreen() {
           centered
           actions={
             isOwner && (
-              <Pressable
+              <HeaderIconButton
+                icon={editing ? "check" : "pencil-outline"}
+                label={editing ? "Save changes" : "Edit profile"}
+                color={editing ? colors.primary : colors.text}
                 onPress={() => (editing ? handleSave() : setEditing(true))}
-                className="p-1.5"
-              >
-                <MaterialCommunityIcons
-                  name={editing ? "check" : "pencil-outline"}
-                  size={20}
-                  color={editing ? colors.primary : colors.text}
-                />
-              </Pressable>
+              />
             )
           }
         />

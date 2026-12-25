@@ -1,3 +1,4 @@
+import HeaderIconButton from "@/shared/components/header-icon-button";
 import PermissionGate from "@/shared/components/permission-gate";
 import React, { useMemo, useRef } from "react";
 import { View, Text, Pressable, ScrollView, Share, Platform} from "react-native";
@@ -278,27 +279,31 @@ function DonationMarketDetailsScreenContent() {
           getHtml={() => buildDonationItemListHtml(donation)}
         />
 
-        <Pressable
+        <HeaderIconButton
+          iconSet="ion"
+          icon="share-outline"
+          label="Share"
+          color={colors.textSecondary}
+          className="w-9 h-9 justify-center items-center"
+          hitSlop={8}
           onPress={handleShare}
+        />
+
+        <HeaderIconButton
+          icon="chat-plus-outline"
+          label="Share to chat"
+          color={colors.textSecondary}
           className="w-9 h-9 justify-center items-center"
           hitSlop={8}
-        >
-          <Ionicons
-            name="share-outline"
-            size={20}
-            color={colors.textSecondary}
-          />
-        </Pressable>
-
-        <Pressable
           onPress={() => shareToChatRef.current?.present()}
+        />
+
+        <HeaderIconButton
+          icon={isBookmarked ? "bookmark" : "bookmark-outline"}
+          label={isBookmarked ? "Remove bookmark" : "Bookmark"}
+          color={isBookmarked ? colors.primary : colors.textSecondary}
           className="w-9 h-9 justify-center items-center"
           hitSlop={8}
-        >
-          <MaterialCommunityIcons name="chat-plus-outline" size={20} color={colors.textSecondary} />
-        </Pressable>
-
-        <Pressable
           onPress={() =>
             donation &&
             toggleBookmark("donation", donation.id, {
@@ -308,15 +313,7 @@ function DonationMarketDetailsScreenContent() {
               status: donation.status,
             })
           }
-          className="w-9 h-9 justify-center items-center"
-          hitSlop={8}
-        >
-          <MaterialCommunityIcons
-            name={isBookmarked ? "bookmark" : "bookmark-outline"}
-            size={20}
-            color={isBookmarked ? colors.primary : colors.textSecondary}
-          />
-        </Pressable>
+        />
     </>
   );
 
@@ -347,7 +344,7 @@ function DonationMarketDetailsScreenContent() {
             title={donation.code}
             subtitle={`${donation.facilityName} · Posted ${format(donation.createdAt)}`}
             breadcrumbs={[]}
-            actions={<View style={{ flexDirection: "row", gap: 4 }}>{headerActions}</View>}
+            actions={<View style={{ flexDirection: "row", gap: 8 }}>{headerActions}</View>}
             contentSize="standard"
           />
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 24, paddingBottom: 48 }}>

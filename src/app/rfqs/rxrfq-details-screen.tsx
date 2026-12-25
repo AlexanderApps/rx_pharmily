@@ -8,6 +8,7 @@ import {
 import { useLocalSearchParams, useRouter } from "expo-router";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
+import HeaderIconButton from "@/shared/components/header-icon-button";
 import { useTheme } from "@/shared/hooks/use-theme";
 import { useDesktopWeb } from "@/shared/hooks/use-breakpoint";
 import { HubLayout, HubStats } from "@/shared/components/web-hub";
@@ -213,13 +214,7 @@ const RxRfqDetailsScreen: React.FC = () => {
   const headerActions = (
     <>
           {rfq.status === "draft" && (
-            <TouchableOpacity onPress={onEdit} className="p-1.5">
-              <MaterialCommunityIcons
-                name="pencil-outline"
-                size={20}
-                color={colors.text}
-              />
-            </TouchableOpacity>
+            <HeaderIconButton icon="pencil-outline" label="Edit RxRFQ" onPress={onEdit} />
           )}
 
           <PrintButton
@@ -235,27 +230,18 @@ const RxRfqDetailsScreen: React.FC = () => {
             }
           />
 
-          <TouchableOpacity
+          <HeaderIconButton
+            icon="share-outline"
+            label="Share to chat"
             onPress={() => shareToChatRef.current?.present()}
-            className="p-1.5"
-          >
-            <MaterialCommunityIcons
-              name="share-outline"
-              size={20}
-              color={colors.text}
-            />
-          </TouchableOpacity>
+          />
 
-          <TouchableOpacity
+          <HeaderIconButton
+            icon="dots-vertical"
+            label="More actions"
+            size={22}
             onPress={() => actionsSheetRef.current?.present()}
-            className="p-1.5"
-          >
-            <MaterialCommunityIcons
-              name="dots-vertical"
-              size={22}
-              color={colors.text}
-            />
-          </TouchableOpacity>
+          />
     </>
   );
 

@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { format } from "timeago.js";
+import HeaderIconButton from "@/shared/components/header-icon-button";
 import { useTheme } from "@/shared/hooks/use-theme";
 import { confirm } from "@/shared/hooks/use-confirm";
 import { toast } from "@/shared/hooks/use-toast";
@@ -146,14 +147,11 @@ export default function AdDetailsScreen() {
         title={ad.title}
         actions={
           isEditable && (
-            <Pressable
-              onPress={() =>
-                router.push({ pathname: "/ads/create-ad", params: { id: ad.id } })
-              }
-              className="p-1.5"
-            >
-              <MaterialCommunityIcons name="pencil-outline" size={20} color={colors.text} />
-            </Pressable>
+            <HeaderIconButton
+              icon="pencil-outline"
+              label="Edit ad"
+              onPress={() => router.push({ pathname: "/ads/create-ad", params: { id: ad.id } })}
+            />
           )
         }
       />

@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { format } from "timeago.js";
+import HeaderIconButton from "@/shared/components/header-icon-button";
 import { useTheme } from "@/shared/hooks/use-theme";
 import ScreenHeader from "@/shared/components/screen-header";
 import DetailSkeleton from "@/shared/components/detail-skeleton";
@@ -125,9 +126,12 @@ export default function AdMarketDetailsScreen() {
         title="Ad"
         actions={
           !isOwner && (
-            <Pressable onPress={() => setReportModalOpen(true)} className="p-1.5">
-              <MaterialCommunityIcons name="flag-outline" size={20} color={colors.textSecondary} />
-            </Pressable>
+            <HeaderIconButton
+              icon="flag-outline"
+              label="Report ad"
+              color={colors.textSecondary}
+              onPress={() => setReportModalOpen(true)}
+            />
           )
         }
       />
