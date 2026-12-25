@@ -5,27 +5,13 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { format } from "timeago.js";
 import { useTheme } from "@/shared/hooks/use-theme";
+import { APPLICATION_STATUS_META } from "@/features/rxjobs/components/application-status-meta";
 import DesktopHeader from "@/shared/components/desktop-header";
 import EmptyState from "@/shared/components/empty-state";
 import { useAuthStore } from "@/features/auth/hooks/use-auth-data";
 import { ThemedView } from "@/shared/components/themed-view";
 import { useRxJobsStore } from "@/features/rxjobs/hooks/use-rxjobs-data";
-import { ApplicationStatus, Job } from "@/features/rxjobs/types/rxjobs.types";
-
-const STATUS_META: Record<
-  ApplicationStatus,
-  {
-    label: string;
-    icon: keyof typeof MaterialCommunityIcons.glyphMap;
-    tone: "success" | "warning" | "error" | "info";
-  }
-> = {
-  submitted: { label: "Submitted", icon: "email-outline", tone: "info" },
-  reviewing: { label: "Reviewing", icon: "eye-outline", tone: "warning" },
-  shortlisted: { label: "Shortlisted", icon: "star-outline", tone: "success" },
-  hired: { label: "Hired", icon: "check-circle-outline", tone: "success" },
-  rejected: { label: "Rejected", icon: "close-circle-outline", tone: "error" },
-};
+import { Job } from "@/features/rxjobs/types/rxjobs.types";
 
 export default function MyApplicationsScreen() {
   const { colors } = useTheme();
@@ -97,7 +83,7 @@ export default function MyApplicationsScreen() {
             <EmptyState icon="file-account-outline" message="You haven't applied to any jobs yet." />
           }
           renderItem={({ item }) => {
-            const meta = STATUS_META[item.application.status];
+            const meta = APPLICATION_STATUS_META[item.application.status];
             const toneColor = colors[meta.tone];
             return (
               <Pressable

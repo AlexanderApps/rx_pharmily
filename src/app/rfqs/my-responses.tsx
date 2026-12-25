@@ -5,22 +5,15 @@ import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useTheme } from "@/shared/hooks/use-theme";
+import { RESPONSE_STATUS_META } from "@/features/rxrfqs/components/response-status-meta";
 import DesktopHeader from "@/shared/components/desktop-header";
 import { ThemedView } from "@/shared/components/themed-view";
 import EmptyState from "@/shared/components/empty-state";
 import DetailSkeleton from "@/shared/components/detail-skeleton";
 import { useRxRfqsStore } from "@/features/rxrfqs/hooks/use-rxrfq-data";
 import { useProfileStore } from "@/features/profile/hooks/use-profile-data";
-import { RxRfqResponseData, RxRfqResponseStatusType } from "@/features/rxrfqs/types/rxrfqs.types";
+import { RxRfqResponseData } from "@/features/rxrfqs/types/rxrfqs.types";
 import { formatAmount } from "@/shared/utils/format";
-
-const STATUS_META: Record<RxRfqResponseStatusType, { label: string; icon: string; tone: "warning" | "info" | "success" | "error" }> = {
-  draft: { label: "Draft", icon: "pencil-outline", tone: "warning" },
-  submitted: { label: "Submitted", icon: "send-outline", tone: "info" },
-  underReview: { label: "Under Review", icon: "eye-outline", tone: "info" },
-  accepted: { label: "Accepted", icon: "check-circle-outline", tone: "success" },
-  rejected: { label: "Rejected", icon: "close-circle-outline", tone: "error" },
-};
 
 export default function MyResponsesScreen() {
   const { colors } = useTheme();
@@ -79,7 +72,7 @@ export default function MyResponsesScreen() {
             contentContainerClassName="px-4 py-4 gap-2.5"
             renderItem={({ item }: { item: RxRfqResponseData }) => {
               const rfq = rfqById.get(item.rfqId);
-              const statusMeta = STATUS_META[item.status];
+              const statusMeta = RESPONSE_STATUS_META[item.status];
               const statusColor = colors[statusMeta.tone];
               return (
                 <Pressable
@@ -102,7 +95,7 @@ export default function MyResponsesScreen() {
                       className="flex-row items-center gap-1 px-2 py-1 rounded-md"
                       style={{ backgroundColor: statusColor + "18" }}
                     >
-                      <MaterialCommunityIcons name={statusMeta.icon as any} size={12} color={statusColor} />
+                      <MaterialCommunityIcons name={statusMeta.icon} size={12} color={statusColor} />
                       <Text className="text-[11px] font-semibold" style={{ color: statusColor }}>
                         {statusMeta.label}
                       </Text>

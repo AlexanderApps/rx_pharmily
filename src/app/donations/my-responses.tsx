@@ -5,19 +5,14 @@ import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useTheme } from "@/shared/hooks/use-theme";
+import { CLAIM_STATUS_META } from "@/features/donations/components/claim-status-meta";
 import DesktopHeader from "@/shared/components/desktop-header";
 import { ThemedView } from "@/shared/components/themed-view";
 import EmptyState from "@/shared/components/empty-state";
 import DetailSkeleton from "@/shared/components/detail-skeleton";
 import { useDonationStore } from "@/features/donations/hooks/use-donation-data";
 import { useProfileStore } from "@/features/profile/hooks/use-profile-data";
-import { DonationResponse, DonationResponseStatus } from "@/features/donations/types/donation.types";
-
-const STATUS_META: Record<DonationResponseStatus, { label: string; icon: string; tone: "warning" | "success" | "error" }> = {
-  pending: { label: "Pending", icon: "clock-outline", tone: "warning" },
-  approved: { label: "Approved", icon: "check-circle-outline", tone: "success" },
-  rejected: { label: "Rejected", icon: "close-circle-outline", tone: "error" },
-};
+import { DonationResponse } from "@/features/donations/types/donation.types";
 
 export default function MyDonationResponsesScreen() {
   const { colors } = useTheme();
@@ -73,7 +68,7 @@ export default function MyDonationResponsesScreen() {
             contentContainerClassName="px-4 py-4 gap-2.5"
             renderItem={({ item }: { item: DonationResponse }) => {
               const donation = donationById.get(item.donationId);
-              const statusMeta = STATUS_META[item.status];
+              const statusMeta = CLAIM_STATUS_META[item.status];
               const statusColor = colors[statusMeta.tone];
               return (
                 <Pressable
@@ -99,7 +94,7 @@ export default function MyDonationResponsesScreen() {
                       className="flex-row items-center gap-1 px-2 py-1 rounded-md"
                       style={{ backgroundColor: statusColor + "18" }}
                     >
-                      <MaterialCommunityIcons name={statusMeta.icon as any} size={12} color={statusColor} />
+                      <MaterialCommunityIcons name={statusMeta.icon} size={12} color={statusColor} />
                       <Text className="text-[11px] font-semibold" style={{ color: statusColor }}>
                         {statusMeta.label}
                       </Text>

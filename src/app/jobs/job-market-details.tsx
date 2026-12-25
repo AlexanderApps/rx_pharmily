@@ -5,6 +5,7 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { format } from "timeago.js";
 import { router, useLocalSearchParams } from "expo-router";
 import { useTheme } from "@/shared/hooks/use-theme";
+import { APPLICATION_STATUS_META } from "@/features/rxjobs/components/application-status-meta";
 import { toast } from "@/shared/hooks/use-toast";
 import DetailSkeleton from "@/shared/components/detail-skeleton";
 import { ThemedView } from "@/shared/components/themed-view";
@@ -18,7 +19,7 @@ import { useRxJobsStore } from "@/features/rxjobs/hooks/use-rxjobs-data";
 import { useBookmarksStore } from "@/features/bookmarks/hooks/use-bookmarks-data";
 import ModerationControl from "@/features/content-moderation/components/moderation-control";
 import ShareToChatSheet, { ShareToChatSheetRef } from "@/features/chat/components/share-to-chat-sheet";
-import { ApplicationStatus, JobStatus, getJobPosterEntity } from "@/features/rxjobs/types/rxjobs.types";
+import { JobStatus, getJobPosterEntity } from "@/features/rxjobs/types/rxjobs.types";
 
 const fmtDate = (d?: Date) =>
   d
@@ -40,17 +41,6 @@ const JOB_STATUS_META: Record<
   open: { label: "Open", icon: "briefcase-check-outline", tone: "success" },
   closed: { label: "Closed", icon: "briefcase-off-outline", tone: "warning" },
   cancelled: { label: "Cancelled", icon: "cancel", tone: "error" },
-};
-
-const APPLICATION_STATUS_META: Record<
-  ApplicationStatus,
-  { label: string; icon: keyof typeof MaterialCommunityIcons.glyphMap; tone: "success" | "warning" | "error" | "info" }
-> = {
-  submitted: { label: "Submitted", icon: "email-outline", tone: "info" },
-  reviewing: { label: "Reviewing", icon: "eye-outline", tone: "warning" },
-  shortlisted: { label: "Shortlisted", icon: "star-outline", tone: "success" },
-  hired: { label: "Hired", icon: "check-circle-outline", tone: "success" },
-  rejected: { label: "Rejected", icon: "close-circle-outline", tone: "error" },
 };
 
 // The applicant-facing view — anyone browsing a listing that isn't their
