@@ -8,6 +8,7 @@ import { ThemedView } from "@/shared/components/themed-view";
 import Input from "@/shared/components/input";
 import { useTheme } from "@/shared/hooks/use-theme";
 import { useAuthStore } from "@/features/auth/hooks/use-auth-data";
+import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
 import { useRxJobsStore } from "@/features/rxjobs/hooks/use-rxjobs-data";
 import { JobType, JobUrgency } from "@/features/rxjobs/types/rxjobs.types";
 import JobListContainer from "@/features/rxjobs/components/job-list-container";
@@ -31,6 +32,9 @@ export default function SearchJobs() {
   const [regionFilter, setRegionFilter] = useState<string | null>(null);
   const [urgentOnly, setUrgentOnly] = useState(false);
   const { colors } = useTheme();
+  const breakpoint = useBreakpoint();
+  // Full-screen web only: title above the search field, filter chips wrap instead of scrolling sideways.
+  const webSearch = Platform.OS === "web" && breakpoint !== "compact";
   const currentUserId = useAuthStore((state) => state.user?.id);
   const jobs = useRxJobsStore((state) => state.jobs);
   const jobCategories = useReferenceDataStore((state) => state.jobCategories);
@@ -86,6 +90,12 @@ export default function SearchJobs() {
             borderBottomColor: colors.border,
           }}
         >
+          {webSearch ? (
+            <View style={{ marginTop: 20 }}>
+              <Text style={{ fontSize: 22, fontWeight: "700", color: colors.text }}>Search jobs</Text>
+              <Text style={{ fontSize: 13, color: colors.textSecondary, marginTop: 2 }}>Find open pharmacy roles</Text>
+            </View>
+          ) : null}
           <ThemedView
             style={{
               flexDirection: "row",
@@ -144,12 +154,15 @@ export default function SearchJobs() {
         </ThemedView>
 
         {/* Filter chips */}
-        <View style={{ height: 52 }}>
+        <View style={webSearch ? undefined : { height: 52 }}>
           <ScrollView
-            horizontal
+            horizontal={!webSearch}
+            scrollEnabled={!webSearch}
+            style={webSearch ? { flexGrow: 0 } : undefined}
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={{
-              paddingHorizontal: 16,
+              flexWrap: webSearch ? "wrap" : "nowrap",
+              paddingHorizontal: webSearch ? 20 : 16,
               paddingVertical: 10,
               gap: 8,
               flexDirection: "row",
