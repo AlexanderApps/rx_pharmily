@@ -18,9 +18,15 @@ import {
 import { useProfileStore } from "@/features/profile/hooks/use-profile-data";
 import PermissionGate from "@/shared/components/permission-gate";
 import { usePermissionsStore } from "@/features/auth/hooks/use-permissions";
+import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
+import { FeatureColors } from "@/shared/constants/feature-colors";
+import { HubPage, HubLayout, HubCard, HubStats, HubActions, HubSearch } from "@/shared/components/web-hub";
 
 export default function MediscopeScreen() {
   const { colors } = useTheme();
+  const breakpoint = useBreakpoint();
+  // Full-screen web only: phones, native and compact web keep the layout below.
+  const webHub = Platform.OS === "web" && breakpoint !== "compact";
   const hasPermission = usePermissionsStore((state) => state.hasPermission);
   const requests = useMediscopeStore((state) => state.requests);
 
@@ -86,6 +92,80 @@ export default function MediscopeScreen() {
       params: { id },
     });
   };
+
+  if (webHub) {
+    const browse = cards.filter((item) => item.status === "published" && !item.isRemoved).slice(0, 9);
+
+    return (
+      <HubPage
+        title="MediScope"
+        subtitle="Find where a product is available"
+        primaryAction={
+          hasPermission("mediscope.create")
+            ? { label: "New request", icon: "plus", onPress: () => router.push("/mediscope/add-mediscope-request") }
+            : undefined
+        }
+        permission="mediscope.view"
+        featureName="MediScope"
+      >
+        <HubSearch placeholder="Search for a product..." onPress={() => router.push("/mediscope/search-mediscope")} />
+        <HubLayout
+          main={
+            <>
+              <HubCard
+                title="My MediScope Requests"
+                onActionPress={() => router.push("/mediscope/my-mediscope")}
+                isEmpty={myRecentRequests.length === 0}
+                emptyMessage="No MediScope requests yet — submit one to get responses from facilities."
+              >
+                {myRecentRequests.map((item, index, all) => (
+                  <MediscopeRow
+                    key={item.id}
+                    item={item}
+                    isLastItem={index === all.length - 1}
+                    onPress={() => openDetails(item.id, item.isOwner)}
+                  />
+                ))}
+              </HubCard>
+
+              <HubCard
+                title="Browse"
+                onActionPress={() => router.push("/mediscope/list-mediscope")}
+                isEmpty={browse.length === 0}
+                emptyMessage="No published requests right now."
+                padded
+              >
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+                  {browse.map((item) => (
+                    <MediscopeHsCard key={item.id} item={item} onPress={() => openDetails(item.id, item.isOwner)} />
+                  ))}
+                </View>
+              </HubCard>
+            </>
+          }
+          rail={
+            <>
+              <HubStats
+                items={[
+                  { label: "Active requests", value: myActiveRequests.length, tone: "success", onPress: () => router.push("/mediscope/my-mediscope") },
+                  { label: "Responses", value: totalResponses, tone: "info", onPress: () => router.push("/mediscope/my-mediscope") },
+                  { label: "Fulfilled", value: fulfilledCount, tone: "success", onPress: () => router.push("/mediscope/my-mediscope") },
+                ]}
+              />
+              <HubActions
+                accent={FeatureColors.MediScope}
+                items={[
+                  { label: "Browse", description: "Products people are looking for", icon: "magnify", onPress: () => router.push("/mediscope/list-mediscope") },
+                  { label: "New request", description: "Find where a product is available", icon: "plus-box-outline", onPress: () => router.push("/mediscope/add-mediscope-request") },
+                  { label: "My responses", description: "Requests you have answered", icon: "file-send-outline", onPress: () => router.push("/mediscope/my-responses") },
+                ]}
+              />
+            </>
+          }
+        />
+      </HubPage>
+    );
+  }
 
   return (
     <ThemedView className="flex-1">

@@ -18,9 +18,15 @@ import {
 import { useProfileStore } from "@/features/profile/hooks/use-profile-data";
 import PermissionGate from "@/shared/components/permission-gate";
 import { usePermissionsStore } from "@/features/auth/hooks/use-permissions";
+import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
+import { FeatureColors } from "@/shared/constants/feature-colors";
+import { HubPage, HubLayout, HubCard, HubStats, HubActions, HubSearch } from "@/shared/components/web-hub";
 
 export default function DonationsScreen() {
   const { colors } = useTheme();
+  const breakpoint = useBreakpoint();
+  // Full-screen web only: phones, native and compact web keep the layout below.
+  const webHub = Platform.OS === "web" && breakpoint !== "compact";
   const hasPermission = usePermissionsStore((state) => state.hasPermission);
   const donations = useDonationStore((state) => state.donations);
 
@@ -92,6 +98,80 @@ export default function DonationsScreen() {
       params: { id },
     });
   };
+
+  if (webHub) {
+    const recent = donationCards.filter((item) => item.status === "opened" && !item.isRemoved).slice(0, 9);
+
+    return (
+      <HubPage
+        title="Donations"
+        subtitle="Get and donate medications"
+        primaryAction={
+          hasPermission("donations.create")
+            ? { label: "New donation", icon: "plus", onPress: () => router.push("/donations/add-donation") }
+            : undefined
+        }
+        permission="donations.view"
+        featureName="Donations"
+      >
+        <HubSearch placeholder="Search donations..." onPress={() => router.push("/donations/search-donations")} />
+        <HubLayout
+          main={
+            <>
+              <HubCard
+                title="My Active Donations"
+                onActionPress={() => router.push("/donations/my-donations")}
+                isEmpty={myRecentDonations.length === 0}
+                emptyMessage="No active donations yet — list an item to give away surplus stock."
+              >
+                {myRecentDonations.map((item, index, all) => (
+                  <DonationRow
+                    key={item.id}
+                    item={item}
+                    isLastItem={index === all.length - 1}
+                    onPress={() => openDonationDetails(item.id, item.isOwner)}
+                  />
+                ))}
+              </HubCard>
+
+              <HubCard
+                title="Recent Donations"
+                onActionPress={() => router.push("/donations/list-donations")}
+                isEmpty={recent.length === 0}
+                emptyMessage="No donations are open right now."
+                padded
+              >
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+                  {recent.map((item) => (
+                    <DonationHsCard key={item.id} item={item} onPress={() => openDonationDetails(item.id, item.isOwner)} />
+                  ))}
+                </View>
+              </HubCard>
+            </>
+          }
+          rail={
+            <>
+              <HubStats
+                items={[
+                  { label: "Active donations", value: myActiveDonations.length, tone: "success", onPress: () => router.push("/donations/my-donations") },
+                  { label: "Responses", value: totalResponses, tone: "info", onPress: () => router.push("/donations/my-donations") },
+                  { label: "Closed", value: closedCount, tone: "neutral", onPress: () => router.push("/donations/my-donations") },
+                ]}
+              />
+              <HubActions
+                accent={FeatureColors.Donations}
+                items={[
+                  { label: "Browse", description: "Donations you can claim", icon: "hand-heart-outline", onPress: () => router.push("/donations/list-donations") },
+                  { label: "New donation", description: "Give away surplus stock", icon: "plus-box-outline", onPress: () => router.push("/donations/add-donation") },
+                  { label: "My responses", description: "Donations you have claimed", icon: "file-send-outline", onPress: () => router.push("/donations/my-responses") },
+                ]}
+              />
+            </>
+          }
+        />
+      </HubPage>
+    );
+  }
 
   return (
     <ThemedView className="flex-1">

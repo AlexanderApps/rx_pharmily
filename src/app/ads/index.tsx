@@ -13,9 +13,15 @@ import { isAdminRole } from "@/features/auth/types/auth.types";
 import AdCard from "@/features/ads/components/ad-card";
 import PermissionGate from "@/shared/components/permission-gate";
 import { usePermissionsStore } from "@/features/auth/hooks/use-permissions";
+import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
+import { FeatureColors } from "@/shared/constants/feature-colors";
+import { HubPage, HubLayout, HubHeading, HubStats, HubActions, HubCard } from "@/shared/components/web-hub";
 
 export default function RxAdsScreen() {
   const { colors } = useTheme();
+  const breakpoint = useBreakpoint();
+  // Full-screen web only: phones, native and compact web keep the layout below.
+  const webHub = Platform.OS === "web" && breakpoint !== "compact";
   const hasPermission = usePermissionsStore((state) => state.hasPermission);
   const insets = useSafeAreaInsets();
   const currentUserId = useAuthStore((state) => state.user?.id);
@@ -57,6 +63,61 @@ export default function RxAdsScreen() {
       params: { id },
     });
   };
+
+  if (webHub) {
+    return (
+      <HubPage
+        title="RxAds"
+        subtitle="Reach pharmacy professionals directly"
+        primaryAction={
+          hasPermission("ads.create")
+            ? { label: "Create ad", icon: "plus", onPress: () => router.push("/ads/create-ad") }
+            : undefined
+        }
+        permission="ads.view"
+        featureName="Ads"
+      >
+        <HubLayout
+          main={
+            <>
+              <HubHeading title="Live now" count={liveAds.length} />
+              {liveAds.length === 0 ? (
+                <HubCard title="Live now" isEmpty emptyMessage="No ads are live yet." />
+              ) : (
+                <View style={{ gap: 12 }}>
+                  {liveAds.map((ad) => (
+                    <AdCard key={ad.id} ad={ad} onPress={() => openAdDetails(ad.id, ad.advertiser.id === currentUserId)} />
+                  ))}
+                </View>
+              )}
+            </>
+          }
+          rail={
+            <>
+              <HubStats
+                title="Your advertising"
+                items={[
+                  { label: "Live ads", value: liveCount, tone: "success", onPress: () => router.push("/ads/my-ads") },
+                  { label: "Pending review", value: pendingCount, tone: "warning", onPress: () => router.push("/ads/my-ads") },
+                  { label: "Comments", value: totalComments, tone: "info", onPress: () => router.push("/ads/my-ads") },
+                ]}
+              />
+              <HubActions
+                accent={FeatureColors.Ads}
+                items={[
+                  { label: "Create ad", description: "Reach pharmacy professionals", icon: "plus-box-outline", onPress: () => router.push("/ads/create-ad") },
+                  { label: "My ads", description: "Manage what you have posted", icon: "format-list-bulleted", onPress: () => router.push("/ads/my-ads") },
+                  ...(isAdmin
+                    ? [{ label: "Moderation", description: "Review submitted ads", icon: "shield-check-outline" as const, onPress: () => router.push("/admin/ads-moderation") }]
+                    : []),
+                ]}
+              />
+            </>
+          }
+        />
+      </HubPage>
+    );
+  }
 
   return (
     <ThemedView className="flex-1">

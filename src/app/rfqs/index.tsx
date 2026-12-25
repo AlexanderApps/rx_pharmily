@@ -23,9 +23,15 @@ import PageHeader from "@/shared/components/page-header";
 import MaxWidthLayout from "@/shared/components/max-width-layout";
 import PermissionGate from "@/shared/components/permission-gate";
 import { usePermissionsStore } from "@/features/auth/hooks/use-permissions";
+import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
+import { FeatureColors } from "@/shared/constants/feature-colors";
+import { HubPage, HubLayout, HubCard, HubStats, HubActions, HubSearch } from "@/shared/components/web-hub";
 
 export default function RxRfqScreen() {
   const { colors } = useTheme();
+  const breakpoint = useBreakpoint();
+  // Full-screen web only: phones, native and compact web keep the layout below.
+  const webHub = Platform.OS === "web" && breakpoint !== "compact";
   const hasPermission = usePermissionsStore((state) => state.hasPermission);
   const nearByRequests = useRxRfqsStore((state) => state.rxrfqs);
   const rxrfqMarketPlace = useRxRfqsStore((state) => state.rxrfqMarketPlace);
@@ -112,6 +118,86 @@ export default function RxRfqScreen() {
       params: { id },
     });
   };
+
+  if (webHub) {
+    const nearby = nearByRequests
+      .filter((data) => data.facilityLocation === "Accra" && data.status === "published" && !data.isRemoved)
+      .slice(0, 10);
+    const toMine = (filter: string) => () => router.push({ pathname: "/rfqs/my-rfqs", params: { filter } });
+
+    return (
+      <HubPage
+        title="RxRFQs"
+        subtitle="Get quotes for your medications"
+        primaryAction={
+          hasPermission("rxrfq.create")
+            ? { label: "New RxRFQ", icon: "plus", onPress: () => router.push("/rfqs/add-rfqs") }
+            : undefined
+        }
+        permission="rxrfq.view"
+        featureName="RxRFQ"
+      >
+        <HubSearch placeholder="Search medication..." onPress={() => router.push("/rfqs/search-rfqs")} />
+        <HubLayout
+          main={
+            <>
+              <HubCard
+                title="My Active RxRFQs"
+                onActionPress={() => router.push("/rfqs/my-rfqs")}
+                isEmpty={myRecentRfqs.length === 0}
+                emptyMessage="No active RxRFQs yet — post one to get quotes from facilities."
+              >
+                {myRecentRfqs.map((item, index, all) => (
+                  <RequestCardRow
+                    key={item.id}
+                    item={item}
+                    isLastItem={index === all.length - 1}
+                    onPress={() => myRequestsAction(item.id)}
+                  />
+                ))}
+              </HubCard>
+
+              <HubCard
+                title="Nearby Requests"
+                onActionPress={() => router.push("/rfqs/list-rfqs")}
+                isEmpty={nearby.length === 0}
+                emptyMessage="No nearby requests right now."
+                padded
+              >
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+                  {nearby.map((item) => (
+                    <HorizontalRequestCard key={item.id} item={item} onPress={() => nearByRequestsAction(item.id)} />
+                  ))}
+                </View>
+              </HubCard>
+            </>
+          }
+          rail={
+            <>
+              <HubStats
+                items={[
+                  { label: "Active requests", value: overviewStats.activeCount, tone: "success", onPress: toMine("published") },
+                  { label: "Responses", value: overviewStats.totalResponses, tone: "info", onPress: toMine("published") },
+                  { label: "Awaiting responses", value: overviewStats.awaitingDecision, tone: "warning", onPress: toMine("published") },
+                  { label: "Draft", value: overviewStats.draftCount, tone: "neutral", onPress: toMine("draft") },
+                  { label: "Closed", value: overviewStats.closedCount, tone: "neutral", onPress: toMine("closed") },
+                  { label: "Awarded", value: overviewStats.awardedCount, tone: "success", onPress: toMine("awarded") },
+                ]}
+              />
+              <HubActions
+                accent={FeatureColors.RxRFQ}
+                items={[
+                  { label: "Browse", description: "Open requests from facilities", icon: "storefront-outline", onPress: () => router.push("/rfqs/list-rfqs") },
+                  { label: "My responses", description: "Quotes you have sent", icon: "file-send-outline", onPress: () => router.push("/rfqs/my-responses") },
+                  { label: "New request", description: "Ask facilities for a quote", icon: "plus-circle-outline", onPress: () => router.push("/rfqs/add-rfqs") },
+                ]}
+              />
+            </>
+          }
+        />
+      </HubPage>
+    );
+  }
 
   return (
     <ThemedView className="flex-1">

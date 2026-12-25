@@ -1,6 +1,11 @@
 import React from "react";
-import { View, Text, Pressable, type TextStyle } from "react-native";
+import { View, Text, Pressable, ScrollView, type TextStyle } from "react-native";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { ThemedView } from "@/shared/components/themed-view";
+import PageHeader, { type PageHeaderPrimaryAction } from "@/shared/components/page-header";
+import MaxWidthLayout from "@/shared/components/max-width-layout";
+import PermissionGate from "@/shared/components/permission-gate";
 import { useTheme } from "@/shared/hooks/use-theme";
 import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
 import { Radii } from "@/shared/constants/radii";
@@ -20,6 +25,43 @@ import { focusRingStyle } from "@/shared/constants/state-layer";
 
 const RAIL_WIDTH = 320;
 const GAP = 20;
+
+// ---------------------------------------------------------------------------
+// Page scaffold
+// ---------------------------------------------------------------------------
+
+interface HubPageProps {
+  title: string;
+  subtitle: string;
+  primaryAction?: PageHeaderPrimaryAction;
+  /** Permission that gates the whole screen, and the name shown when it is missing. */
+  permission: string;
+  featureName: string;
+  children: React.ReactNode;
+}
+
+/** Page frame shared by every feature hub: header, gate, scroll, centred column. */
+export const HubPage: React.FC<HubPageProps> = ({ title, subtitle, primaryAction, permission, featureName, children }) => (
+  <ThemedView className="flex-1">
+    <SafeAreaView className="flex-1" edges={["top", "left", "right"]}>
+      {/* an empty breadcrumbs list selects the page-frame header (no back link) even without a primary action */}
+      <PageHeader
+        title={title}
+        subtitle={subtitle}
+        breadcrumbs={[]}
+        primaryAction={primaryAction}
+        contentSize="standard"
+      />
+      <PermissionGate permission={permission} featureName={featureName}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 24, paddingBottom: 48 }}>
+          <MaxWidthLayout size="standard">
+            <View style={{ gap: GAP }}>{children}</View>
+          </MaxWidthLayout>
+        </ScrollView>
+      </PermissionGate>
+    </SafeAreaView>
+  </ThemedView>
+);
 
 // ---------------------------------------------------------------------------
 // Layout
@@ -130,6 +172,19 @@ export const HubCard: React.FC<HubCardProps> = ({
       ) : (
         <View style={padded ? { padding: 16 } : undefined}>{children}</View>
       )}
+    </View>
+  );
+};
+
+/** A plain section heading, for content that is already made of cards (e.g. the ad feed). */
+export const HubHeading: React.FC<{ title: string; count?: number }> = ({ title, count }) => {
+  const { colors } = useTheme();
+  return (
+    <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8 }}>
+      <Text style={[Typography["title-sm"], { color: colors.text }]}>{title}</Text>
+      {count !== undefined ? (
+        <Text style={[Typography.label, { color: colors.textMuted, fontVariant: ["tabular-nums"] }]}>{count}</Text>
+      ) : null}
     </View>
   );
 };
