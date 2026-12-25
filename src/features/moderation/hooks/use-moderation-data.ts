@@ -155,7 +155,7 @@ export const useModerationStore = create<ModerationState>((set, get) => ({
       };
     } else if (entityType === "facility") {
       const { data, error } = await supabase
-        .from("facilities")
+        .rpc("visible_facilities")
         .select("phone, email, type, location, address, registration_number, created_at, kyc_submitted_at, kyc_reviewed_at, kyc_reviewed_by, kyc_rejection_reason, organization_id, admin_user_id")
         .eq("id", entityId)
         .maybeSingle();
@@ -187,7 +187,7 @@ export const useModerationStore = create<ModerationState>((set, get) => ({
       };
     } else {
       const { data, error } = await supabase
-        .from("organizations")
+        .rpc("visible_organizations")
         .select("phone, email, type, headquarters_location, registration_number, created_at, kyc_submitted_at, kyc_reviewed_at, kyc_reviewed_by, kyc_rejection_reason, admin_user_id")
         .eq("id", entityId)
         .maybeSingle();

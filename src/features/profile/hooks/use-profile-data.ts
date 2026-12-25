@@ -785,7 +785,7 @@ export const useProfileStore = create<ProfileStore>((set, get) => ({
       return;
     }
     facilitiesFetchPromise = (async () => {
-      const { data, error } = await supabase.from("facilities").select("*").order("name");
+      const { data, error } = await supabase.rpc("visible_facilities").order("name");
       if (error) {
         console.warn("[profile] fetchFacilities failed:", error.message);
         set({ hasFetchedFacilities: true });
@@ -798,7 +798,7 @@ export const useProfileStore = create<ProfileStore>((set, get) => ({
   },
 
   fetchOrganizations: async () => {
-    const { data, error } = await supabase.from("organizations").select("*, facilities(id)").order("name");
+    const { data, error } = await supabase.rpc("visible_organizations").select("*, facilities(id)").order("name");
     if (error) {
       console.warn("[profile] fetchOrganizations failed:", error.message);
       return;
@@ -1548,7 +1548,7 @@ export const useProfileStore = create<ProfileStore>((set, get) => ({
         latitude: request.latitude ?? null,
         longitude: request.longitude ?? null,
       })
-      .select()
+      .select("id")
       .single();
     if (facilityError || !facilityRow) {
       console.warn("[profile] approveFacilityCreationRequest (facility insert) failed:", facilityError?.message);
@@ -1665,7 +1665,7 @@ export const useProfileStore = create<ProfileStore>((set, get) => ({
         latitude: request.latitude ?? null,
         longitude: request.longitude ?? null,
       })
-      .select()
+      .select("id")
       .single();
     if (orgError || !orgRow) {
       console.warn("[profile] approveOrganizationCreationRequest (org insert) failed:", orgError?.message);
