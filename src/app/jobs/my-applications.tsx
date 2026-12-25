@@ -17,13 +17,20 @@ export default function MyApplicationsScreen() {
   const { colors } = useTheme();
   const currentUserId = useAuthStore((state) => state.user?.id);
 
-  const applications = useRxJobsStore((state) => state.applications);
+  const allApplications = useRxJobsStore((state) => state.applications);
   const jobs = useRxJobsStore((state) => state.jobs);
   const fetchMyApplications = useRxJobsStore((state) => state.fetchMyApplications);
 
   useEffect(() => {
     fetchMyApplications();
   }, []);
+
+  // The store also holds other people's applications once you have viewed the
+  // applicants on a job you posted, so keep only the signed-in user's own.
+  const applications = useMemo(
+    () => allApplications.filter((application) => application.applicantId === currentUserId),
+    [allApplications, currentUserId],
+  );
 
   const rows = useMemo(() => {
     return [...applications]
