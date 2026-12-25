@@ -1,3 +1,4 @@
+import PermissionGate from "@/shared/components/permission-gate";
 import React, { useMemo, useRef } from "react";
 import { View, Text, Pressable, ScrollView, Share, Platform} from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -28,7 +29,7 @@ import { buildMediscopeSummaryHtml } from "@/features/mediscope/utils/mediscope-
 
 // Public view — anyone browsing the market lands here. Owners are routed to
 // /mediscope/mediscope-details for management instead.
-export default function MediscopeMarketDetailsScreen() {
+function MediscopeMarketDetailsScreenContent() {
   const { colors } = useTheme();
   const breakpoint = useBreakpoint();
   const webDetail = Platform.OS === "web" && breakpoint !== "compact";
@@ -363,5 +364,14 @@ export default function MediscopeMarketDetailsScreen() {
         }}
       />
     </SafeAreaView>
+  );
+}
+
+// The hub is gated, but this page can also be opened directly by its address.
+export default function MediscopeMarketDetailsScreen() {
+  return (
+    <PermissionGate permission="mediscope.view" featureName="MediScope">
+      <MediscopeMarketDetailsScreenContent />
+    </PermissionGate>
   );
 }

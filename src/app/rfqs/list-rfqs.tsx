@@ -1,3 +1,4 @@
+import PermissionGate from "@/shared/components/permission-gate";
 import { useMemo, useState } from "react";
 import { router } from "expo-router";
 import { Pressable, FlatList, Platform} from "react-native";
@@ -23,7 +24,7 @@ import { useRxRfqsStore } from "@/features/rxrfqs/hooks/use-rxrfq-data";
 // case without a navigation.
 const CLOSING_SOON_DAYS = 7;
 
-export default function ListRFQs() {
+function ListRFQsContent() {
   const { colors } = useTheme();
   const breakpoint = useBreakpoint();
   const hasPermission = usePermissionsStore((state) => state.hasPermission);
@@ -153,5 +154,14 @@ export default function ListRFQs() {
         </ThemedView>
       </SafeAreaView>
     </ThemedView>
+  );
+}
+
+// The hub is gated, but this page can also be opened directly by its address.
+export default function ListRFQs() {
+  return (
+    <PermissionGate permission="rxrfq.view" featureName="RxRFQ">
+      <ListRFQsContent />
+    </PermissionGate>
   );
 }

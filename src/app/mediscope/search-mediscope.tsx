@@ -1,3 +1,4 @@
+import PermissionGate from "@/shared/components/permission-gate";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { router } from "expo-router";
 import { Pressable, ScrollView, Text, TextInput, View, Platform} from "react-native";
@@ -20,7 +21,7 @@ import SearchFilterChip from "@/shared/components/search-filter-chip";
 
 const STATUS_FILTERS: MediscopeStatus[] = ["published", "fulfilled", "closed"];
 
-export default function SearchMediscope() {
+function SearchMediscopeContent() {
   const searchInputRef = useRef<TextInput>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<MediscopeStatus | null>(null);
@@ -173,5 +174,14 @@ export default function SearchMediscope() {
         </ThemedView>
       </SafeAreaView>
     </ThemedView>
+  );
+}
+
+// The hub is gated, but this page can also be opened directly by its address.
+export default function SearchMediscope() {
+  return (
+    <PermissionGate permission="mediscope.view" featureName="MediScope">
+      <SearchMediscopeContent />
+    </PermissionGate>
   );
 }

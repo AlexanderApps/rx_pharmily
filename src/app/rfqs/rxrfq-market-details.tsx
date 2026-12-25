@@ -1,3 +1,4 @@
+import PermissionGate from "@/shared/components/permission-gate";
 import { useTheme } from "@/shared/hooks/use-theme";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useMemo, useState, useRef } from "react";
@@ -488,4 +489,11 @@ const RxMarketplaceDetailScreen: React.FC = () => {
   );
 };
 
-export default RxMarketplaceDetailScreen;
+// The hub is gated, but this page can also be opened directly by its address.
+export default function RxRfqMarketDetailsPage() {
+  return (
+    <PermissionGate permission="rxrfq.view" featureName="RxRFQ">
+      <RxMarketplaceDetailScreen />
+    </PermissionGate>
+  );
+}

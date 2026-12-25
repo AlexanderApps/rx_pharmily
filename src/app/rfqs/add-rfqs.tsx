@@ -1,3 +1,4 @@
+import PermissionGate from "@/shared/components/permission-gate";
 import { View, Text } from "react-native";
 import { ThemedView } from "@/shared/components/themed-view";
 import RxRfqsRequestForm from "@/features/rxrfqs/components/rxrfq-req-form";
@@ -9,7 +10,7 @@ import { toast } from "@/shared/hooks/use-toast";
 import { useTheme } from "@/shared/hooks/use-theme";
 import DetailSkeleton from "@/shared/components/detail-skeleton";
 
-export default function AddRxRfqRequest() {
+function AddRxRfqRequestContent() {
   // If an id is present we're editing an existing (draft) RFQ, otherwise
   // we're creating a brand new one.
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -74,3 +75,14 @@ export default function AddRxRfqRequest() {
   );
 }
 
+// Only creating is gated: with an id this edits the user's own item, which they keep
+// access to even if their permissions change later.
+export default function AddRxRfqRequest() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  if (id) return <AddRxRfqRequestContent />;
+  return (
+    <PermissionGate permission="rxrfq.create" featureName="RxRFQ">
+      <AddRxRfqRequestContent />
+    </PermissionGate>
+  );
+}

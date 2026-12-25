@@ -1,3 +1,4 @@
+import PermissionGate from "@/shared/components/permission-gate";
 import { View, Text } from "react-native";
 import { ThemedView } from "@/shared/components/themed-view";
 import MediscopeRequestForm from "@/features/mediscope/components/mediscope-req-form";
@@ -9,7 +10,7 @@ import { toast } from "@/shared/hooks/use-toast";
 import { useTheme } from "@/shared/hooks/use-theme";
 import DetailSkeleton from "@/shared/components/detail-skeleton";
 
-export default function AddMediScopeRequest() {
+function AddMediScopeRequestContent() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { colors } = useTheme();
   const requests = useMediscopeStore((state) => state.requests);
@@ -72,5 +73,17 @@ export default function AddMediScopeRequest() {
         isEdit={!!existing}
       />
     </ThemedView>
+  );
+}
+
+// Only creating is gated: with an id this edits the user's own item, which they keep
+// access to even if their permissions change later.
+export default function AddMediScopeRequest() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  if (id) return <AddMediScopeRequestContent />;
+  return (
+    <PermissionGate permission="mediscope.create" featureName="MediScope">
+      <AddMediScopeRequestContent />
+    </PermissionGate>
   );
 }

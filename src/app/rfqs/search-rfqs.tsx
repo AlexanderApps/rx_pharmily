@@ -1,3 +1,4 @@
+import PermissionGate from "@/shared/components/permission-gate";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { router } from "expo-router";
 import { Pressable, TextInput, Platform} from "react-native";
@@ -17,7 +18,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import Input from "@/shared/components/input";
 import RfqsFilterMenu from "@/features/rxrfqs/components/rxrfq-search-filters";
 
-export default function SearchRfqsContent() {
+function SearchRfqsScreenContent() {
   const filterModalRef = useRef<BottomSheetModal>(null);
   const searchInputRef = useRef<TextInput>(null);
   const [search, setSearch] = useState("");
@@ -222,5 +223,14 @@ export default function SearchRfqsContent() {
         </ThemedView>
       </SafeAreaView>
     </ThemedView>
+  );
+}
+
+// The hub is gated, but this page can also be opened directly by its address.
+export default function SearchRfqsContent() {
+  return (
+    <PermissionGate permission="rxrfq.view" featureName="RxRFQ">
+      <SearchRfqsScreenContent />
+    </PermissionGate>
   );
 }

@@ -1,3 +1,4 @@
+import PermissionGate from "@/shared/components/permission-gate";
 import { useMemo, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { Pressable, Platform} from "react-native";
@@ -26,7 +27,7 @@ import {
 // same threshold, kept as the one quick filter inline here.
 const EXPIRING_SOON_DAYS = 30;
 
-export default function Donations() {
+function DonationsContent() {
   const { colors } = useTheme();
   const breakpoint = useBreakpoint();
   const hasPermission = usePermissionsStore((state) => state.hasPermission);
@@ -237,5 +238,14 @@ export default function Donations() {
         )}
       </SafeAreaView>
     </ThemedView>
+  );
+}
+
+// The hub is gated, but this page can also be opened directly by its address.
+export default function Donations() {
+  return (
+    <PermissionGate permission="donations.view" featureName="Donations">
+      <DonationsContent />
+    </PermissionGate>
   );
 }

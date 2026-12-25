@@ -1,3 +1,4 @@
+import PermissionGate from "@/shared/components/permission-gate";
 import { useMemo, useState } from "react";
 import { router } from "expo-router";
 import { Pressable, Platform} from "react-native";
@@ -19,7 +20,7 @@ import JobListContainer from "@/features/rxjobs/components/job-list-container";
 import { useRxJobsStore } from "@/features/rxjobs/hooks/use-rxjobs-data";
 import { JobUrgency } from "@/features/rxjobs/types/rxjobs.types";
 
-export default function ListJobs() {
+function ListJobsContent() {
   const { colors } = useTheme();
   const breakpoint = useBreakpoint();
   const hasPermission = usePermissionsStore((state) => state.hasPermission);
@@ -157,5 +158,14 @@ export default function ListJobs() {
         </ThemedView>
       </SafeAreaView>
     </ThemedView>
+  );
+}
+
+// The hub is gated, but this page can also be opened directly by its address.
+export default function ListJobs() {
+  return (
+    <PermissionGate permission="jobs.view" featureName="Jobs">
+      <ListJobsContent />
+    </PermissionGate>
   );
 }

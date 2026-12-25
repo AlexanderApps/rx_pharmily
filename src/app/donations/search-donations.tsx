@@ -1,3 +1,4 @@
+import PermissionGate from "@/shared/components/permission-gate";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { router } from "expo-router";
 import { Pressable, TextInput, Platform} from "react-native";
@@ -25,7 +26,7 @@ import Input from "@/shared/components/input";
 // batch, not just whether the whole thing is about to expire.
 const EXPIRING_SOON_DAYS = 30;
 
-export default function SearchDonationsContent() {
+function SearchDonationsScreenContent() {
   const filterModalRef = useRef<BottomSheetModal>(null);
   const searchInputRef = useRef<TextInput>(null);
   const [search, setSearch] = useState("");
@@ -218,5 +219,14 @@ export default function SearchDonationsContent() {
         </ThemedView>
       </SafeAreaView>
     </ThemedView>
+  );
+}
+
+// The hub is gated, but this page can also be opened directly by its address.
+export default function SearchDonationsContent() {
+  return (
+    <PermissionGate permission="donations.view" featureName="Donations">
+      <SearchDonationsScreenContent />
+    </PermissionGate>
   );
 }

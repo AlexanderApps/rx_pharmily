@@ -1,3 +1,4 @@
+import PermissionGate from "@/shared/components/permission-gate";
 import React, { useEffect, useMemo, useState, useRef } from "react";
 import { View, Text, Pressable, ScrollView, TextInput, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -50,7 +51,7 @@ const JOB_STATUS_META: Record<
 // incorrectly blocked from ever seeing this screen's real content.
 // job-details.tsx itself is untouched and remains the real management
 // view; this file is now what it always should have been.
-export default function JobMarketDetailsScreen() {
+function JobMarketDetailsScreenContent() {
   const { colors } = useTheme();
   const breakpoint = useBreakpoint();
   // Full-screen web only: header + two columns. Phones keep the original layout.
@@ -510,5 +511,14 @@ export default function JobMarketDetailsScreen() {
         }}
       />
     </SafeAreaView>
+  );
+}
+
+// The hub is gated, but this page can also be opened directly by its address.
+export default function JobMarketDetailsScreen() {
+  return (
+    <PermissionGate permission="jobs.view" featureName="Jobs">
+      <JobMarketDetailsScreenContent />
+    </PermissionGate>
   );
 }

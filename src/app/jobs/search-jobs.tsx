@@ -1,3 +1,4 @@
+import PermissionGate from "@/shared/components/permission-gate";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { router } from "expo-router";
 import { Pressable, ScrollView, Text, TextInput, View, Platform} from "react-native";
@@ -24,7 +25,7 @@ const JOB_TYPES: JobType[] = [
   "Hospital Specialist",
 ];
 
-export default function SearchJobs() {
+function SearchJobsContent() {
   const searchInputRef = useRef<TextInput>(null);
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState<JobType | null>(null);
@@ -221,5 +222,14 @@ export default function SearchJobs() {
         </ThemedView>
       </SafeAreaView>
     </ThemedView>
+  );
+}
+
+// The hub is gated, but this page can also be opened directly by its address.
+export default function SearchJobs() {
+  return (
+    <PermissionGate permission="jobs.view" featureName="Jobs">
+      <SearchJobsContent />
+    </PermissionGate>
   );
 }

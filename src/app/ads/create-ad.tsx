@@ -1,3 +1,4 @@
+import PermissionGate from "@/shared/components/permission-gate";
 import React, { useMemo, useState } from "react";
 import {
   View,
@@ -37,7 +38,7 @@ const CATEGORIES: { value: AdCategory; label: string; icon: string }[] = [
   { value: "other", label: "Other", icon: "dots-horizontal" },
 ];
 
-export default function CreateAdScreen() {
+function CreateAdScreenContent() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const currentUserId = useAuthStore((state) => state.user?.id);
@@ -467,3 +468,15 @@ export default function CreateAdScreen() {
 const styles = StyleSheet.create({
   flex1: { flex: 1 },
 });
+
+// Only creating is gated: with an id this edits the user's own item, which they keep
+// access to even if their permissions change later.
+export default function CreateAdScreen() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  if (id) return <CreateAdScreenContent />;
+  return (
+    <PermissionGate permission="ads.create" featureName="Ads">
+      <CreateAdScreenContent />
+    </PermissionGate>
+  );
+}

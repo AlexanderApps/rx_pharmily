@@ -1,3 +1,4 @@
+import PermissionGate from "@/shared/components/permission-gate";
 import React, { useMemo, useRef } from "react";
 import { View, Text, Pressable, ScrollView, Share, Platform} from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -28,7 +29,7 @@ import { buildDonationItemListHtml } from "@/features/donations/utils/donation-p
 
 // Public view — anyone browsing the market lands here. Owners are routed to
 // /donations/donation-details for management instead.
-export default function DonationMarketDetailsScreen() {
+function DonationMarketDetailsScreenContent() {
   const { colors } = useTheme();
   const breakpoint = useBreakpoint();
   const webDetail = Platform.OS === "web" && breakpoint !== "compact";
@@ -476,5 +477,14 @@ export default function DonationMarketDetailsScreen() {
         }}
       />
     </SafeAreaView>
+  );
+}
+
+// The hub is gated, but this page can also be opened directly by its address.
+export default function DonationMarketDetailsScreen() {
+  return (
+    <PermissionGate permission="donations.view" featureName="Donations">
+      <DonationMarketDetailsScreenContent />
+    </PermissionGate>
   );
 }

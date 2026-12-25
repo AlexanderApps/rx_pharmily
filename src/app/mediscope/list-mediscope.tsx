@@ -1,3 +1,4 @@
+import PermissionGate from "@/shared/components/permission-gate";
 import { useMemo, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { Pressable, Platform} from "react-native";
@@ -24,7 +25,7 @@ import {
 // Matches RxRFQ's own "Closing Soon" quick filter, same threshold.
 const CLOSING_SOON_DAYS = 7;
 
-export default function ListMediscope() {
+function ListMediscopeContent() {
   const { colors } = useTheme();
   const breakpoint = useBreakpoint();
   const hasPermission = usePermissionsStore((state) => state.hasPermission);
@@ -174,5 +175,14 @@ export default function ListMediscope() {
         </ThemedView>
       </SafeAreaView>
     </ThemedView>
+  );
+}
+
+// The hub is gated, but this page can also be opened directly by its address.
+export default function ListMediscope() {
+  return (
+    <PermissionGate permission="mediscope.view" featureName="MediScope">
+      <ListMediscopeContent />
+    </PermissionGate>
   );
 }

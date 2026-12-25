@@ -1,3 +1,4 @@
+import PermissionGate from "@/shared/components/permission-gate";
 import React, { useMemo, useState } from "react";
 import {
   View,
@@ -65,7 +66,7 @@ function initialsFromCompany(name: string) {
     .toUpperCase();
 }
 
-export default function PostJobScreen() {
+function PostJobScreenContent() {
   const { colors } = useTheme();
   const { id } = useLocalSearchParams<{ id?: string }>();
 
@@ -571,5 +572,17 @@ export default function PostJobScreen() {
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
+  );
+}
+
+// Only creating is gated: with an id this edits the user's own item, which they keep
+// access to even if their permissions change later.
+export default function PostJobScreen() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  if (id) return <PostJobScreenContent />;
+  return (
+    <PermissionGate permission="jobs.post" featureName="Jobs">
+      <PostJobScreenContent />
+    </PermissionGate>
   );
 }

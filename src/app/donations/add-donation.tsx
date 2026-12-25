@@ -1,3 +1,4 @@
+import PermissionGate from "@/shared/components/permission-gate";
 import { View, Text } from "react-native";
 import { ThemedView } from "@/shared/components/themed-view";
 import AddDonationForm from "@/features/donations/components/temp/add-donation-form";
@@ -9,7 +10,7 @@ import { toast } from "@/shared/hooks/use-toast";
 import { useTheme } from "@/shared/hooks/use-theme";
 import DetailSkeleton from "@/shared/components/detail-skeleton";
 
-export default function AddDonation() {
+function AddDonationContent() {
   // If an id is present we're editing an existing donation, otherwise we're
   // creating a brand new one.
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -74,5 +75,17 @@ export default function AddDonation() {
         isLoading={false}
       />
     </ThemedView>
+  );
+}
+
+// Only creating is gated: with an id this edits the user's own item, which they keep
+// access to even if their permissions change later.
+export default function AddDonation() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  if (id) return <AddDonationContent />;
+  return (
+    <PermissionGate permission="donations.create" featureName="Donations">
+      <AddDonationContent />
+    </PermissionGate>
   );
 }
