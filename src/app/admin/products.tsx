@@ -16,6 +16,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useTheme } from "@/shared/hooks/use-theme";
 import ScreenHeader from "@/shared/components/screen-header";
+import DataTable from "@/shared/components/data-table";
+import type { DataTableColumn } from "@/shared/components/data-table";
+import Badge from "@/shared/components/badge";
+import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
 import { confirm } from "@/shared/hooks/use-confirm";
 import { toast } from "@/shared/hooks/use-toast";
 import StatusFilterTabs from "@/shared/components/status-filter-tabs";
@@ -28,6 +32,9 @@ import { useReferenceDataStore } from "@/features/reference-data/hooks/use-refer
 
 export default function AdminProductsScreen() {
   const { colors } = useTheme();
+  const breakpoint = useBreakpoint();
+  // Full-screen web shows a table; phones and compact web keep the card list.
+  const webTable = Platform.OS === "web" && breakpoint !== "compact";
   const isAdmin = useAuthStore((state) => isAdminRole(state.profile?.accountRole));
   const isSuperadmin = useAuthStore((state) => isSuperadminRole(state.profile?.accountRole));
 
@@ -210,6 +217,61 @@ export default function AdminProductsScreen() {
     toast.success("Products merged.");
   };
 
+  const productColumns: DataTableColumn<Product>[] = [
+    {
+      key: "name",
+      label: "Product",
+      flex: 2,
+      minWidth: 220,
+      render: (p) => (
+        <View className="flex-row items-center gap-2">
+          <Text numberOfLines={1} className="text-[13px] font-semibold" style={{ color: colors.text, opacity: p.deletedAt ? 0.6 : 1 }}>
+            {p.name}
+          </Text>
+          {p.deletedAt ? <Badge label="Deleted" tone="error" size="sm" /> : null}
+        </View>
+      ),
+    },
+    { key: "generic", label: "Generic name", flex: 1, minWidth: 140, render: (p) => p.genericName || "\u2014" },
+    { key: "strength", label: "Strength", width: 110, render: (p) => p.strength || "\u2014" },
+    { key: "form", label: "Form", width: 120, render: (p) => p.dosageForm || "\u2014" },
+    { key: "category", label: "Category", flex: 1, minWidth: 140, render: (p) => p.category || "Uncategorized" },
+    {
+      key: "actions",
+      label: "",
+      width: 128,
+      align: "right",
+      render: (p) => (
+        <View className="flex-row items-center justify-end gap-1">
+          {p.deletedAt ? (
+            <>
+              <Pressable onPress={() => handleRestore(p)} hitSlop={6} className="p-1.5" accessibilityLabel="Restore product">
+                <MaterialCommunityIcons name="backup-restore" size={18} color={colors.textSecondary} />
+              </Pressable>
+              {isSuperadmin && (
+                <Pressable onPress={() => handleHardDelete(p)} hitSlop={6} className="p-1.5" accessibilityLabel="Delete permanently">
+                  <MaterialCommunityIcons name="delete-forever-outline" size={18} color={colors.error} />
+                </Pressable>
+              )}
+            </>
+          ) : (
+            <>
+              <Pressable onPress={() => openMerge(p)} hitSlop={6} className="p-1.5" accessibilityLabel="Merge product">
+                <MaterialCommunityIcons name="call-merge" size={18} color={colors.textSecondary} />
+              </Pressable>
+              <Pressable onPress={() => openEdit(p)} hitSlop={6} className="p-1.5" accessibilityLabel="Edit product">
+                <MaterialCommunityIcons name="pencil-outline" size={18} color={colors.textSecondary} />
+              </Pressable>
+              <Pressable onPress={() => handleDelete(p)} hitSlop={6} className="p-1.5" accessibilityLabel="Delete product">
+                <MaterialCommunityIcons name="trash-can-outline" size={18} color={colors.error} />
+              </Pressable>
+            </>
+          )}
+        </View>
+      ),
+    },
+  ];
+
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.background }}>
       {/* Header */}
@@ -228,7 +290,7 @@ export default function AdminProductsScreen() {
       />
 
       {/* Search */}
-      <View className="flex-row items-center gap-2 px-4 pt-3 pb-1">
+      <View className="flex-row items-center gap-2 px-4 pt-3 pb-1" style={webTable ? { paddingHorizontal: 24 } : undefined}>
         <View
           className="flex-1 flex-row items-center gap-2 rounded-[10px] px-3 py-2"
           style={{ backgroundColor: colors.backgroundElement }}
@@ -257,6 +319,22 @@ export default function AdminProductsScreen() {
         />
       )}
 
+      {webTable ? (
+        <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 12 }}>
+          <DataTable<Product>
+            accessibilityLabel="Product catalog"
+            rows={results}
+            rowKey={(p) => p.id}
+            density="comfortable"
+            emptyState={
+              <Text className="text-center py-6" style={{ color: colors.textSecondary }}>
+                No matching products.
+              </Text>
+            }
+            columns={productColumns}
+          />
+        </ScrollView>
+      ) : (
       <FlatList
         data={results}
         keyExtractor={(item) => item.id}
@@ -346,6 +424,7 @@ export default function AdminProductsScreen() {
           );
         }}
       />
+      )}
 
       {/* Create / Edit form modal */}
       <Modal
