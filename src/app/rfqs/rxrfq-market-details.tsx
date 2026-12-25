@@ -8,6 +8,11 @@ import {
   Pressable,
   Share, Platform} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { ThemedView } from "@/shared/components/themed-view";
+import PageHeader from "@/shared/components/page-header";
+import MaxWidthLayout from "@/shared/components/max-width-layout";
+import { HubLayout, HubCard } from "@/shared/components/web-hub";
+import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
 import { format } from "timeago.js";
 import {
   Card,
@@ -32,6 +37,8 @@ import DetailSkeleton from "@/shared/components/detail-skeleton";
 
 const RxMarketplaceDetailScreen: React.FC = () => {
   const { colors } = useTheme();
+  const breakpoint = useBreakpoint();
+  const webDetail = Platform.OS === "web" && breakpoint !== "compact";
   const router = useRouter();
   const toggleBookmark = useBookmarksStore((state) => state.toggleBookmark);
   const shareToChatRef = useRef<ShareToChatSheetRef>(null);
@@ -56,7 +63,9 @@ const RxMarketplaceDetailScreen: React.FC = () => {
     return incotermList.find((option) => option.code === item?.incoterms);
   }, [incotermList, item?.incoterms]);
   const hasPermission = usePermissionsStore((state) => state.hasPermission);
-  const hasFetchedPermissions = usePermissionsStore((state) => state.hasFetched);
+  const canRespondPermission = usePermissionsStore(
+    (state) => !state.hasFetched || state.hasPermission("rxrfq.respond")
+  );
 
   if (!item) {
     if (isLoadingRfqs) {
@@ -124,58 +133,8 @@ const RxMarketplaceDetailScreen: React.FC = () => {
         });
   };
 
-  return (
-    <SafeAreaView
-      className="flex-1"
-      style={{ backgroundColor: colors.background }}
-    >
-      {/* Nav bar */}
-      <View className="flex-row items-center px-4 py-3 border-b-[0.5px] gap-3" style={{ borderBottomColor: colors.border }}>
-        {Platform.OS !== "web" && (
-        <Pressable
-          onPress={() => router.back()}
-          className="w-9 h-9 justify-center items-center"
-          hitSlop={8}
-        >
-          <Ionicons name="arrow-back-outline" size={22} color={colors.text} />
-        </Pressable>
-        )}
-        <View className="flex-1">
-          <Text className="text-[15px] font-medium" style={{ color: colors.text }}>
-            {item.code}
-          </Text>
-          <Text className="text-xs mt-px" style={{ color: colors.textSecondary }}>
-            {format(item.publishedAt)}
-          </Text>
-        </View>
-        <Pressable
-          onPress={() => shareToChatRef.current?.present()}
-          className="w-9 h-9 justify-center items-center"
-          hitSlop={8}
-        >
-          <MaterialCommunityIcons name="share-outline" size={21} color={colors.text} />
-        </Pressable>
-        {/* Status pill */}
-        <View
-          className="px-2.5 py-1 rounded-full"
-          style={{ backgroundColor: colors.success + "20" }}
-        >
-          <Text className="text-xs font-medium capitalize" style={{ color: colors.success }}>
-            {item.status}
-          </Text>
-        </View>
-      </View>
-
-      <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16 }}
-        showsVerticalScrollIndicator={false}
-      >
-        <ModerationControl
-          contentType="rxrfq"
-          isRemoved={item.isRemoved}
-          removedReason={item.removedReason}
-        />
-
+  const heroBlock = (
+    <>
         {/* Facility hero block */}
         <View className="flex-row items-center gap-3 mb-3">
           <ClickableAvatar
@@ -206,14 +165,22 @@ const RxMarketplaceDetailScreen: React.FC = () => {
             </View>
           </View>
         </View>
+    </>
+  );
 
+  const descriptionBlock = (
+    <>
         {/* Description */}
         {item.description ? (
           <Text className="text-sm leading-5 mb-5" style={{ color: colors.textSecondary }}>
             {item.description}
           </Text>
         ) : null}
+    </>
+  );
 
+  const categoriesBlock = (
+    <>
         {/* Categories */}
         {item.categories.length > 0 && (
           <View className="flex-row flex-wrap gap-1.5 mb-5">
@@ -233,7 +200,11 @@ const RxMarketplaceDetailScreen: React.FC = () => {
             ))}
           </View>
         )}
+    </>
+  );
 
+  const deliveryBlock = (
+    <>
         {/* ── Delivery & Deadlines ── */}
         <SectionHeader title="Delivery & deadlines" />
         <Card>
@@ -289,14 +260,22 @@ const RxMarketplaceDetailScreen: React.FC = () => {
           />
           <InfoRow icon="cash" label="Currency" value={item.currency || "-"} />
         </Card>
+    </>
+  );
 
+  const termsBlock = (
+    <>
         {/* ── Terms & Conditions ── */}
         <SectionHeader title="Terms & conditions" />
         <TermsCard
           termsOfService={item.termsOfService}
           comment={item.comment}
         />
+    </>
+  );
 
+  const productsBlock = (
+    <>
         {/* ── Product items ── */}
         <SectionHeader title={`Products (${item.items.length})`} />
         <Card>
@@ -309,6 +288,169 @@ const RxMarketplaceDetailScreen: React.FC = () => {
             />
           ))}
         </Card>
+    </>
+  );
+
+  const handleSubmitResponse = () => {
+    if (item.isRemoved) {
+      toast.error("This RFQ has been removed and can no longer be responded to.");
+      return;
+    }
+    if (!hasPermission("rxrfq.respond")) {
+      toast.error("Responding to an RxRFQ requires a verified professional account.");
+      return;
+    }
+    router.push({ pathname: "/rfqs/response-rfqs", params: { id: item.id } });
+  };
+
+  const handleToggleBookmark = () =>
+    toggleBookmark("rxrfq", item.id, {
+      code: item.code,
+      title: facilityName,
+      subtitle: `${item.productCount} item${item.productCount === 1 ? "" : "s"}`,
+      status: item.status,
+    });
+
+  if (webDetail) {
+    const actionRow = (icon: keyof typeof MaterialCommunityIcons.glyphMap, label: string, onPress: () => void, active?: boolean) => (
+      <Pressable
+        onPress={onPress}
+        className="h-10 rounded-[10px] border flex-row items-center justify-center gap-2"
+        style={{ borderColor: colors.border, backgroundColor: colors.surface }}
+      >
+        <MaterialCommunityIcons name={icon} size={16} color={active ? colors.primary : colors.textSecondary} />
+        <Text className="text-[13px] font-medium" style={{ color: colors.text }}>{label}</Text>
+      </Pressable>
+    );
+    return (
+      <ThemedView type="canvas" className="flex-1">
+        <SafeAreaView className="flex-1" edges={["top", "left", "right"]}>
+          <PageHeader
+            title={item.code}
+            subtitle={`${facilityName} · Published ${format(item.publishedAt)}`}
+            breadcrumbs={[]}
+            actions={
+              <View
+                className="px-2.5 py-1 rounded-full"
+                style={{ backgroundColor: colors.success + "20" }}
+              >
+                <Text className="text-xs font-medium capitalize" style={{ color: colors.success }}>
+                  {item.status}
+                </Text>
+              </View>
+            }
+            contentSize="standard"
+          />
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 24, paddingBottom: 48 }}>
+            <MaxWidthLayout size="standard">
+              <ModerationControl contentType="rxrfq" isRemoved={item.isRemoved} removedReason={item.removedReason} />
+              <HubLayout
+                main={
+                  <>
+                    {heroBlock}
+                    {descriptionBlock}
+                    {categoriesBlock}
+                    {productsBlock}
+                  </>
+                }
+                rail={
+                  <>
+                    <HubCard title="Actions" padded>
+                      <View style={{ gap: 8 }}>
+                        {canRespondPermission ? (
+                          <Pressable
+                            onPress={handleSubmitResponse}
+                            className="h-11 rounded-[10px] flex-row items-center justify-center gap-2"
+                            style={{ backgroundColor: colors.primary }}
+                          >
+                            <MaterialCommunityIcons name="reply-outline" size={16} color="#fff" />
+                            <Text className="text-white text-[14px] font-semibold">Submit response</Text>
+                          </Pressable>
+                        ) : null}
+                        {actionRow("message-text-outline", "Contact facility", handleContact)}
+                        {actionRow("share-outline", "Share to chat", () => shareToChatRef.current?.present())}
+                        {actionRow(isBookmarked ? "bookmark" : "bookmark-outline", isBookmarked ? "Bookmarked" : "Bookmark", handleToggleBookmark, isBookmarked)}
+                      </View>
+                    </HubCard>
+                    {deliveryBlock}
+                    {termsBlock}
+                  </>
+                }
+              />
+            </MaxWidthLayout>
+          </ScrollView>
+          <ShareToChatSheet
+            ref={shareToChatRef}
+            entity={{ type: "rfq", id: item.id, code: item.code, title: facilityName, subtitle: `${item.productCount} item${item.productCount === 1 ? "" : "s"}`, status: item.status }}
+          />
+        </SafeAreaView>
+      </ThemedView>
+    );
+  }
+
+  return (
+    <SafeAreaView
+      className="flex-1"
+      style={{ backgroundColor: colors.background }}
+    >
+      {/* Nav bar */}
+      <View className="flex-row items-center px-4 py-3 border-b-[0.5px] gap-3" style={{ borderBottomColor: colors.border }}>
+        {Platform.OS !== "web" && (
+        <Pressable
+          onPress={() => router.back()}
+          className="w-9 h-9 justify-center items-center"
+          hitSlop={8}
+        >
+          <Ionicons name="arrow-back-outline" size={22} color={colors.text} />
+        </Pressable>
+        )}
+        <View className="flex-1">
+          <Text className="text-[15px] font-medium" style={{ color: colors.text }}>
+            {item.code}
+          </Text>
+          <Text className="text-xs mt-px" style={{ color: colors.textSecondary }}>
+            {format(item.publishedAt)}
+          </Text>
+        </View>
+        <Pressable
+          onPress={() => shareToChatRef.current?.present()}
+          className="w-9 h-9 justify-center items-center"
+          hitSlop={8}
+        >
+          <MaterialCommunityIcons name="share-outline" size={21} color={colors.text} />
+        </Pressable>
+        {/* Status pill */}
+        <View
+          className="px-2.5 py-1 rounded-full"
+          style={{ backgroundColor: colors.success + "20" }}
+        >
+          <Text className="text-xs font-medium capitalize" style={{ color: colors.success }}>
+            {item.status}
+          </Text>
+        </View>
+      </View>
+
+      <ScrollView
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16 }}
+        showsVerticalScrollIndicator={false}
+      >
+        <ModerationControl
+          contentType="rxrfq"
+          isRemoved={item.isRemoved}
+          removedReason={item.removedReason}
+        />
+
+        {heroBlock}
+
+        {descriptionBlock}
+
+        {categoriesBlock}
+
+        {deliveryBlock}
+
+        {termsBlock}
+
+        {productsBlock}
 
         {/* Bottom padding for FAB */}
         <View style={{ height: 100 }} />
@@ -317,32 +459,11 @@ const RxMarketplaceDetailScreen: React.FC = () => {
       {/* FAB group */}
       <FabGroup
         isBookmarked={isBookmarked}
-        showSubmit={!hasFetchedPermissions || hasPermission("rxrfq.respond")}
-        onSubmit={() => {
-          if (item.isRemoved) {
-            toast.error("This RFQ has been removed and can no longer be responded to.");
-            return;
-          }
-          if (!hasPermission("rxrfq.respond")) {
-            toast.error("Responding to an RxRFQ requires a verified professional account.");
-            return;
-          }
-          router.push({
-            pathname: "/rfqs/response-rfqs",
-            params: { id: item.id },
-          });
-        }}
+        showSubmit={canRespondPermission}
+        onSubmit={handleSubmitResponse}
         onContact={handleContact}
         onShare={handleShare}
-        onBookmark={() =>
-          item &&
-          toggleBookmark("rxrfq", item.id, {
-            code: item.code,
-            title: facilityName,
-            subtitle: `${item.productCount} item${item.productCount === 1 ? "" : "s"}`,
-            status: item.status,
-          })
-        }
+        onBookmark={handleToggleBookmark}
       />
 
       <ShareToChatSheet

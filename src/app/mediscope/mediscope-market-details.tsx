@@ -2,6 +2,11 @@ import React, { useMemo, useRef } from "react";
 import { View, Text, Pressable, ScrollView, Share, Platform} from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { ThemedView } from "@/shared/components/themed-view";
+import PageHeader from "@/shared/components/page-header";
+import MaxWidthLayout from "@/shared/components/max-width-layout";
+import { HubLayout, HubStats } from "@/shared/components/web-hub";
+import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { format } from "timeago.js";
@@ -25,6 +30,8 @@ import { buildMediscopeSummaryHtml } from "@/features/mediscope/utils/mediscope-
 // /mediscope/mediscope-details for management instead.
 export default function MediscopeMarketDetailsScreen() {
   const { colors } = useTheme();
+  const breakpoint = useBreakpoint();
+  const webDetail = Platform.OS === "web" && breakpoint !== "compact";
   const { id } = useLocalSearchParams<{ id: string }>();
 
   const requests = useMediscopeStore((state) => state.requests);
@@ -42,7 +49,7 @@ export default function MediscopeMarketDetailsScreen() {
     () => (id ? (responsesByRequest[id] ?? []) : []),
     [responsesByRequest, id],
   );
-  const hasPermission = usePermissionsStore((state) => state.hasPermission);
+  const canRespondPermission = usePermissionsStore((state) => state.hasPermission("mediscope.respond"));
 
   if (!request) {
     if (isLoadingRequests) {
@@ -61,7 +68,7 @@ export default function MediscopeMarketDetailsScreen() {
     );
   }
 
-  const canRespond = request.status === "published" && !request.isRemoved && hasPermission("mediscope.respond");
+  const canRespond = request.status === "published" && !request.isRemoved && canRespondPermission;
 
   const handleSubmitResponse = async (data: MediscopeResponseFormData) => {
     const ok = await addResponse(data);
@@ -82,30 +89,100 @@ export default function MediscopeMarketDetailsScreen() {
     } catch {}
   };
 
-  return (
-    <SafeAreaView className="flex-1" style={{ backgroundColor: colors.background }}>
-      {/* Navbar */}
-      <View
-        className="flex-row items-center px-4 py-3 border-b gap-3"
-        style={{ borderBottomColor: colors.border }}
-      >
-        {Platform.OS !== "web" && (
-        <Pressable
-          onPress={() => router.back()}
-          className="w-9 h-9 justify-center items-center"
-          hitSlop={8}
-        >
-          <Ionicons name="arrow-back-outline" size={22} color={colors.text} />
-        </Pressable>
+  const imageTitle = (
+    <>
+        {request.imageUrl ? (
+          <LoadingImage
+            source={{ uri: request.imageUrl }}
+            style={{ width: "100%", height: 200, borderRadius: 16, marginBottom: 14 }}
+            resizeMode="cover"
+            expandable
+          />
+        ) : (
+          <MediscopeNamePlaceholder
+            product={request.product}
+            className="w-full h-[200px] rounded-2xl mb-3.5"
+            fontSize={24}
+          />
         )}
-        <View className="flex-1">
-          <Text className="text-[15px] font-medium" style={{ color: colors.text }}>
-            {request.code}
-          </Text>
-          <Text className="text-xs mt-0.5" style={{ color: colors.textSecondary }}>
-            {format(request.createdAt)}
-          </Text>
+
+        <Text className="text-[19px] font-bold mb-3" style={{ color: colors.text }}>
+          {request.product}
+        </Text>
+    </>
+  );
+
+  const heroBlock = (
+    <>
+        {/* Facility hero */}
+        <View className="flex-row items-center gap-2.5 mb-3.5">
+          <ClickableAvatar
+            entityType="facility"
+            entityId={request.facility}
+            name={request.facilityName}
+            avatarColor={colors.secondary}
+            subtitle="Posted this request"
+            size={44}
+          />
+          <View className="flex-1 gap-0.5">
+            <Text className="text-sm font-semibold" style={{ color: colors.text }}>
+              {request.facilityName}
+            </Text>
+            <View className="flex-row items-center gap-1">
+              <MaterialCommunityIcons
+                name="map-marker-outline"
+                size={13}
+                color={colors.textSecondary}
+              />
+              <Text className="text-xs" style={{ color: colors.textSecondary }}>
+                {request.facilityLocation}
+              </Text>
+            </View>
+          </View>
         </View>
+    </>
+  );
+
+  const commentBlock = (
+    <>
+        {request.comment ? (
+          <Text
+            className="text-sm leading-5 mb-3.5"
+            style={{ color: colors.textSecondary }}
+          >
+            {request.comment}
+          </Text>
+        ) : null}
+    </>
+  );
+
+  const deadlineBlock = (
+    <>
+        {request.submissionDeadline && (
+          <View
+            className="flex-row items-center gap-1.5 rounded-[10px] px-3 py-2.5"
+            style={{ backgroundColor: colors.warning + "14" }}
+          >
+            <MaterialCommunityIcons
+              name="calendar-clock-outline"
+              size={14}
+              color={colors.warning}
+            />
+            <Text className="text-xs font-semibold" style={{ color: colors.warning }}>
+              Responses needed by{" "}
+              {new Date(request.submissionDeadline).toLocaleDateString(undefined, {
+                day: "2-digit",
+                month: "short",
+                year: "numeric",
+              })}
+            </Text>
+          </View>
+        )}
+    </>
+  );
+
+  const headerActions = (
+    <>
         <PrintButton
           variant="icon"
           fileName={`MediScope-${request.code}`}
@@ -144,6 +221,95 @@ export default function MediscopeMarketDetailsScreen() {
             color={isBookmarked ? colors.primary : colors.textSecondary}
           />
         </Pressable>
+    </>
+  );
+
+  const respondButton = (
+    <>
+          <Pressable
+            onPress={() => responseSheetRef.current?.present()}
+            className="h-12 rounded-[14px] flex-row items-center justify-center gap-2"
+            style={{ backgroundColor: colors.primary }}
+          >
+            <MaterialCommunityIcons name="reply-outline" size={18} color="#fff" />
+            <Text className="text-white text-[15px] font-semibold">Respond</Text>
+          </Pressable>
+    </>
+  );
+
+  if (webDetail) {
+    return (
+      <ThemedView type="canvas" className="flex-1">
+        <SafeAreaView className="flex-1" edges={["top", "left", "right"]}>
+          <PageHeader
+            title={request.product}
+            subtitle={`${request.code} · ${request.facilityName} · Posted ${format(request.createdAt)}`}
+            breadcrumbs={[]}
+            actions={<View style={{ flexDirection: "row", gap: 4 }}>{headerActions}</View>}
+            contentSize="standard"
+          />
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 24, paddingBottom: 48 }}>
+            <MaxWidthLayout size="standard">
+              <ModerationControl contentType="mediscope_request" isRemoved={request.isRemoved} removedReason={request.removedReason} />
+              <HubLayout
+                main={
+                  <>
+                    {imageTitle}
+                    {heroBlock}
+                    {commentBlock}
+                  </>
+                }
+                rail={
+                  <>
+                    {canRespond ? respondButton : null}
+                    <HubStats
+                      title="Details"
+                      items={[
+                        { label: "Status", value: request.status === "published" ? "Open" : request.status, tone: request.status === "published" ? "success" : "neutral" },
+                        { label: "Posted", value: format(request.createdAt) },
+                      ]}
+                    />
+                    {deadlineBlock}
+                  </>
+                }
+              />
+            </MaxWidthLayout>
+          </ScrollView>
+          <MediscopeResponseSheet ref={responseSheetRef} requestId={request.id} productName={request.product} onSubmit={handleSubmitResponse} onClose={() => {}} />
+          <ShareToChatSheet
+            ref={shareToChatRef}
+            entity={{ type: "mediscope", id: request.id, code: request.code, title: request.product, subtitle: request.facilityName, status: request.status }}
+          />
+        </SafeAreaView>
+      </ThemedView>
+    );
+  }
+
+  return (
+    <SafeAreaView className="flex-1" style={{ backgroundColor: colors.background }}>
+      {/* Navbar */}
+      <View
+        className="flex-row items-center px-4 py-3 border-b gap-3"
+        style={{ borderBottomColor: colors.border }}
+      >
+        {Platform.OS !== "web" && (
+        <Pressable
+          onPress={() => router.back()}
+          className="w-9 h-9 justify-center items-center"
+          hitSlop={8}
+        >
+          <Ionicons name="arrow-back-outline" size={22} color={colors.text} />
+        </Pressable>
+        )}
+        <View className="flex-1">
+          <Text className="text-[15px] font-medium" style={{ color: colors.text }}>
+            {request.code}
+          </Text>
+          <Text className="text-xs mt-0.5" style={{ color: colors.textSecondary }}>
+            {format(request.createdAt)}
+          </Text>
+        </View>
+        {headerActions}
       </View>
 
       <ScrollView contentContainerClassName="px-4 pt-4">
@@ -153,95 +319,20 @@ export default function MediscopeMarketDetailsScreen() {
           removedReason={request.removedReason}
         />
 
-        {request.imageUrl ? (
-          <LoadingImage
-            source={{ uri: request.imageUrl }}
-            style={{ width: "100%", height: 200, borderRadius: 16, marginBottom: 14 }}
-            resizeMode="cover"
-            expandable
-          />
-        ) : (
-          <MediscopeNamePlaceholder
-            product={request.product}
-            className="w-full h-[200px] rounded-2xl mb-3.5"
-            fontSize={24}
-          />
-        )}
+        {imageTitle}
 
-        <Text className="text-[19px] font-bold mb-3" style={{ color: colors.text }}>
-          {request.product}
-        </Text>
+        {heroBlock}
 
-        {/* Facility hero */}
-        <View className="flex-row items-center gap-2.5 mb-3.5">
-          <ClickableAvatar
-            entityType="facility"
-            entityId={request.facility}
-            name={request.facilityName}
-            avatarColor={colors.secondary}
-            subtitle="Posted this request"
-            size={44}
-          />
-          <View className="flex-1 gap-0.5">
-            <Text className="text-sm font-semibold" style={{ color: colors.text }}>
-              {request.facilityName}
-            </Text>
-            <View className="flex-row items-center gap-1">
-              <MaterialCommunityIcons
-                name="map-marker-outline"
-                size={13}
-                color={colors.textSecondary}
-              />
-              <Text className="text-xs" style={{ color: colors.textSecondary }}>
-                {request.facilityLocation}
-              </Text>
-            </View>
-          </View>
-        </View>
+        {commentBlock}
 
-        {request.comment ? (
-          <Text
-            className="text-sm leading-5 mb-3.5"
-            style={{ color: colors.textSecondary }}
-          >
-            {request.comment}
-          </Text>
-        ) : null}
-
-        {request.submissionDeadline && (
-          <View
-            className="flex-row items-center gap-1.5 rounded-[10px] px-3 py-2.5"
-            style={{ backgroundColor: colors.warning + "14" }}
-          >
-            <MaterialCommunityIcons
-              name="calendar-clock-outline"
-              size={14}
-              color={colors.warning}
-            />
-            <Text className="text-xs font-semibold" style={{ color: colors.warning }}>
-              Responses needed by{" "}
-              {new Date(request.submissionDeadline).toLocaleDateString(undefined, {
-                day: "2-digit",
-                month: "short",
-                year: "numeric",
-              })}
-            </Text>
-          </View>
-        )}
+        {deadlineBlock}
 
         <View className={canRespond ? "h-[100px]" : "h-6"} />
       </ScrollView>
 
       {canRespond && (
         <View className="absolute bottom-6 left-4 right-4">
-          <Pressable
-            onPress={() => responseSheetRef.current?.present()}
-            className="h-12 rounded-[14px] flex-row items-center justify-center gap-2"
-            style={{ backgroundColor: colors.primary }}
-          >
-            <MaterialCommunityIcons name="reply-outline" size={18} color="#fff" />
-            <Text className="text-white text-[15px] font-semibold">Respond</Text>
-          </Pressable>
+          {respondButton}
         </View>
       )}
 
