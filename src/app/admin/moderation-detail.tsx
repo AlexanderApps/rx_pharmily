@@ -218,7 +218,7 @@ export default function AdminModerationDetailScreen() {
   if (!entity) {
     return (
       <SafeAreaView className="flex-1" style={{ backgroundColor: colors.background }}>
-        <ScreenHeader title="Account Moderation" onBack={() => router.back()} />
+        <ScreenHeader inset={20} title="Account Moderation" onBack={() => router.back()} />
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator color={colors.textSecondary} />
         </View>
@@ -230,7 +230,7 @@ export default function AdminModerationDetailScreen() {
 
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.background }}>
-      <ScreenHeader title={entity.name} subtitle="Account moderation" onBack={() => router.back()} />
+      <ScreenHeader inset={20} title={entity.name} subtitle="Account moderation" onBack={() => router.back()} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 20 }}>
         <View
           className="flex-row items-center gap-2 px-3.5 py-3 rounded-xl"

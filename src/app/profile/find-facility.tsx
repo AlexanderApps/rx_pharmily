@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useTheme } from "@/shared/hooks/use-theme";
+import DesktopHeader from "@/shared/components/desktop-header";
 import EmptyState from "@/shared/components/empty-state";
 import { useAuthStore } from "@/features/auth/hooks/use-auth-data";
 import { useProfileStore } from "@/features/profile/hooks/use-profile-data";
@@ -60,14 +61,16 @@ export default function FindFacilityScreen() {
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.background }}>
       {/* Top Header Section */}
-      <View className="flex-row items-center gap-3 px-4 py-3 border-b-[0.5px]" style={{ borderBottomColor: colors.border }}>
-        {Platform.OS !== "web" && (
-        <Pressable onPress={() => router.back()} className="p-1">
-          <MaterialCommunityIcons name="arrow-left" size={22} color={colors.text} />
-        </Pressable>
-        )}
-        <Text className="text-[17px] font-bold" style={{ color: colors.text }}>Find a Facility</Text>
-      </View>
+      <DesktopHeader title="Find a Facility">
+        <View className="flex-row items-center gap-3 px-4 py-3 border-b-[0.5px]" style={{ borderBottomColor: colors.border }}>
+          {Platform.OS !== "web" && (
+          <Pressable onPress={() => router.back()} className="p-1">
+            <MaterialCommunityIcons name="arrow-left" size={22} color={colors.text} />
+          </Pressable>
+          )}
+          <Text className="text-[17px] font-bold" style={{ color: colors.text }}>Find a Facility</Text>
+        </View>
+      </DesktopHeader>
 
       {/* Verification Notice Banner */}
       {!isUserVerified && (

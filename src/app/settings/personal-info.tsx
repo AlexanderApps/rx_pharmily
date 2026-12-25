@@ -2,6 +2,7 @@ import React from "react";
 import { View, Text, ScrollView, Pressable, Platform} from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useTheme } from "@/shared/hooks/use-theme";
+import DesktopHeader from "@/shared/components/desktop-header";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { ThemedView } from "@/shared/components/themed-view";
@@ -26,24 +27,26 @@ export default function PersonalInfoScreen() {
     <ThemedView style={{ flex: 1 }}>
       <SafeAreaView style={{ flex: 1 }}>
         {/* Header Row */}
-        <View className="flex-row items-center px-4 py-3">
-          {Platform.OS !== "web" && (
-          <Pressable
-            onPress={() => router.back()}
-            className="p-1 mr-3"
-            style={({ pressed }) => (pressed ? { opacity: 0.7 } : undefined)}
-          >
-            <MaterialCommunityIcons
-              name="arrow-left"
-              size={24}
-              color={colors.text}
-            />
-          </Pressable>
-          )}
-          <Text className="text-xl font-semibold" style={{ color: colors.text }}>
-            Personal Information
-          </Text>
-        </View>
+        <DesktopHeader title="Personal Information">
+          <View className="flex-row items-center px-4 py-3">
+            {Platform.OS !== "web" && (
+            <Pressable
+              onPress={() => router.back()}
+              className="p-1 mr-3"
+              style={({ pressed }) => (pressed ? { opacity: 0.7 } : undefined)}
+            >
+              <MaterialCommunityIcons
+                name="arrow-left"
+                size={24}
+                color={colors.text}
+              />
+            </Pressable>
+            )}
+            <Text className="text-xl font-semibold" style={{ color: colors.text }}>
+              Personal Information
+            </Text>
+          </View>
+        </DesktopHeader>
 
         <ScrollView
           className="flex-1"

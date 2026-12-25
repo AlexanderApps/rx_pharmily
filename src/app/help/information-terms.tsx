@@ -4,6 +4,7 @@ import { MaterialCommunityIcons, Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "@/shared/hooks/use-theme";
+import DesktopHeader from "@/shared/components/desktop-header";
 import { ThemedView } from "@/shared/components/themed-view";
 
 const SECTIONS: {
@@ -54,19 +55,21 @@ export default function InformationTermsScreen() {
   return (
     <ThemedView className="flex-1">
       <SafeAreaView className="flex-1" edges={["top", "left", "right"]}>
-        <View className="flex-row items-center gap-3 px-4 pt-3 pb-4 border-b-[0.5px]" style={{ borderBottomColor: colors.border }}>
-          {Platform.OS !== "web" && (
-            <Pressable onPress={() => router.back()} className="p-1">
-              <Ionicons name="arrow-back" size={24} color={colors.text} />
-            </Pressable>
-          )}
-          <View>
-            <Text className="text-2xl font-bold" style={{ color: colors.text }}>Information & Terms</Text>
-            <Text className="text-xs mt-0.5" style={{ color: colors.textSecondary }}>
-              How the app works, and the terms that govern it
-            </Text>
+        <DesktopHeader title="Information & Terms" subtitle="How the app works, and the terms that govern it">
+          <View className="flex-row items-center gap-3 px-4 pt-3 pb-4 border-b-[0.5px]" style={{ borderBottomColor: colors.border }}>
+            {Platform.OS !== "web" && (
+              <Pressable onPress={() => router.back()} className="p-1">
+                <Ionicons name="arrow-back" size={24} color={colors.text} />
+              </Pressable>
+            )}
+            <View>
+              <Text className="text-2xl font-bold" style={{ color: colors.text }}>Information & Terms</Text>
+              <Text className="text-xs mt-0.5" style={{ color: colors.textSecondary }}>
+                How the app works, and the terms that govern it
+              </Text>
+            </View>
           </View>
-        </View>
+        </DesktopHeader>
 
         <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} showsVerticalScrollIndicator={false}>
           {SECTIONS.map((section) => (

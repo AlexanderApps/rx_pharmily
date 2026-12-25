@@ -5,6 +5,7 @@ import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useTheme } from "@/shared/hooks/use-theme";
+import DesktopHeader from "@/shared/components/desktop-header";
 import { ThemedView } from "@/shared/components/themed-view";
 import EmptyState from "@/shared/components/empty-state";
 import DetailSkeleton from "@/shared/components/detail-skeleton";
@@ -47,23 +48,25 @@ export default function MyResponsesScreen() {
   return (
     <ThemedView className="flex-1">
       <SafeAreaView className="flex-1" edges={["top", "left", "right"]}>
-        <View className="px-4 pt-3 pb-3 border-b-[0.5px]" style={{ borderBottomColor: colors.border }}>
-          <View className="flex-row items-center">
-            {Platform.OS !== "web" && (
-              <Pressable onPress={() => router.back()} className="mr-3 p-1">
-                <Ionicons name="arrow-back" size={24} color={colors.text} />
-              </Pressable>
-            )}
-            <View>
-              <Text className="text-2xl font-bold" style={{ color: colors.text }}>
-                My Responses
-              </Text>
-              <Text className="text-xs mt-0.5" style={{ color: colors.textSecondary }}>
-                Quotes you've submitted to other facilities' RxRFQs
-              </Text>
+        <DesktopHeader title="My Responses" subtitle="Quotes you've submitted to other facilities' RxRFQs">
+          <View className="px-4 pt-3 pb-3 border-b-[0.5px]" style={{ borderBottomColor: colors.border }}>
+            <View className="flex-row items-center">
+              {Platform.OS !== "web" && (
+                <Pressable onPress={() => router.back()} className="mr-3 p-1">
+                  <Ionicons name="arrow-back" size={24} color={colors.text} />
+                </Pressable>
+              )}
+              <View>
+                <Text className="text-2xl font-bold" style={{ color: colors.text }}>
+                  My Responses
+                </Text>
+                <Text className="text-xs mt-0.5" style={{ color: colors.textSecondary }}>
+                  Quotes you've submitted to other facilities' RxRFQs
+                </Text>
+              </View>
             </View>
           </View>
-        </View>
+        </DesktopHeader>
 
         {isLoading ? (
           <DetailSkeleton rows={4} />

@@ -9,6 +9,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { useTheme } from "@/shared/hooks/use-theme";
+import DesktopHeader from "@/shared/components/desktop-header";
 import DetailSkeleton from "@/shared/components/detail-skeleton";
 import ClickableAvatar from "@/features/profile/components/clickable-avatar";
 import {
@@ -211,34 +212,8 @@ const RxRfqDetailsScreen: React.FC = () => {
     onExtendDeadline(newDeadline);
   };
 
-  return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-      <View
-        className="flex-1"
-        style={{ backgroundColor: colors.background }}
-      >
-        {/* Header */}
-        <View className="flex-row items-center px-3 py-3 border-b gap-1" style={{ borderBottomColor: colors.border }}>
-          {Platform.OS !== "web" && (
-          <TouchableOpacity
-            onPress={() => router.back()}
-            className="p-1.5"
-          >
-            <MaterialCommunityIcons
-              name="arrow-left"
-              size={22}
-              color={colors.text}
-            />
-          </TouchableOpacity>
-          )}
-
-          <View className="flex-1 items-center gap-1">
-            <Text className="text-[15px] font-bold" style={{ color: colors.text }}>
-              {rfq.code}
-            </Text>
-            <RxRfqStatusBadge status={rfq.status} size="sm" />
-          </View>
-
+  const headerActions = (
+    <>
           {rfq.status === "draft" && (
             <TouchableOpacity onPress={onEdit} className="p-1.5">
               <MaterialCommunityIcons
@@ -283,7 +258,41 @@ const RxRfqDetailsScreen: React.FC = () => {
               color={colors.text}
             />
           </TouchableOpacity>
-        </View>
+    </>
+  );
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+      <View
+        className="flex-1"
+        style={{ backgroundColor: colors.background }}
+      >
+        {/* Header */}
+        <DesktopHeader title={rfq.code} subtitle={`${rfq.status.charAt(0).toUpperCase()}${rfq.status.slice(1).replace(/_/g, " ")}`} actions={headerActions}>
+          <View className="flex-row items-center px-3 py-3 border-b gap-1" style={{ borderBottomColor: colors.border }}>
+            {Platform.OS !== "web" && (
+            <TouchableOpacity
+              onPress={() => router.back()}
+              className="p-1.5"
+            >
+              <MaterialCommunityIcons
+                name="arrow-left"
+                size={22}
+                color={colors.text}
+              />
+            </TouchableOpacity>
+            )}
+
+            <View className="flex-1 items-center gap-1">
+              <Text className="text-[15px] font-bold" style={{ color: colors.text }}>
+                {rfq.code}
+              </Text>
+              <RxRfqStatusBadge status={rfq.status} size="sm" />
+            </View>
+
+            {headerActions}
+          </View>
+        </DesktopHeader>
 
         <ScrollView
           contentContainerStyle={{ padding: 16, gap: 12 }}

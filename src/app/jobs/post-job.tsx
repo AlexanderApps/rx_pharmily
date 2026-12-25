@@ -14,6 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useTheme } from "@/shared/hooks/use-theme";
+import DesktopHeader from "@/shared/components/desktop-header";
 import { toast } from "@/shared/hooks/use-toast";
 import FormSectionContainer from "@/shared/components/forms/form-section-container";
 import DatePicker from "@/shared/components/date-picker";
@@ -214,32 +215,34 @@ export default function PostJobScreen() {
         className="flex-1"
       >
         {/* Header */}
-        <View
-          className="flex-row items-center justify-between px-4 py-3 border-b"
-          style={{
-            backgroundColor: colors.background,
-            borderBottomColor: colors.border,
-          }}
-        >
-          {Platform.OS !== "web" && (
-          <Pressable
-            onPress={() => router.back()}
-            className="p-2 rounded-lg w-10 h-10 items-center justify-center"
-            style={{ backgroundColor: colors.backgroundElement }}
+        <DesktopHeader title={existing ? "Edit Job" : "Post a Job"} subtitle={existing ? "Update this listing" : "Reach pharmacy professionals"}>
+          <View
+            className="flex-row items-center justify-between px-4 py-3 border-b"
+            style={{
+              backgroundColor: colors.background,
+              borderBottomColor: colors.border,
+            }}
           >
-            <MaterialCommunityIcons name="arrow-left" size={22} color={colors.text} />
-          </Pressable>
-          )}
-          <View className="items-center flex-1">
-            <Text className="text-lg font-bold" style={{ color: colors.text }}>
-              {existing ? "Edit Job" : "Post a Job"}
-            </Text>
-            <Text className="text-xs mt-0.5" style={{ color: colors.textSecondary }}>
-              {existing ? "Update this listing" : "Reach pharmacy professionals"}
-            </Text>
+            {Platform.OS !== "web" && (
+            <Pressable
+              onPress={() => router.back()}
+              className="p-2 rounded-lg w-10 h-10 items-center justify-center"
+              style={{ backgroundColor: colors.backgroundElement }}
+            >
+              <MaterialCommunityIcons name="arrow-left" size={22} color={colors.text} />
+            </Pressable>
+            )}
+            <View className="items-center flex-1">
+              <Text className="text-lg font-bold" style={{ color: colors.text }}>
+                {existing ? "Edit Job" : "Post a Job"}
+              </Text>
+              <Text className="text-xs mt-0.5" style={{ color: colors.textSecondary }}>
+                {existing ? "Update this listing" : "Reach pharmacy professionals"}
+              </Text>
+            </View>
+            <View className="w-10" />
           </View>
-          <View className="w-10" />
-        </View>
+        </DesktopHeader>
 
         <ScrollView
           contentContainerClassName="py-4 px-4"

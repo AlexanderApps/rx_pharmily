@@ -103,7 +103,7 @@ export default function PrivacyPolicyScreen() {
 
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.background }}>
-      <ScreenHeader title="Privacy Policy" subtitle="How we collect, use, and share information" />
+      <ScreenHeader inset={20} title="Privacy Policy" subtitle="How we collect, use, and share information" />
       <ScrollView contentContainerStyle={{ padding: 20, gap: 20 }} showsVerticalScrollIndicator={false}>
         <View>
           <Text className="text-xs" style={{ color: colors.textSecondary }}>

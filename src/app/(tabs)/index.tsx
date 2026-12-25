@@ -576,7 +576,7 @@ export default function HomeScreen() {
     };
     const feedHeader = (
       <View style={{ gap: 16, paddingBottom: 16, paddingHorizontal: 16 }}>
-        <SearchButton placeholder="Search RxPharmily..." variant="default" />
+        {/* no search field here: the top bar right above already has it */}
         <PostComposerTrigger />
       </View>
     );

@@ -5,6 +5,7 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { format } from "timeago.js";
 import { router, useLocalSearchParams } from "expo-router";
 import { useTheme } from "@/shared/hooks/use-theme";
+import DesktopHeader from "@/shared/components/desktop-header";
 import { confirm } from "@/shared/hooks/use-confirm";
 import { toast } from "@/shared/hooks/use-toast";
 import DetailSkeleton from "@/shared/components/detail-skeleton";
@@ -199,49 +200,8 @@ export default function JobDetailsScreen() {
   const posterEntity = getJobPosterEntity(job);
   const statusColor = colors[statusMeta.tone];
 
-  return (
-    <SafeAreaView className="flex-1" style={{ backgroundColor: colors.background }}>
-      {/* Navbar */}
-      <View
-        className="flex-row items-center px-4 py-3 border-b gap-3"
-        style={{ borderBottomColor: colors.border }}
-      >
-        {Platform.OS !== "web" && (
-        <Pressable
-          onPress={() => router.back()}
-          className="w-9 h-9 justify-center items-center"
-          hitSlop={8}
-        >
-          <Ionicons name="arrow-back-outline" size={22} color={colors.text} />
-        </Pressable>
-        )}
-        <View className="flex-1">
-          <Text
-            className="text-[15px] font-semibold"
-            style={{ color: colors.text }}
-            numberOfLines={1}
-          >
-            {job.title}
-          </Text>
-          <View className="flex-row items-center gap-2 mt-0.5">
-            <View
-              className="flex-row items-center gap-1 px-2 py-0.5 rounded-md"
-              style={{ backgroundColor: statusColor + "18" }}
-            >
-              <MaterialCommunityIcons
-                name={statusMeta.icon}
-                size={11}
-                color={statusColor}
-              />
-              <Text className="text-[10px] font-bold" style={{ color: statusColor }}>
-                {statusMeta.label}
-              </Text>
-            </View>
-            <Text className="text-xs" style={{ color: colors.textSecondary }}>
-              Posted {format(job.createdAt)}
-            </Text>
-          </View>
-        </View>
+  const headerActions = (
+    <>
         <Pressable
           onPress={() =>
             router.push({ pathname: "/jobs/post-job", params: { id: job.id } })
@@ -258,7 +218,56 @@ export default function JobDetailsScreen() {
         >
           <MaterialCommunityIcons name="share-outline" size={18} color={colors.text} />
         </Pressable>
-      </View>
+    </>
+  );
+
+  return (
+    <SafeAreaView className="flex-1" style={{ backgroundColor: colors.background }}>
+      {/* Navbar */}
+      <DesktopHeader title={job.title} subtitle={`${statusMeta.label} · Posted ${format(job.createdAt)}`} actions={headerActions}>
+        <View
+          className="flex-row items-center px-4 py-3 border-b gap-3"
+          style={{ borderBottomColor: colors.border }}
+        >
+          {Platform.OS !== "web" && (
+          <Pressable
+            onPress={() => router.back()}
+            className="w-9 h-9 justify-center items-center"
+            hitSlop={8}
+          >
+            <Ionicons name="arrow-back-outline" size={22} color={colors.text} />
+          </Pressable>
+          )}
+          <View className="flex-1">
+            <Text
+              className="text-[15px] font-semibold"
+              style={{ color: colors.text }}
+              numberOfLines={1}
+            >
+              {job.title}
+            </Text>
+            <View className="flex-row items-center gap-2 mt-0.5">
+              <View
+                className="flex-row items-center gap-1 px-2 py-0.5 rounded-md"
+                style={{ backgroundColor: statusColor + "18" }}
+              >
+                <MaterialCommunityIcons
+                  name={statusMeta.icon}
+                  size={11}
+                  color={statusColor}
+                />
+                <Text className="text-[10px] font-bold" style={{ color: statusColor }}>
+                  {statusMeta.label}
+                </Text>
+              </View>
+              <Text className="text-xs" style={{ color: colors.textSecondary }}>
+                Posted {format(job.createdAt)}
+              </Text>
+            </View>
+          </View>
+          {headerActions}
+        </View>
+      </DesktopHeader>
 
       <ScrollView contentContainerClassName="px-4 pt-4">
         <ModerationControl

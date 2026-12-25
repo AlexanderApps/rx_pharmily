@@ -290,7 +290,7 @@ export default function AdminProductsScreen() {
       />
 
       {/* Search */}
-      <View className="flex-row items-center gap-2 px-4 pt-3 pb-1" style={webTable ? { paddingHorizontal: 24 } : undefined}>
+      <View className="flex-row items-center gap-2 px-4 pt-3 pb-1">
         <View
           className="flex-1 flex-row items-center gap-2 rounded-[10px] px-3 py-2"
           style={{ backgroundColor: colors.backgroundElement }}
@@ -320,7 +320,7 @@ export default function AdminProductsScreen() {
       )}
 
       {webTable ? (
-        <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 12 }}>
+        <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 12 }}>
           <DataTable<Product>
             accessibilityLabel="Product catalog"
             rows={results}

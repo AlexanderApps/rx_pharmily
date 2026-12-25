@@ -11,6 +11,7 @@ import { router, Redirect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useTheme } from "@/shared/hooks/use-theme";
+import DesktopHeader from "@/shared/components/desktop-header";
 import { confirm } from "@/shared/hooks/use-confirm";
 import { toast } from "@/shared/hooks/use-toast";
 import StatusFilterTabs from "@/shared/components/status-filter-tabs";
@@ -94,19 +95,21 @@ export default function RoleManagementScreen() {
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.background }}>
       {/* Header */}
-      <View
-        className="flex-row items-center gap-3 px-4 py-3 border-b"
-        style={{ borderBottomColor: colors.border }}
-      >
-        {Platform.OS !== "web" && (
-        <Pressable onPress={() => router.back()} className="p-1">
-          <MaterialCommunityIcons name="arrow-left" size={22} color={colors.text} />
-        </Pressable>
-        )}
-        <Text className="text-[17px] font-bold" style={{ color: colors.text }}>
-          Role Management
-        </Text>
-      </View>
+      <DesktopHeader title="Role Management">
+        <View
+          className="flex-row items-center gap-3 px-4 py-3 border-b"
+          style={{ borderBottomColor: colors.border }}
+        >
+          {Platform.OS !== "web" && (
+          <Pressable onPress={() => router.back()} className="p-1">
+            <MaterialCommunityIcons name="arrow-left" size={22} color={colors.text} />
+          </Pressable>
+          )}
+          <Text className="text-[17px] font-bold" style={{ color: colors.text }}>
+            Role Management
+          </Text>
+        </View>
+      </DesktopHeader>
 
       <View className="flex-1 p-4">
         {/* Cap indicator */}

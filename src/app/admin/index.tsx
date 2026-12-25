@@ -5,6 +5,7 @@ import { MaterialCommunityIcons, Ionicons } from "@expo/vector-icons";
 import { router, Redirect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "@/shared/hooks/use-theme";
+import DesktopHeader from "@/shared/components/desktop-header";
 import { ThemedView } from "@/shared/components/themed-view";
 import { useAdsStore } from "@/features/ads/hooks/use-ads-data";
 import { useRxLinkStore } from "@/features/rxlink/hooks/use-rxlink-data";
@@ -385,24 +386,26 @@ export default function AdminHubScreen() {
     <ThemedView className="flex-1">
       <SafeAreaView className="flex-1" edges={["top", "left", "right"]}>
         {/* Header */}
-        <View
-          className="flex-row items-center gap-3 px-4 pt-3 pb-4 border-b"
-          style={{ borderBottomColor: colors.border }}
-        >
-          {Platform.OS !== "web" && (
-          <Pressable onPress={() => router.back()} className="p-1">
-            <Ionicons name="arrow-back" size={24} color={colors.text} />
-          </Pressable>
-          )}
-          <View>
-            <Text className="text-[22px] font-bold" style={{ color: colors.text }}>
-              Admin
-            </Text>
-            <Text className="text-xs mt-0.5" style={{ color: colors.textSecondary }}>
-              System management tools
-            </Text>
+        <DesktopHeader title="Admin" subtitle="System management tools">
+          <View
+            className="flex-row items-center gap-3 px-4 pt-3 pb-4 border-b"
+            style={{ borderBottomColor: colors.border }}
+          >
+            {Platform.OS !== "web" && (
+            <Pressable onPress={() => router.back()} className="p-1">
+              <Ionicons name="arrow-back" size={24} color={colors.text} />
+            </Pressable>
+            )}
+            <View>
+              <Text className="text-[22px] font-bold" style={{ color: colors.text }}>
+                Admin
+              </Text>
+              <Text className="text-xs mt-0.5" style={{ color: colors.textSecondary }}>
+                System management tools
+              </Text>
+            </View>
           </View>
-        </View>
+        </DesktopHeader>
 
         <ScrollView
           contentContainerClassName="p-4"

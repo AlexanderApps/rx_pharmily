@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useTheme } from "@/shared/hooks/use-theme";
+import DesktopHeader from "@/shared/components/desktop-header";
 import { confirm } from "@/shared/hooks/use-confirm";
 import { toast } from "@/shared/hooks/use-toast";
 import { useAdsStore } from "@/features/ads/hooks/use-ads-data";
@@ -152,26 +153,28 @@ export default function CreateAdScreen() {
         style={styles.flex1}
       >
         {/* Header */}
-        <View
-          className="flex-row items-center gap-2.5 px-4 py-3 border-b"
-          style={{ borderBottomColor: colors.border }}
-        >
-          {Platform.OS !== "web" && (
-          <Pressable onPress={() => router.back()} className="p-1">
-            <MaterialCommunityIcons name="arrow-left" size={22} color={colors.text} />
-          </Pressable>
-          )}
-          <View className="flex-1">
-            <Text className="text-base font-bold" style={{ color: colors.text }}>
-              {existing ? "Edit Ad" : "Create an Ad"}
-            </Text>
-            <Text className="text-xs mt-0.5" style={{ color: colors.textSecondary }}>
-              {existing
-                ? "Resubmitting for review"
-                : `Advertising as ${currentUserName}`}
-            </Text>
+        <DesktopHeader title={existing ? "Edit Ad" : "Create an Ad"} subtitle={existing ? "Resubmitting for review" : `Advertising as ${currentUserName}`}>
+          <View
+            className="flex-row items-center gap-2.5 px-4 py-3 border-b"
+            style={{ borderBottomColor: colors.border }}
+          >
+            {Platform.OS !== "web" && (
+            <Pressable onPress={() => router.back()} className="p-1">
+              <MaterialCommunityIcons name="arrow-left" size={22} color={colors.text} />
+            </Pressable>
+            )}
+            <View className="flex-1">
+              <Text className="text-base font-bold" style={{ color: colors.text }}>
+                {existing ? "Edit Ad" : "Create an Ad"}
+              </Text>
+              <Text className="text-xs mt-0.5" style={{ color: colors.textSecondary }}>
+                {existing
+                  ? "Resubmitting for review"
+                  : `Advertising as ${currentUserName}`}
+              </Text>
+            </View>
           </View>
-        </View>
+        </DesktopHeader>
 
         <ScrollView
           contentContainerClassName="p-4"

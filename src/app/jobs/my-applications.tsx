@@ -5,6 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { format } from "timeago.js";
 import { useTheme } from "@/shared/hooks/use-theme";
+import DesktopHeader from "@/shared/components/desktop-header";
 import EmptyState from "@/shared/components/empty-state";
 import { useAuthStore } from "@/features/auth/hooks/use-auth-data";
 import { ThemedView } from "@/shared/components/themed-view";
@@ -63,27 +64,29 @@ export default function MyApplicationsScreen() {
     <ThemedView className="flex-1">
       <SafeAreaView className="flex-1">
         {/* Header */}
-        <View
-          className="flex-row items-center gap-3 px-4 py-3 border-b"
-          style={{ borderBottomColor: colors.border }}
-        >
-          {Platform.OS !== "web" && (
-          <Pressable
-            onPress={() => router.back()}
-            className="w-10 h-10 rounded-xl items-center justify-center"
+        <DesktopHeader title="My Applications" subtitle={`${applications.length} applied`}>
+          <View
+            className="flex-row items-center gap-3 px-4 py-3 border-b"
+            style={{ borderBottomColor: colors.border }}
           >
-            <Ionicons name="arrow-back" size={22} color={colors.text} />
-          </Pressable>
-          )}
-          <View className="flex-1">
-            <Text className="text-lg font-bold" style={{ color: colors.text }}>
-              My Applications
-            </Text>
-            <Text className="text-xs mt-0.5" style={{ color: colors.textSecondary }}>
-              {applications.length} applied
-            </Text>
+            {Platform.OS !== "web" && (
+            <Pressable
+              onPress={() => router.back()}
+              className="w-10 h-10 rounded-xl items-center justify-center"
+            >
+              <Ionicons name="arrow-back" size={22} color={colors.text} />
+            </Pressable>
+            )}
+            <View className="flex-1">
+              <Text className="text-lg font-bold" style={{ color: colors.text }}>
+                My Applications
+              </Text>
+              <Text className="text-xs mt-0.5" style={{ color: colors.textSecondary }}>
+                {applications.length} applied
+              </Text>
+            </View>
           </View>
-        </View>
+        </DesktopHeader>
 
         <FlatList
           data={rows}

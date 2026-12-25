@@ -4,6 +4,7 @@ import { router, Redirect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useTheme } from "@/shared/hooks/use-theme";
+import DesktopHeader from "@/shared/components/desktop-header";
 import { toast } from "@/shared/hooks/use-toast";
 import { useAuthStore } from "@/features/auth/hooks/use-auth-data";
 import { isAdminRole } from "@/features/auth/types/auth.types";
@@ -147,19 +148,21 @@ export default function PermissionOverridesScreen() {
 
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.background }}>
-      <View
-        className="flex-row items-center gap-3 px-4 py-3 border-b"
-        style={{ borderBottomColor: colors.border }}
-      >
-        {Platform.OS !== "web" && (
-          <Pressable onPress={() => router.back()} className="p-1">
-            <MaterialCommunityIcons name="arrow-left" size={22} color={colors.text} />
-          </Pressable>
-        )}
-        <Text className="text-[17px] font-bold" style={{ color: colors.text }}>
-          Permission Overrides
-        </Text>
-      </View>
+      <DesktopHeader title="Permission Overrides">
+        <View
+          className="flex-row items-center gap-3 px-4 py-3 border-b"
+          style={{ borderBottomColor: colors.border }}
+        >
+          {Platform.OS !== "web" && (
+            <Pressable onPress={() => router.back()} className="p-1">
+              <MaterialCommunityIcons name="arrow-left" size={22} color={colors.text} />
+            </Pressable>
+          )}
+          <Text className="text-[17px] font-bold" style={{ color: colors.text }}>
+            Permission Overrides
+          </Text>
+        </View>
+      </DesktopHeader>
 
       <View className="flex-1 p-4">
         <Text className="text-xs mb-3" style={{ color: colors.textSecondary }}>
