@@ -6,6 +6,7 @@ import { ThemedView } from "@/shared/components/themed-view";
 import PageHeader, { type PageHeaderPrimaryAction } from "@/shared/components/page-header";
 import MaxWidthLayout from "@/shared/components/max-width-layout";
 import PermissionGate from "@/shared/components/permission-gate";
+import { useHeaderInTopBar } from "@/shared/components/top-bar-header";
 import { useTheme } from "@/shared/hooks/use-theme";
 import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
 import { Radii } from "@/shared/constants/radii";
@@ -81,15 +82,18 @@ export const WebListHeader: React.FC<WebListHeaderProps> = ({
   onSearchPress,
   primaryAction,
   filters,
-}) => (
+}) => {
+  const inTopBar = useHeaderInTopBar();
+  return (
   <>
     <PageHeader title={title} subtitle={subtitle} breadcrumbs={[]} primaryAction={primaryAction} contentSize="wide" />
-    <View style={{ paddingHorizontal: 24, paddingTop: 12, paddingBottom: 4, gap: 12 }}>
+    <View style={{ paddingHorizontal: 24, paddingTop: inTopBar ? 20 : 12, paddingBottom: 4, gap: 12 }}>
       <HubSearch placeholder={searchPlaceholder} onPress={onSearchPress} />
       {filters ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{filters}</View> : null}
     </View>
   </>
-);
+  );
+};
 
 // ---------------------------------------------------------------------------
 // Layout

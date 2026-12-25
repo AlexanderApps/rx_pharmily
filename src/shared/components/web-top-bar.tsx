@@ -1,6 +1,6 @@
 import React from "react";
-import { View, Text, Pressable, TextInput, ActivityIndicator, type PressableStateCallbackType } from "react-native";
-import { router } from "expo-router";
+import { View, Text, Pressable, ActivityIndicator } from "react-native";
+import { router, usePathname } from "expo-router";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useTheme } from "@/shared/hooks/use-theme";
 import NotificationBell from "@/features/notifications/components/notification-bell";
@@ -8,8 +8,10 @@ import { useTopBarRefreshStore } from "@/shared/hooks/use-topbar-refresh";
 import { noSelectStyle } from "@/shared/constants/text-selection";
 import { openGlobalSearch } from "@/shared/hooks/use-global-search";
 import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
+import { Typography } from "@/shared/constants/typography";
 import { useMobileSidebarStore } from "@/shared/hooks/use-mobile-sidebar";
 import { focusRingStyle } from "@/shared/constants/state-layer";
+import { topBarSection, useTopBarShowsTitle, useTopBarSlots } from "@/shared/hooks/use-top-bar-slots";
 import WebAccountMenu from "@/shared/components/web-account-menu";
 
 const WebTopBar: React.FC = () => {
@@ -18,7 +20,41 @@ const WebTopBar: React.FC = () => {
   const toggleMobileSidebar = useMobileSidebarStore((state) => state.toggle);
   const onRefresh = useTopBarRefreshStore((state) => state.onRefresh);
   const isRefreshing = useTopBarRefreshStore((state) => state.isRefreshing);
+  const showsTitle = useTopBarShowsTitle();
+  const setTitleSlot = useTopBarSlots((state) => state.setTitle);
+  const setActionsSlot = useTopBarSlots((state) => state.setActions);
+  // Home registers this and stays mounted behind other pages, where it isn't theirs to show.
+  const pathname = usePathname();
+  const isHome = pathname === "/";
+  // For pages without a header of their own, such as "Verification required".
+  const hasHeader = useTopBarSlots((state) => state.headers > 0);
+  const showRefresh = !!onRefresh && (breakpoint === "compact" || isHome);
   const isMac = typeof navigator !== "undefined" && /Mac/.test(navigator.platform ?? "");
+
+  const searchField = (
+    <Pressable
+      onPress={openGlobalSearch}
+      accessibilityRole="button"
+      accessibilityLabel="Search"
+      className={showsTitle ? "w-60" : "flex-1 min-w-[160px] max-w-sm"}
+    >
+      {({ focused }: { hovered?: boolean; pressed?: boolean; focused?: boolean }) => (
+        // The look sits on this View: a style function on a Pressable with a className is dropped.
+        <View
+          className="h-9 flex-row items-center gap-2 rounded-lg px-3"
+          style={[{ backgroundColor: colors.backgroundElement }, focusRingStyle(focused, colors.focusRing)]}
+        >
+          <MaterialCommunityIcons name="magnify" size={16} color={colors.textSecondary} />
+          <Text className="flex-1 text-[13px]" style={{ color: colors.textSecondary, ...noSelectStyle }}>
+            Search
+          </Text>
+          <View className="rounded px-1.5 py-0.5" style={{ backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border }}>
+            <Text style={{ color: colors.textSecondary, fontSize: 10, ...noSelectStyle }}>{isMac ? "⌘K" : "Ctrl+K"}</Text>
+          </View>
+        </View>
+      )}
+    </Pressable>
+  );
 
   return (
     <View
@@ -28,6 +64,17 @@ const WebTopBar: React.FC = () => {
       // below (react-native-web Views each form their own stacking context).
       style={{ backgroundColor: colors.background, borderBottomWidth: 1, borderBottomColor: colors.border, zIndex: 20 }}
     >
+      {showsTitle ? (
+        // Filled by the page in front (top-bar-header.web.tsx).
+        <View className="flex-1" style={{ minWidth: 0 }}>
+          <View ref={setTitleSlot} style={{ minWidth: 0 }} />
+          {!hasHeader && (
+            <Text numberOfLines={1} style={[Typography["title-sm"], { color: colors.text }]}>
+              {topBarSection(pathname)?.label}
+            </Text>
+          )}
+        </View>
+      ) : (
       <View className="flex-1 flex-row items-center gap-3">
         {breakpoint === "compact" && (
           <Pressable
@@ -58,36 +105,29 @@ const WebTopBar: React.FC = () => {
             <MaterialCommunityIcons name="magnify" size={17} color={colors.text} />
           </Pressable>
         ) : (
-          <Pressable
-            onPress={openGlobalSearch}
-            accessibilityRole="button"
-            accessibilityLabel="Search"
-            className="h-9 flex-1 min-w-[160px] max-w-sm flex-row items-center gap-2 rounded-lg px-3"
-            style={({ focused }: PressableStateCallbackType & { focused?: boolean }) => [
-              { backgroundColor: colors.backgroundElement },
-              // The inner TextInput suppresses its own outline, so the
-              // focus ring lives on the pressable wrapper (no layout change).
-              focusRingStyle(focused, colors.focusRing),
-            ]}
-          >
-            <MaterialCommunityIcons name="magnify" size={16} color={colors.textSecondary} />
-            <TextInput
-              placeholder="Search"
-              placeholderTextColor={colors.textSecondary}
-              editable={false}
-              pointerEvents="none"
-              className="flex-1 text-[13px]"
-              style={{ color: colors.text, outline: "none" as any }}
-            />
-            <View className="rounded px-1.5 py-0.5" style={{ backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border }}>
-              <Text style={{ color: colors.textSecondary, fontSize: 10, ...noSelectStyle }}>{isMac ? "⌘K" : "Ctrl+K"}</Text>
-            </View>
-          </Pressable>
+          searchField
         )}
       </View>
+      )}
 
       <View className="flex-row items-center gap-3 ml-4">
-        {onRefresh && (
+        {showsTitle && <View ref={setActionsSlot} />}
+        {showsTitle &&
+          (breakpoint === "wide" ? (
+            searchField
+          ) : (
+            <Pressable
+              onPress={openGlobalSearch}
+              accessibilityRole="button"
+              accessibilityLabel="Search"
+              hitSlop={4}
+              className="h-9 w-9 items-center justify-center rounded-full"
+              style={{ backgroundColor: colors.backgroundElement }}
+            >
+              <MaterialCommunityIcons name="magnify" size={17} color={colors.text} />
+            </Pressable>
+          ))}
+        {showRefresh && (
           <Pressable
             onPress={onRefresh}
             disabled={isRefreshing}

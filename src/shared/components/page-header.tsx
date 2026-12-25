@@ -9,6 +9,7 @@ import { Radii } from "@/shared/constants/radii";
 import { Typography } from "@/shared/constants/typography";
 import { STATE_LAYER, focusRingStyle } from "@/shared/constants/state-layer";
 import MaxWidthLayout, { type ContentSize } from "@/shared/components/max-width-layout";
+import TopBarHeader, { useHeaderInTopBar } from "@/shared/components/top-bar-header";
 
 export interface PageHeaderBreadcrumb {
   label: string;
@@ -123,6 +124,33 @@ const PageHeaderFrame: React.FC<PageHeaderProps> = ({
   const { colors } = useTheme();
   const breakpoint = useBreakpoint();
   const px = breakpoint === "compact" ? 16 : 24;
+  const inTopBar = useHeaderInTopBar();
+
+  // Title and buttons go in the top bar; tabs belong to the page and stay in it.
+  if (inTopBar) {
+    return (
+      <>
+        <TopBarHeader
+          title={title}
+          subtitle={subtitle}
+          parents={breadcrumbs?.slice(0, -1)}
+          actions={
+            actions || primaryAction ? (
+              <>
+                {actions}
+                {primaryAction ? <PrimaryActionButton action={primaryAction} /> : null}
+              </>
+            ) : undefined
+          }
+        />
+        {tabs ? (
+          <View style={{ borderBottomWidth: 1, borderBottomColor: colors.border, paddingHorizontal: px, paddingTop: 8 }}>
+            <MaxWidthLayout size={contentSize}>{tabs}</MaxWidthLayout>
+          </View>
+        ) : null}
+      </>
+    );
+  }
 
   return (
     <View

@@ -5,6 +5,7 @@ import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useTheme } from "@/shared/hooks/use-theme";
 import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
 import { Typography } from "@/shared/constants/typography";
+import TopBarHeader, { useHeaderInTopBar } from "@/shared/components/top-bar-header";
 
 export interface ScreenHeaderProps {
   title: string;
@@ -56,7 +57,10 @@ const ScreenHeader: React.FC<ScreenHeaderProps> = ({
 }) => {
   const { colors } = useTheme();
   const breakpoint = useBreakpoint();
+  const inTopBar = useHeaderInTopBar();
   const handleBack = onBack ?? (() => router.back());
+
+  if (inTopBar) return <TopBarHeader title={title} subtitle={subtitle} actions={actions} />;
 
   // Full-screen web: a page title on the page background, matching
   // PageHeader (no band, no divider; the top bar is the only bar). Phones,

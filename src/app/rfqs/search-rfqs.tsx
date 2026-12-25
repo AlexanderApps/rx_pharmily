@@ -16,6 +16,7 @@ import { useRxRfqsStore } from "@/features/rxrfqs/hooks/use-rxrfq-data";
 import { useProfileStore } from "@/features/profile/hooks/use-profile-data";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import Input from "@/shared/components/input";
+import TopBarHeader from "@/shared/components/top-bar-header";
 import RfqsFilterMenu from "@/features/rxrfqs/components/rxrfq-search-filters";
 
 function SearchRfqsScreenContent() {
@@ -94,6 +95,7 @@ function SearchRfqsScreenContent() {
 
   return (
     <ThemedView className="flex-1">
+      <TopBarHeader title="Search RxRFQs" />
       <SafeAreaView style={{ flex: 1 }}>
         <ThemedView
           style={{
