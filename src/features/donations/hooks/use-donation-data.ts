@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { supabase } from "@/lib/supabase";
+import { softDeleteContent } from "@/lib/soft-delete";
 import { requireUserId } from "@/lib/supabase-store-helpers";
 import {
   Donation,
@@ -162,6 +163,7 @@ export const useDonationStore = create<DonationStore>((set, get) => ({
     const { data, error } = await supabase
       .from("donations")
       .select(DONATION_SELECT)
+      .is("deleted_at", null)
       .order("created_at", { ascending: false });
     if (error) {
       console.warn("[donations] fetchDonations failed:", error.message);
@@ -341,11 +343,7 @@ export const useDonationStore = create<DonationStore>((set, get) => ({
   },
 
   deleteDonation: async (id) => {
-    const { error } = await supabase.from("donations").delete().eq("id", id);
-    if (error) {
-      console.warn("[donations] deleteDonation failed:", error.message);
-      return false;
-    }
+    if (!(await softDeleteContent("donation", id))) return false;
     set((state) => {
       const { [id]: _removed, ...rest } = state.responsesByDonation;
       return { donations: state.donations.filter((d) => d.id !== id), responsesByDonation: rest };

@@ -128,7 +128,7 @@ export default function MediscopeDetailsScreen() {
   const handleDelete = async () => {
     const confirmed = await confirm({
       title: "Delete this request?",
-      message: `"${request.product}" will be permanently removed.`,
+      message: `"${request.product}" will be removed for everyone. You can't undo this.`,
       confirmLabel: "Delete",
       destructive: true,
     });

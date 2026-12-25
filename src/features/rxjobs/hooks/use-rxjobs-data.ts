@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { format } from "timeago.js";
 import { supabase } from "@/lib/supabase";
+import { softDeleteContent } from "@/lib/soft-delete";
 import { requireUserId } from "@/lib/supabase-store-helpers";
 import {
   ApplicationStatus,
@@ -110,7 +111,7 @@ export const useRxJobsStore = create<RxJobsStore>((set, get) => ({
 
   fetchJobs: async () => {
     set({ isLoading: true });
-    const { data, error } = await supabase.from("jobs").select("*").order("created_at", { ascending: false });
+    const { data, error } = await supabase.from("jobs").select("*").is("deleted_at", null).order("created_at", { ascending: false });
     if (error) {
       console.warn("[rxjobs] fetchJobs failed:", error.message);
       set({ isLoading: false });
@@ -269,11 +270,7 @@ export const useRxJobsStore = create<RxJobsStore>((set, get) => ({
   },
 
   deleteJob: async (id) => {
-    const { error } = await supabase.from("jobs").delete().eq("id", id);
-    if (error) {
-      console.warn("[rxjobs] deleteJob failed:", error.message);
-      return false;
-    }
+    if (!(await softDeleteContent("job", id))) return false;
     set((state) => ({
       jobs: state.jobs.filter((j) => j.id !== id),
       applications: state.applications.filter((a) => a.jobId !== id),

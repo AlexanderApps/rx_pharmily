@@ -272,7 +272,7 @@ export default function DonationDetailsScreen() {
   const handleDelete = async () => {
     const confirmed = await confirm({
       title: "Delete donation?",
-      message: `This will permanently remove ${donation.code}. This cannot be undone.`,
+      message: `${donation.code} will be removed for everyone. You can't undo this.`,
       confirmLabel: "Delete",
       destructive: true,
     });

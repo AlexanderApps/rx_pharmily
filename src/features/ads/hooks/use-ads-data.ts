@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { supabase } from "@/lib/supabase";
+import { softDeleteContent } from "@/lib/soft-delete";
 import { requireUserId } from "@/lib/supabase-store-helpers";
 import { toast } from "@/shared/hooks/use-toast";
 import {
@@ -238,6 +239,7 @@ export const useAdsStore = create<AdsStore>((set, get) => ({
     const { data, error } = await supabase
       .from("ads")
       .select(AD_SELECT)
+      .is("deleted_at", null)
       .order("created_at", { ascending: false });
     if (error) {
       console.warn("[ads] fetchAds failed:", error.message);
@@ -415,11 +417,7 @@ export const useAdsStore = create<AdsStore>((set, get) => ({
   },
 
   deleteAd: async (id) => {
-    const { error } = await supabase.from("ads").delete().eq("id", id);
-    if (error) {
-      console.warn("[ads] deleteAd failed:", error.message);
-      return false;
-    }
+    if (!(await softDeleteContent("ad", id))) return false;
     set((state) => {
       const { [id]: _removed, ...rest } = state.commentsByAd;
       return { ads: state.ads.filter((a) => a.id !== id), commentsByAd: rest };

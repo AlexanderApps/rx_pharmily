@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { supabase } from "@/lib/supabase";
+import { softDeleteContent } from "@/lib/soft-delete";
 import { requireUserId } from "@/lib/supabase-store-helpers";
 import {
   MediscopeCardData,
@@ -174,6 +175,7 @@ export const useMediscopeStore = create<MediscopeStore>((set, get) => ({
     const { data, error } = await supabase
       .from("mediscope_requests")
       .select(REQUEST_SELECT)
+      .is("deleted_at", null)
       .order("created_at", { ascending: false });
     if (error) {
       console.warn("[mediscope] fetchRequests failed:", error.message);
@@ -355,11 +357,7 @@ export const useMediscopeStore = create<MediscopeStore>((set, get) => ({
   },
 
   deleteRequest: async (id) => {
-    const { error } = await supabase.from("mediscope_requests").delete().eq("id", id);
-    if (error) {
-      console.warn("[mediscope] deleteRequest failed:", error.message);
-      return false;
-    }
+    if (!(await softDeleteContent("mediscope_request", id))) return false;
     set((state) => {
       const { [id]: _removed, ...rest } = state.responsesByRequest;
       return { requests: state.requests.filter((r) => r.id !== id), responsesByRequest: rest };

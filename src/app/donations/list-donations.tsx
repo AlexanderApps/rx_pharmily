@@ -70,7 +70,7 @@ export default function Donations() {
     const donation = donations.find((d) => d.id === id);
     const ok = await confirm({
       title: "Delete donation?",
-      message: `This will permanently remove ${donation?.code ?? "this donation"}.`,
+      message: `${donation?.code ?? "This donation"} will be removed for everyone. You can't undo this.`,
       confirmLabel: "Delete",
       destructive: true,
     });

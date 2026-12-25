@@ -49,7 +49,7 @@ export default function AdDetailsScreen() {
     if (!ad) return;
     const ok = await confirm({
       title: "Delete this ad?",
-      message: `"${ad.title}" will be permanently removed.`,
+      message: `"${ad.title}" will be removed for everyone. You can't undo this.`,
       confirmLabel: "Delete",
       destructive: true,
     });

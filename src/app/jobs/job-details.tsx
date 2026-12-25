@@ -148,7 +148,7 @@ export default function JobDetailsScreen() {
   const handleDelete = async () => {
     const ok = await confirm({
       title: "Delete this listing?",
-      message: `"${job.title}" will be permanently removed.`,
+      message: `"${job.title}" will be removed for everyone. You can't undo this.`,
       confirmLabel: "Delete",
       destructive: true,
     });
