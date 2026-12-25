@@ -47,10 +47,11 @@ Permission categories: RxRFQ, Donations, MediScope, Jobs, Ads, Community (posts)
 
 **Known inconsistency:** the sidebar and the Apps screen can disagree. A role that has `home_feed` but lacks a category feature (for example a PSS without Ads) sees the item in the sidebar and then hits a `PermissionGate` dead end. There is no KYC redirect: KYC status matters only via permissions and the sidebar rule. **Decision needed:** align the sidebar with the category features, or record the difference as intended.
 
-## Protected columns and a gap
+## Protected columns
 
 - `account_role` is protected by trigger (`protect_account_role_column`: at most 5 superadmins, at least 1 remaining). KYC decision columns are protected by trigger (`20260805000100`).
-- **Gap (Verified in repo, live DB Unknown):** no protective trigger was found for `profiles.roles`, `is_banned`, `is_suspended` or `suspended_until`, while the "users update own profile" policy allows self-updates (`initial schema.sql:271-275`). See `CURRENT_ARCHITECTURE.md`, "Security finding". `setUserRoles` strips `admin` and `superadmin` client-side, which is not a server control.
+- `roles` (`20261225000200`) and bans, suspensions, ratings and phone approval (`20261225000300`) can only be changed by an admin or trusted server code. See `CURRENT_ARCHITECTURE.md`, "Server-side enforcement".
+- `20261225000200` also grants `jobs.apply` to `pss`: the app never checked it, so support staff could already apply.
 
 ## Facility and organization membership (separate from roles)
 

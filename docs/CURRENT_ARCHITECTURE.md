@@ -65,12 +65,20 @@ Eight `.web` files: `(tabs)/_layout.web.tsx`, `(tabs)/index.web.tsx`, `app-tabs.
 - `src/supabase/` is an older diverged copy (different initial migration name, no `add_superadmin_role`). It sits inside the `tsconfig` include glob. Both READMEs are identical and stale ("no edge functions"). **Decision needed** on its fate; no file-level diff has been done.
 - RLS helpers: `is_admin()`, `is_superadmin()`, `is_facility_member()`, `is_facility_owner()`, `is_organization_admin()`, `can_view_rxrfq()`, `can_view_mediscope()`, `user_has_permission()`.
 - `pg_cron` schedules three jobs inside migrations: notification retention (`20260907`), suspension expiry (`20260923`), chat soft delete (`20260935`). Extension availability on the live DB is **Unknown**.
-- Protective triggers exist for KYC decision columns and for `account_role`. **No protective trigger was found for `profiles.roles`, `is_banned`, `is_suspended` or `suspended_until`**, while the policy "users update own profile" allows self-updates. See "Security finding" below.
+- Protective triggers cover KYC decision columns, `account_role`, `roles`, bans, ratings and phone approval. See "Server-side enforcement" below.
 - Client env: `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` (`.env` is gitignored and was not read). Whether the live DB matches the repo (the newest migrations applied, production project identity) is **Unknown**.
 
-### Security finding (needs a human decision, not part of the redesign)
+### Server-side enforcement (migrations `20261225000200`-`20261225000700`)
 
-Verified in the repo, live DB **Unknown**: an authenticated user may be able to update their own `profiles.roles` (which `user_has_permission` and `get_user_permissions` read) and their own moderation columns through the API. That would bypass KYC-based gating and let a banned user clear their ban. `is_admin()` checks `account_role`, which is protected. The smallest fix is a reviewed migration adding admin-only column protection, like `protect_kyc_decision_columns`, which must allow the admin screens and security-definer paths. This changes RLS and schema and therefore **requires explicit approval**. Verify the live DB first.
+The database enforces what the app shows or hides:
+
+- Creating jobs, applications, ads, posts and comments needs the matching permission; reading RxRFQs, donations, MediScope, jobs and the community needs the `*.view` permission (or being the owner, facility staff, or having responded).
+- Only admins change `profiles.roles`, bans, suspensions and phone approval. Ratings are calculated.
+- Banned or suspended accounts can't write anything (trigger `block_restricted_accounts`). **A new table needs this trigger too.**
+- A banned facility or organization can't be acted for, and its listings are hidden.
+- Jobs can only be posted for your own facility or organization.
+
+**Open:** `profiles` is readable in full by every signed-in user, including email, phone, licence number and location. `public_show_email` and `public_show_phone` are only applied by the app.
 
 ## Build and release
 
