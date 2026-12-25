@@ -8,8 +8,7 @@ interface DesktopHeaderProps extends ScreenHeaderProps {
 }
 
 // Many screens carry a hand-written phone header. On full-screen web this
-// swaps it for the shared page title, so every page starts at the same height
-// with the same type and no second bar. Everywhere else the original renders
+// swaps it for the shared one, which puts the title and actions in the top bar. Everywhere else the original renders
 // untouched.
 const DesktopHeader: React.FC<DesktopHeaderProps> = ({ children, ...header }) =>
   useDesktopWeb() ? <ScreenHeader {...header} /> : <>{children}</>;

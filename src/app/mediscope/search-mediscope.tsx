@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { ThemedView } from "@/shared/components/themed-view";
 import Input from "@/shared/components/input";
+import TopBarHeader from "@/shared/components/top-bar-header";
 import { useTheme } from "@/shared/hooks/use-theme";
 import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
 import {
@@ -66,6 +67,7 @@ function SearchMediscopeContent() {
 
   return (
     <ThemedView style={{ flex: 1 }}>
+      <TopBarHeader title="Search MediScope" subtitle="Find products people are looking for" />
       <SafeAreaView style={{ flex: 1 }}>
         <ThemedView
           style={{
@@ -75,12 +77,6 @@ function SearchMediscopeContent() {
             borderBottomColor: colors.border,
           }}
         >
-          {webSearch ? (
-            <View style={{ marginTop: 20 }}>
-              <Text style={{ fontSize: 22, fontWeight: "700", color: colors.text }}>Search MediScope</Text>
-              <Text style={{ fontSize: 13, color: colors.textSecondary, marginTop: 2 }}>Find products people are looking for</Text>
-            </View>
-          ) : null}
           <ThemedView
             style={{ flexDirection: "row", alignItems: "center", gap: 12, marginTop: 16 }}
           >

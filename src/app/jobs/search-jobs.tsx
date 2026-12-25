@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { ThemedView } from "@/shared/components/themed-view";
 import Input from "@/shared/components/input";
+import TopBarHeader from "@/shared/components/top-bar-header";
 import { useTheme } from "@/shared/hooks/use-theme";
 import { useAuthStore } from "@/features/auth/hooks/use-auth-data";
 import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
@@ -82,6 +83,7 @@ function SearchJobsContent() {
 
   return (
     <ThemedView style={{ flex: 1 }}>
+      <TopBarHeader title="Search jobs" subtitle="Find open pharmacy roles" />
       <SafeAreaView style={{ flex: 1 }}>
         <ThemedView
           style={{
@@ -91,12 +93,6 @@ function SearchJobsContent() {
             borderBottomColor: colors.border,
           }}
         >
-          {webSearch ? (
-            <View style={{ marginTop: 20 }}>
-              <Text style={{ fontSize: 22, fontWeight: "700", color: colors.text }}>Search jobs</Text>
-              <Text style={{ fontSize: 13, color: colors.textSecondary, marginTop: 2 }}>Find open pharmacy roles</Text>
-            </View>
-          ) : null}
           <ThemedView
             style={{
               flexDirection: "row",

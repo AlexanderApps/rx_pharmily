@@ -13,13 +13,15 @@ import ChatListItem from "@/features/chat/components/chat-list-item";
 import ChatListSkeleton from "@/features/chat/components/chat-list-skeleton";
 import { useChatStore, UserSearchResult } from "@/features/chat/hooks/use-chat-data";
 import PermissionGate from "@/shared/components/permission-gate";
-import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
+import { useBreakpoint, useDesktopWeb } from "@/shared/hooks/use-breakpoint";
+import PageHeader from "@/shared/components/page-header";
 import { ChatThread } from "@/app/chat/thread";
 
 export default function ChatListScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const breakpoint = useBreakpoint();
+  const isDesktop = useDesktopWeb();
   const { selected } = useLocalSearchParams<{ selected?: string }>();
   // Wide web shows the list and the open thread side by side. The open
   // conversation lives in the URL (?selected=<id>) so it survives reload and
@@ -99,6 +101,13 @@ export default function ChatListScreen() {
     openThread(conversationId);
   };
 
+  const unreadLabel =
+    totalUnread > 0 ? `${totalUnread} unread message${totalUnread > 1 ? "s" : ""}` : "You're all caught up";
+  const openNewChat = () => {
+    setUserSearch("");
+    newChatSheetRef.current?.present();
+  };
+
   return (
     <PermissionGate permission="chat.use" featureName="RxChat">
     <View
@@ -121,6 +130,14 @@ export default function ChatListScreen() {
         paddingRight: insets.right,
       }}
     >
+      {isDesktop ? (
+        <PageHeader
+          title="Chats"
+          subtitle={unreadLabel}
+          breadcrumbs={[]}
+          primaryAction={{ label: "New chat", icon: "pencil-plus-outline", onPress: openNewChat }}
+        />
+      ) : (
       <View
         className="flex-row items-center justify-between px-5 py-4 border-b"
         style={{ borderBottomColor: colors.border }}
@@ -134,23 +151,19 @@ export default function ChatListScreen() {
           <View>
             <Text className="text-2xl font-bold" style={{ color: colors.text }}>Chats</Text>
             <Text className="text-xs mt-[3px]" style={{ color: colors.textSecondary }}>
-              {totalUnread > 0
-                ? `${totalUnread} unread message${totalUnread > 1 ? "s" : ""}`
-                : "You're all caught up"}
+              {unreadLabel}
             </Text>
           </View>
         </View>
         <Pressable
-          onPress={() => {
-            setUserSearch("");
-            newChatSheetRef.current?.present();
-          }}
+          onPress={openNewChat}
           className="w-10 h-10 rounded-full items-center justify-center"
           style={{ backgroundColor: colors.primary }}
         >
           <MaterialCommunityIcons name="pencil-plus-outline" size={18} color="#fff" />
         </Pressable>
       </View>
+      )}
 
       {!hasLoadedOnce ? (
         <ChatListSkeleton />
@@ -176,7 +189,7 @@ export default function ChatListScreen() {
                   color={colors.textSecondary}
                 />
                 <Text className="text-[13px] text-center" style={{ color: colors.textSecondary }}>
-                  No conversations yet. Start one with the pencil icon above.
+                  {isDesktop ? "No conversations yet. Start one with New chat above." : "No conversations yet. Start one with the pencil icon above."}
                 </Text>
               </View>
             }

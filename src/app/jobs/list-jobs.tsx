@@ -48,8 +48,8 @@ function ListJobsContent() {
       <SafeAreaView style={{ flex: 1 }}>
         {webList ? (
           <WebListHeader
-            title="RxJobs"
-            subtitle="Browse open pharmacy roles"
+            title="Browse jobs"
+            subtitle="Open pharmacy roles"
             searchPlaceholder="Search jobs, companies, locations..."
             onSearchPress={() => router.push("/jobs/search-jobs")}
             primaryAction={

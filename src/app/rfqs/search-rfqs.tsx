@@ -95,7 +95,7 @@ function SearchRfqsScreenContent() {
 
   return (
     <ThemedView className="flex-1">
-      <TopBarHeader title="Search RxRFQs" />
+      <TopBarHeader title="Search RxRFQs" subtitle="Find open requests from facilities" />
       <SafeAreaView style={{ flex: 1 }}>
         <ThemedView
           style={{

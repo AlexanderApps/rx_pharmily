@@ -16,6 +16,8 @@ import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useTheme } from "@/shared/hooks/use-theme";
 import { usePostsStore } from "@/features/posts/hooks/use-posts-data";
 import { usePermissionsStore } from "@/features/auth/hooks/use-permissions";
+import PageHeader from "@/shared/components/page-header";
+import { useDesktopWeb } from "@/shared/hooks/use-breakpoint";
 import PermissionGate from "@/shared/components/permission-gate";
 import { toast } from "@/shared/hooks/use-toast";
 import { PostType, PostMedia } from "@/features/posts/types/posts.types";
@@ -32,6 +34,7 @@ const DURATION_CHOICES: { label: string; hours: number | null }[] = [
 
 export default function CreatePostScreen() {
   const { colors } = useTheme();
+  const isDesktop = useDesktopWeb();
   const currentUser = useProfileStore((state) => state.user);
   const addPost = usePostsStore((state) => state.addPost);
 
@@ -150,6 +153,14 @@ export default function CreatePostScreen() {
         className="flex-1"
       >
         {/* Header */}
+        {isDesktop ? (
+          <PageHeader
+            title="New Post"
+            subtitle="Share something with the community"
+            breadcrumbs={[]}
+            primaryAction={{ label: "Post", onPress: handlePost, disabled: !canPost }}
+          />
+        ) : (
         <View
           className="flex-row items-center justify-between px-4 py-3 border-b"
           style={{ borderBottomColor: colors.border }}
@@ -189,6 +200,7 @@ export default function CreatePostScreen() {
             </Text>
           </Pressable>
         </View>
+        )}
 
         <ScrollView
           contentContainerClassName="p-4 gap-3.5"

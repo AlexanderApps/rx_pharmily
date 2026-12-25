@@ -84,7 +84,7 @@ export default function CreateFacilityScreen() {
   if (!isVerified) {
     return (
       <SafeAreaView className="flex-1" style={{ backgroundColor: colors.background }}>
-        <DesktopHeader title="Create Facility" inset={20}>
+        <DesktopHeader title="Create Facility">
           <View
             className="flex-row items-center gap-3 px-4 py-3 border-b"
             style={{ borderBottomColor: colors.border }}

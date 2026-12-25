@@ -123,7 +123,7 @@ export default function MyJobsScreen() {
           <PageHeader
             title="My Jobs"
             subtitle="Manage and track your job postings"
-            breadcrumbs={[{ label: "Jobs", href: "/jobs" }, { label: "My Jobs" }]}
+            breadcrumbs={[{ label: "RxJobs", href: "/jobs" }, { label: "My Jobs" }]}
             primaryAction={{
               label: "Post a job",
               icon: "plus",

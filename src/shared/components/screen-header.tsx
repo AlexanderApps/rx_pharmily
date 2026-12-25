@@ -3,8 +3,6 @@ import { View, Text, Pressable, Platform } from "react-native";
 import { router } from "expo-router";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useTheme } from "@/shared/hooks/use-theme";
-import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
-import { Typography } from "@/shared/constants/typography";
 import TopBarHeader, { useHeaderInTopBar } from "@/shared/components/top-bar-header";
 
 export interface ScreenHeaderProps {
@@ -29,8 +27,6 @@ export interface ScreenHeaderProps {
   // difference (dismiss vs. go back), not inconsistency, so it's a
   // prop rather than something normalized away.
   backIcon?: keyof typeof MaterialCommunityIcons.glyphMap;
-  /** Desktop web only: side padding, to line the title up with the page's content. Default 16. */
-  inset?: number;
 }
 
 // Consolidates the mobile-style header pattern that was duplicated
@@ -53,49 +49,14 @@ const ScreenHeader: React.FC<ScreenHeaderProps> = ({
   actions,
   centered,
   backIcon = "arrow-left",
-  inset = 16,
 }) => {
   const { colors } = useTheme();
-  const breakpoint = useBreakpoint();
   const inTopBar = useHeaderInTopBar();
   const handleBack = onBack ?? (() => router.back());
 
+  // Full-screen web: the top bar shows the title and actions. Phones, native and
+  // compact web keep the bar below.
   if (inTopBar) return <TopBarHeader title={title} subtitle={subtitle} actions={actions} />;
-
-  // Full-screen web: a page title on the page background, matching
-  // PageHeader (no band, no divider; the top bar is the only bar). Phones,
-  // native and compact web keep the bar below.
-  if (Platform.OS === "web" && breakpoint !== "compact") {
-    return (
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 16,
-          paddingHorizontal: inset,
-          paddingTop: 20,
-          paddingBottom: 12,
-        }}
-      >
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text
-            role="heading"
-            aria-level={1}
-            style={[Typography.title, { color: colors.text }]}
-            numberOfLines={1}
-          >
-            {title}
-          </Text>
-          {subtitle ? (
-            <Text style={[Typography.body, { color: colors.textSecondary }]} numberOfLines={1}>
-              {subtitle}
-            </Text>
-          ) : null}
-        </View>
-        {actions && <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>{actions}</View>}
-      </View>
-    );
-  }
 
   return (
     <View

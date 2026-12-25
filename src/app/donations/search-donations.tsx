@@ -19,6 +19,7 @@ import { convertToCardData, useDonationStore } from "@/features/donations/hooks/
 import { useProfileStore } from "@/features/profile/hooks/use-profile-data";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import Input from "@/shared/components/input";
+import TopBarHeader from "@/shared/components/top-bar-header";
 
 // Items expiring within this many days count as "expiring soon" — a
 // donation qualifies if it has at least one such item, since a
@@ -91,6 +92,7 @@ function SearchDonationsScreenContent() {
 
   return (
     <ThemedView className="flex-1">
+      <TopBarHeader title="Search donations" subtitle="Find medications facilities are giving away" />
       <SafeAreaView className="flex-1">
         {/* Header Search Top Bar */}
         <ThemedView

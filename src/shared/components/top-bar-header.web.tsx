@@ -20,11 +20,7 @@ function useOwnPathname(): string {
 }
 
 /** True when this page's header goes in the top bar, so it should draw none itself. */
-export function useHeaderInTopBar(): boolean {
-  const isDesktop = useDesktopWeb();
-  const pathname = useOwnPathname();
-  return isDesktop && !!topBarSection(pathname);
-}
+export const useHeaderInTopBar = useDesktopWeb;
 
 const TopBarHeader: React.FC<TopBarHeaderProps> = ({ title, subtitle, actions, parents }) => {
   const { colors } = useTheme();

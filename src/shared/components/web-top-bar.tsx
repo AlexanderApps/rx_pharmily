@@ -11,7 +11,7 @@ import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
 import { Typography } from "@/shared/constants/typography";
 import { useMobileSidebarStore } from "@/shared/hooks/use-mobile-sidebar";
 import { focusRingStyle } from "@/shared/constants/state-layer";
-import { topBarSection, useTopBarShowsTitle, useTopBarSlots } from "@/shared/hooks/use-top-bar-slots";
+import { topBarSection, useTopBarSlots } from "@/shared/hooks/use-top-bar-slots";
 import WebAccountMenu from "@/shared/components/web-account-menu";
 
 const WebTopBar: React.FC = () => {
@@ -20,7 +20,8 @@ const WebTopBar: React.FC = () => {
   const toggleMobileSidebar = useMobileSidebarStore((state) => state.toggle);
   const onRefresh = useTopBarRefreshStore((state) => state.onRefresh);
   const isRefreshing = useTopBarRefreshStore((state) => state.isRefreshing);
-  const showsTitle = useTopBarShowsTitle();
+  // Full-screen web shows the page title here; compact keeps its own page headers.
+  const showsTitle = breakpoint !== "compact";
   const setTitleSlot = useTopBarSlots((state) => state.setTitle);
   const setActionsSlot = useTopBarSlots((state) => state.setActions);
   // Home registers this and stays mounted behind other pages, where it isn't theirs to show.
@@ -36,7 +37,7 @@ const WebTopBar: React.FC = () => {
       onPress={openGlobalSearch}
       accessibilityRole="button"
       accessibilityLabel="Search"
-      className={showsTitle ? "w-60" : "flex-1 min-w-[160px] max-w-sm"}
+      className="w-60"
     >
       {({ focused }: { hovered?: boolean; pressed?: boolean; focused?: boolean }) => (
         // The look sits on this View: a style function on a Pressable with a className is dropped.
@@ -75,8 +76,7 @@ const WebTopBar: React.FC = () => {
           )}
         </View>
       ) : (
-      <View className="flex-1 flex-row items-center gap-3">
-        {breakpoint === "compact" && (
+        <View className="flex-1 flex-row items-center gap-3">
           <Pressable
             onPress={toggleMobileSidebar}
             accessibilityRole="button"
@@ -86,15 +86,6 @@ const WebTopBar: React.FC = () => {
           >
             <MaterialCommunityIcons name="menu" size={19} color={colors.text} />
           </Pressable>
-        )}
-        {breakpoint === "compact" ? (
-          // A text input shrinking to fit alongside the menu toggle and
-          // the 3-icon group on the right was the actual problem being
-          // fixed — narrow enough to look cramped or clipped, not just
-          // "a little tight". Collapsing to the same icon-only treatment
-          // already used for refresh/chat/notification is both cleaner
-          // and consistent, rather than trying to make a shrinking text
-          // input look acceptable at every width down to phone-sized.
           <Pressable
             onPress={openGlobalSearch}
             accessibilityRole="button"
@@ -104,10 +95,7 @@ const WebTopBar: React.FC = () => {
           >
             <MaterialCommunityIcons name="magnify" size={17} color={colors.text} />
           </Pressable>
-        ) : (
-          searchField
-        )}
-      </View>
+        </View>
       )}
 
       <View className="flex-row items-center gap-3 ml-4">

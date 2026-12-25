@@ -83,7 +83,7 @@ export default function NewRxLinkRequestScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
-        <ScreenHeader inset={20} title="New RxLink Request" />
+        <ScreenHeader title="New RxLink Request" />
 
         <ScrollView contentContainerStyle={{ padding: 20, gap: 18 }} keyboardShouldPersistTaps="handled">
           <View

@@ -82,7 +82,7 @@ export default function CreateOrganizationScreen() {
   if (!isVerified) {
     return (
       <SafeAreaView className="flex-1" style={{ backgroundColor: colors.background }}>
-        <DesktopHeader title="Create Organization" inset={20}>
+        <DesktopHeader title="Create Organization">
           <View
             className="flex-row items-center gap-3 px-4 py-3 border-b"
             style={{ borderBottomColor: colors.border }}

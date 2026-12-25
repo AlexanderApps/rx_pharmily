@@ -270,7 +270,7 @@ export default function UserGuideScreen() {
 
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.background }}>
-      <ScreenHeader inset={20} title="How RxPharmily Works" subtitle="A guide to every feature" />
+      <ScreenHeader title="How RxPharmily Works" subtitle="A guide to every feature" />
       <View className="px-5 pt-4 pb-2">
         <Input
           placeholder="Search the guide..."

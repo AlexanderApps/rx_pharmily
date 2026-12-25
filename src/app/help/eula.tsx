@@ -119,7 +119,7 @@ export default function EulaScreen() {
 
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.background }}>
-      <ScreenHeader inset={20} title="Terms of Use" subtitle="End User License Agreement" />
+      <ScreenHeader title="Terms of Use" subtitle="End User License Agreement" />
       <ScrollView contentContainerStyle={{ padding: 20, gap: 20 }} showsVerticalScrollIndicator={false}>
         <View>
           <Text className="text-xs" style={{ color: colors.textSecondary }}>
