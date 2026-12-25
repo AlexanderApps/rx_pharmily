@@ -236,7 +236,6 @@ export interface FacilityMembership {
   facilityId: string;
   userId: string;
   userName: string;
-  userEmail: string;
   avatarColor: string;
   role: FacilityMemberRole;
   joinedAt: Date;
@@ -253,7 +252,6 @@ export interface OrganizationMembership {
   organizationId: string;
   userId: string;
   userName: string;
-  userEmail: string;
   avatarColor: string;
   role: OrganizationMemberRole;
   joinedAt: Date;

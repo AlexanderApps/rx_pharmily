@@ -206,7 +206,7 @@ export const usePermissionsStore = create<PermissionsStore>((set, get) => ({
         .from("user_permission_overrides")
         .select("permission_key, granted, reason, created_at")
         .eq("user_id", userId),
-      supabase.from("profiles").select("roles").eq("id", userId).single(),
+      supabase.rpc("admin_profiles").select("roles").eq("id", userId).single(),
     ]);
 
     if (effectiveResult.error) {

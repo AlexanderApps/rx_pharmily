@@ -26,7 +26,7 @@ function applyProfileToStore(profile: AuthProfile) {
 
 async function fetchProfile(userId: string): Promise<AuthProfile | null> {
   const { data, error } = await supabase
-    .from("profiles")
+    .rpc("my_profile")
     .select("id, full_name, email, account_role, kyc_status")
     .eq("id", userId)
     .single();

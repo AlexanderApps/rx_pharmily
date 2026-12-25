@@ -129,7 +129,7 @@ export const useModerationStore = create<ModerationState>((set, get) => ({
 
     if (entityType === "user") {
       const { data, error } = await supabase
-        .from("profiles")
+        .rpc("admin_profiles")
         .select("phone, email, role, license_number, bio, region, title, created_at, kyc_submitted_at, kyc_reviewed_at, kyc_reviewed_by, kyc_rejection_reason, terms_accepted_at")
         .eq("id", entityId)
         .maybeSingle();

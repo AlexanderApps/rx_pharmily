@@ -165,11 +165,8 @@ const PublicProfileCard: React.FC<PublicProfileCardProps> = ({
         profession = publicProfile.profession;
         title = publicProfile.title;
         kycStatus = publicProfile.kycStatus;
-        // The fetch always returns email/phone regardless of this
-        // person's visibility choice — showEmail/showPhone below (from
-        // the same fetch) are what actually gate whether the card
-        // renders them, same enforcement point as the isCurrentUser
-        // branch above.
+        // Already empty when this person has them switched off; the
+        // database decides that (profile_card).
         email = publicProfile.email;
         phone = publicProfile.phone;
         showEmail = publicProfile.showEmail;

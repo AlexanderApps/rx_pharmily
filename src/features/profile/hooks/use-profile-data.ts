@@ -241,7 +241,6 @@ function mapMembershipRow(row: any): FacilityMembership {
     facilityId: row.facility_id,
     userId: row.user_id,
     userName: profile.full_name ?? "Unknown",
-    userEmail: profile.email ?? "",
     avatarColor: profile.avatar_color ?? "#64748b",
     role: row.role,
     joinedAt: new Date(row.joined_at),
@@ -255,7 +254,6 @@ function mapOrganizationMembershipRow(row: any): OrganizationMembership {
     organizationId: row.organization_id,
     userId: row.user_id,
     userName: profile.full_name ?? "Unknown",
-    userEmail: profile.email ?? "",
     avatarColor: profile.avatar_color ?? "#64748b",
     role: row.role,
     joinedAt: new Date(row.joined_at),
@@ -310,14 +308,22 @@ function mapOrganizationCreationRequestRow(row: any): OrganizationCreationReques
 // Expects requester profile info embedded via a join (see the fetch
 // action below) — same reasoning as mapMembershipRow, since the request
 // table itself only stores the id.
-function mapOrganizationMembershipRequestRow(row: any): OrganizationMembershipRequest {
+// Emails aren't readable from other people's profiles. This returns those of people asking
+// to join a facility or organization you run (all of them, for platform admins).
+async function fetchRequesterEmails(): Promise<Map<string, string>> {
+  const { data, error } = await supabase.rpc("join_requester_emails");
+  if (error) console.warn("[profile] fetchRequesterEmails failed:", error.message);
+  return new Map((data ?? []).map((row: any) => [row.user_id, row.email]));
+}
+
+function mapOrganizationMembershipRequestRow(row: any, emails: Map<string, string>): OrganizationMembershipRequest {
   const profile = row.profiles ?? {};
   return {
     id: row.id,
     organizationId: row.organization_id,
     requestedBy: row.requested_by,
     requesterName: profile.full_name ?? "Unknown",
-    requesterEmail: profile.email ?? "",
+    requesterEmail: emails.get(row.requested_by) ?? "",
     requesterAvatarColor: profile.avatar_color ?? "#64748b",
     requesterKycStatus: profile.kyc_status ?? "unverified",
     status: row.status,
@@ -328,14 +334,14 @@ function mapOrganizationMembershipRequestRow(row: any): OrganizationMembershipRe
   };
 }
 
-function mapFacilityMembershipRequestRow(row: any): FacilityMembershipRequest {
+function mapFacilityMembershipRequestRow(row: any, emails: Map<string, string>): FacilityMembershipRequest {
   const profile = row.profiles ?? {};
   return {
     id: row.id,
     facilityId: row.facility_id,
     requestedBy: row.requested_by,
     requesterName: profile.full_name ?? "Unknown",
-    requesterEmail: profile.email ?? "",
+    requesterEmail: emails.get(row.requested_by) ?? "",
     requesterAvatarColor: profile.avatar_color ?? "#64748b",
     requesterKycStatus: profile.kyc_status ?? "unverified",
     status: row.status,
@@ -660,7 +666,7 @@ export const useProfileStore = create<ProfileStore>((set, get) => ({
       console.warn("[profile] fetchMyProfile skipped: not signed in (yet)");
       return;
     }
-    const { data, error } = await supabase.from("profiles").select("*").eq("id", userId).single();
+    const { data, error } = await supabase.rpc("my_profile").single();
     if (error || !data) {
       console.warn("[profile] fetchMyProfile failed:", error?.message);
       return;
@@ -670,14 +676,14 @@ export const useProfileStore = create<ProfileStore>((set, get) => ({
 
   fetchAllUsers: async () => {
     const { data, error } = await supabase
-      .from("profiles")
+      .rpc("admin_profiles")
       .select("id, full_name, email, account_role, kyc_status, profession, roles, avatar_color, created_at, is_banned, is_suspended, suspended_until, moderation_reason")
       .order("created_at", { ascending: false });
     if (error) {
       console.warn("[profile] fetchAllUsers failed:", error.message);
       return;
     }
-    set({ allUsers: (data ?? []).map(mapUserSummaryRow) });
+    set({ allUsers: ((data ?? []) as any[]).map(mapUserSummaryRow) });
   },
 
   // Only users who've actually submitted KYC (status != 'unverified')
@@ -691,7 +697,7 @@ export const useProfileStore = create<ProfileStore>((set, get) => ({
   fetchUsersForKycReview: async () => {
     const myId = await requireUserId();
     const { data, error } = await supabase
-      .from("profiles")
+      .rpc("admin_profiles")
       .select("id, full_name, kyc_status, kyc_submitted_at, kyc_reviewed_at, kyc_reviewed_by, kyc_rejection_reason, profession, roles, is_pharmacist, is_pss")
       .neq("kyc_status", "unverified")
       .neq("id", myId)
@@ -700,7 +706,7 @@ export const useProfileStore = create<ProfileStore>((set, get) => ({
       console.warn("[profile] fetchUsersForKycReview failed:", error.message);
       return;
     }
-    const users = (data ?? []).map(mapKycReviewUserRow);
+    const users = ((data ?? []) as any[]).map(mapKycReviewUserRow);
     if (users.length === 0) {
       set({ usersForKycReview: [] });
       return;
@@ -807,7 +813,7 @@ export const useProfileStore = create<ProfileStore>((set, get) => ({
   fetchFacilityMembers: async (facilityId) => {
     const { data, error } = await supabase
       .from("facility_memberships")
-      .select("*, profiles(full_name, email, avatar_color, is_connector)")
+      .select("*, profiles(full_name, avatar_color, is_connector)")
       .eq("facility_id", facilityId);
     if (error) {
       console.warn("[profile] fetchFacilityMembers failed:", error.message);
@@ -826,7 +832,7 @@ export const useProfileStore = create<ProfileStore>((set, get) => ({
   fetchOrganizationMembers: async (organizationId) => {
     const { data, error } = await supabase
       .from("organization_memberships")
-      .select("*, profiles(full_name, email, avatar_color)")
+      .select("*, profiles(full_name, avatar_color)")
       .eq("organization_id", organizationId);
     if (error) {
       console.warn("[profile] fetchOrganizationMembers failed:", error.message);
@@ -877,7 +883,7 @@ export const useProfileStore = create<ProfileStore>((set, get) => ({
     const userId = await requireUserId();
     const { data, error } = await supabase
       .from("facility_memberships")
-      .select("*, profiles(full_name, email, avatar_color)")
+      .select("*, profiles(full_name, avatar_color)")
       .eq("user_id", userId);
     if (error) {
       console.warn("[profile] fetchMyFacilityMemberships failed:", error.message);
@@ -973,7 +979,7 @@ export const useProfileStore = create<ProfileStore>((set, get) => ({
   fetchFacilityMembershipRequests: async (facilityId) => {
     let query = supabase
       .from("facility_membership_requests")
-      .select("*, profiles:requested_by(full_name, email, avatar_color, kyc_status)")
+      .select("*, profiles:requested_by(full_name, avatar_color, kyc_status)")
       .order("created_at", { ascending: false });
     if (facilityId) query = query.eq("facility_id", facilityId);
     const { data, error } = await query;
@@ -981,7 +987,8 @@ export const useProfileStore = create<ProfileStore>((set, get) => ({
       console.warn("[profile] fetchFacilityMembershipRequests failed:", error.message);
       return;
     }
-    const fetched = (data ?? []).map(mapFacilityMembershipRequestRow);
+    const emails = await fetchRequesterEmails();
+    const fetched = (data ?? []).map((row) => mapFacilityMembershipRequestRow(row, emails));
     set((state) => ({
       facilityMembershipRequests: facilityId
         ? [...state.facilityMembershipRequests.filter((r) => r.facilityId !== facilityId), ...fetched]
@@ -992,7 +999,7 @@ export const useProfileStore = create<ProfileStore>((set, get) => ({
   fetchOrganizationMembershipRequests: async (organizationId) => {
     let query = supabase
       .from("organization_membership_requests")
-      .select("*, profiles:requested_by(full_name, email, avatar_color, kyc_status)")
+      .select("*, profiles:requested_by(full_name, avatar_color, kyc_status)")
       .order("created_at", { ascending: false });
     if (organizationId) query = query.eq("organization_id", organizationId);
     const { data, error } = await query;
@@ -1000,7 +1007,8 @@ export const useProfileStore = create<ProfileStore>((set, get) => ({
       console.warn("[profile] fetchOrganizationMembershipRequests failed:", error.message);
       return;
     }
-    const fetched = (data ?? []).map(mapOrganizationMembershipRequestRow);
+    const emails = await fetchRequesterEmails();
+    const fetched = (data ?? []).map((row) => mapOrganizationMembershipRequestRow(row, emails));
     set((state) => ({
       organizationMembershipRequests: organizationId
         ? [...state.organizationMembershipRequests.filter((r) => r.organizationId !== organizationId), ...fetched]
@@ -1035,13 +1043,8 @@ export const useProfileStore = create<ProfileStore>((set, get) => ({
   },
 
   fetchPublicUserProfile: async (userId) => {
-    const { data, error } = await supabase
-      .from("profiles")
-      .select(
-        "id, full_name, avatar_color, profession, title, kyc_status, email, phone, public_show_email, public_show_phone, avg_rating, rating_count",
-      )
-      .eq("id", userId)
-      .single();
+    // Email and phone only come back if this person has switched them on.
+    const { data, error } = await supabase.rpc("profile_card", { p_user_id: userId }).single<any>();
     if (error || !data) {
       // Not found is expected here, not just an error case — e.g. a
       // post author or chat participant whose id comes from that
@@ -1454,8 +1457,17 @@ export const useProfileStore = create<ProfileStore>((set, get) => ({
 
     let nextRoles: string[] | undefined;
     if (roleToAdd) {
-      const { data: current } = await supabase.from("profiles").select("roles").eq("id", userId).single();
-      const currentRoles: string[] = current?.roles ?? ["public"];
+      const { data: current, error: rolesError } = await supabase
+        .rpc("admin_profiles")
+        .select("roles")
+        .eq("id", userId)
+        .single();
+      // Without their current roles, saving below would replace them.
+      if (rolesError || !current) {
+        console.warn("[profile] setUserProfession (roles) failed:", rolesError?.message);
+        return { ok: false, error: "Couldn't load this person's current roles. Please try again." };
+      }
+      const currentRoles: string[] = current.roles ?? ["public"];
       if (!currentRoles.includes(roleToAdd)) {
         nextRoles = [...currentRoles, roleToAdd];
       }
@@ -1728,7 +1740,7 @@ export const useProfileStore = create<ProfileStore>((set, get) => ({
     const { data: row, error } = await supabase
       .from("facility_membership_requests")
       .insert({ facility_id: facilityId, requested_by: userId })
-      .select("*, profiles:requested_by(full_name, email, avatar_color, kyc_status)")
+      .select("*, profiles:requested_by(full_name, avatar_color, kyc_status)")
       .single();
     if (error || !row) {
       // The partial unique index rejects a second pending request with a
@@ -1741,7 +1753,7 @@ export const useProfileStore = create<ProfileStore>((set, get) => ({
     }
 
     set((state) => ({
-      facilityMembershipRequests: [mapFacilityMembershipRequestRow(row), ...state.facilityMembershipRequests],
+      facilityMembershipRequests: [mapFacilityMembershipRequestRow(row, new Map([[userId, get().user.email]])), ...state.facilityMembershipRequests],
     }));
 
     return { ok: true };
@@ -1762,7 +1774,7 @@ export const useProfileStore = create<ProfileStore>((set, get) => ({
     const { data: row, error } = await supabase
       .from("organization_membership_requests")
       .insert({ organization_id: organizationId, requested_by: userId })
-      .select("*, profiles:requested_by(full_name, email, avatar_color, kyc_status)")
+      .select("*, profiles:requested_by(full_name, avatar_color, kyc_status)")
       .single();
     if (error || !row) {
       const message = error?.message?.includes("duplicate")
@@ -1773,7 +1785,7 @@ export const useProfileStore = create<ProfileStore>((set, get) => ({
 
     set((state) => ({
       organizationMembershipRequests: [
-        mapOrganizationMembershipRequestRow(row),
+        mapOrganizationMembershipRequestRow(row, new Map([[userId, get().user.email]])),
         ...state.organizationMembershipRequests,
       ],
     }));
@@ -1790,7 +1802,7 @@ export const useProfileStore = create<ProfileStore>((set, get) => ({
     const { data: membershipRow, error: membershipError } = await supabase
       .from("facility_memberships")
       .insert({ facility_id: request.facilityId, user_id: request.requestedBy, role: "Member" })
-      .select("*, profiles(full_name, email, avatar_color)")
+      .select("*, profiles(full_name, avatar_color)")
       .single();
     if (membershipError || !membershipRow) {
       console.warn("[profile] approveFacilityMembershipRequest (membership insert) failed:", membershipError?.message);
@@ -1863,7 +1875,7 @@ export const useProfileStore = create<ProfileStore>((set, get) => ({
     const { data: membershipRow, error: membershipError } = await supabase
       .from("organization_memberships")
       .insert({ organization_id: request.organizationId, user_id: request.requestedBy, role: "Member" })
-      .select("*, profiles(full_name, email, avatar_color)")
+      .select("*, profiles(full_name, avatar_color)")
       .single();
     if (membershipError || !membershipRow) {
       console.warn(
