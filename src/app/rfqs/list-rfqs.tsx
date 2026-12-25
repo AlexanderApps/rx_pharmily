@@ -12,7 +12,6 @@ import { useTheme } from "@/shared/hooks/use-theme";
 import { isRxRfqPastDeadline } from "@/shared/utils/deadline";
 import { ThemedView } from "@/shared/components/themed-view";
 import SearchButton from "@/shared/components/search-button";
-import MoreMenu from "@/shared/components/more-menu";
 import SearchFilterChip from "@/shared/components/search-filter-chip";
 import RxRfqList from "@/features/rxrfqs/components/rxrfq-list-container";
 import { useRxRfqsStore } from "@/features/rxrfqs/hooks/use-rxrfq-data";
@@ -123,30 +122,6 @@ export default function ListRFQs() {
                 variant="default"
               />
             </ThemedView>
-
-            {/* More Menu */}
-            <MoreMenu
-              iconColor={colors.text}
-              style={{ backgroundColor: colors.backgroundElement }}
-              items={[
-                {
-                  label: "Edit",
-                  icon: "create-outline",
-                  onPress: () => console.log("Edit"),
-                },
-                {
-                  label: "Share",
-                  icon: "share-social-outline",
-                  onPress: () => console.log("Share"),
-                },
-                {
-                  label: "Delete",
-                  icon: "trash-outline",
-                  destructive: true,
-                  onPress: () => console.log("Delete"),
-                },
-              ]}
-            />
           </ThemedView>
         </ThemedView>
 
