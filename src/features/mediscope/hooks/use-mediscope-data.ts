@@ -31,8 +31,33 @@ function mapVisibilityRuleRow(row: any) {
 // request row — same fix already applied to RxRFQ and Donations, so a
 // facility created or renamed after this request was posted still
 // resolves correctly here too.
-function mapRequestRow(row: any): MediscopeRequest {
+// Who the current user is, for deciding which requests they may manage.
+interface Viewer {
+  userId: string;
+  facilityIds: Set<string>;
+}
+
+async function loadViewer(): Promise<Viewer> {
+  // No session (yet): the list still loads, with nothing marked as manageable.
+  const userId = await requireUserId().catch(() => "");
+  if (!userId) return { userId, facilityIds: new Set() };
+  const ids = () =>
+    useProfileStore
+      .getState()
+      .facilityMemberships.filter((membership) => membership.userId === userId)
+      .map((membership) => membership.facilityId);
+  // Requests and memberships load side by side at startup; without this, a
+  // request that arrives first would be stored as "not yours" for good.
+  if (ids().length === 0) await useProfileStore.getState().fetchMyFacilityMemberships();
+  return { userId, facilityIds: new Set(ids()) };
+}
+
+// A request sent from ERPNext belongs to the facility's connector account,
+// which nobody signs in to here, so any member of that facility manages it
+// (the same people the database lets update it). One a person made stays theirs.
+function mapRequestRow(row: any, viewer: Viewer): MediscopeRequest {
   const facility = useProfileStore.getState().facilities.find((f) => f.id === row.facility_id);
+  const fromErp = row.creator?.is_connector === true;
   return {
     id: row.id,
     code: row.code,
@@ -50,6 +75,8 @@ function mapRequestRow(row: any): MediscopeRequest {
     submissionDeadline: row.submission_deadline ? new Date(row.submission_deadline) : undefined,
     createdAt: new Date(row.created_at),
     createdBy: row.created_by,
+    fromErp,
+    canManage: row.created_by === viewer.userId || (fromErp && viewer.facilityIds.has(row.facility_id)),
     publishedAt: row.published_at ? new Date(row.published_at) : undefined,
     responseCount: row.response_count,
     fulfilledResponseId: row.fulfilled_response_id ?? undefined,
@@ -79,7 +106,7 @@ function mapResponseRow(row: any, vendorFacilityName: string): MediscopeResponse
   };
 }
 
-const REQUEST_SELECT = "*, mediscope_visibility_rules(*)";
+const REQUEST_SELECT = "*, mediscope_visibility_rules(*), creator:created_by(is_connector)";
 
 export function convertToCardData(request: MediscopeRequest): MediscopeCardData {
   return {
@@ -93,7 +120,7 @@ export function convertToCardData(request: MediscopeRequest): MediscopeCardData 
     createdAt: request.createdAt,
     submissionDeadline: request.submissionDeadline,
     responseCount: request.responseCount,
-    isOwner: request.createdBy === useProfileStore.getState().user.id,
+    isOwner: request.canManage,
     isRemoved: request.isRemoved,
   };
 }
@@ -153,7 +180,8 @@ export const useMediscopeStore = create<MediscopeStore>((set, get) => ({
       set({ isLoading: false });
       return;
     }
-    set({ requests: (data ?? []).map(mapRequestRow), isLoading: false });
+    const viewer = await loadViewer();
+    set({ requests: (data ?? []).map((row) => mapRequestRow(row, viewer)), isLoading: false });
   },
 
   fetchRequest: async (id) => {
@@ -165,7 +193,7 @@ export const useMediscopeStore = create<MediscopeStore>((set, get) => ({
       console.warn("[mediscope] fetchRequest failed:", error?.message);
       return;
     }
-    const request = mapRequestRow(data);
+    const request = mapRequestRow(data, await loadViewer());
     set((state) => ({ requests: [request, ...state.requests.filter((r) => r.id !== id)] }));
   },
 

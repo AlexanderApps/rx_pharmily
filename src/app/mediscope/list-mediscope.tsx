@@ -20,7 +20,6 @@ import {
   convertToCardData,
   useMediscopeStore,
 } from "@/features/mediscope/hooks/use-mediscope-data";
-import { useProfileStore } from "@/features/profile/hooks/use-profile-data";
 
 // Matches RxRFQ's own "Closing Soon" quick filter, same threshold.
 const CLOSING_SOON_DAYS = 7;
@@ -46,14 +45,13 @@ export default function ListMediscope() {
   // respond to; draft, cancelled, closed, and expired requests aren't
   // available regardless of who created them.
   const cards = useMemo(() => {
-    const userId = useProfileStore.getState().user.id;
     const now = Date.now();
     const soonCutoff = now + CLOSING_SOON_DAYS * 24 * 60 * 60 * 1000;
     return [...requests]
       .filter((r) => {
         const matchesBaseline =
           mine === "true"
-            ? r.createdBy === userId
+            ? r.canManage
             : r.status === "published" &&
               !r.isRemoved &&
               !isMediscopePastDeadline(r.submissionDeadline, r.createdAt, mediscopeDefaultDeadlineDays);

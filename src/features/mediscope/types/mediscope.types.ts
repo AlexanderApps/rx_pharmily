@@ -52,6 +52,13 @@ export interface MediscopeRequest {
   submissionDeadline?: Date;
   createdAt: Date;
   createdBy: string;
+  /** Sent by the facility's ERP connector rather than by a person. */
+  fromErp: boolean;
+  /**
+   * The signed-in user may manage it: their own request, or one their
+   * facility's ERP sent. Resolved when the row is loaded.
+   */
+  canManage: boolean;
   publishedAt?: Date;
   responseCount: number;
   fulfilledResponseId?: string;

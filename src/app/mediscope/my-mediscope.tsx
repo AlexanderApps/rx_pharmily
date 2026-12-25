@@ -9,7 +9,6 @@ import { useTheme } from "@/shared/hooks/use-theme";
 import { Ionicons } from "@expo/vector-icons";
 import MediscopeListContainer from "@/features/mediscope/components/mediscope-list-container";
 import { convertToCardData, useMediscopeStore } from "@/features/mediscope/hooks/use-mediscope-data";
-import { useProfileStore } from "@/features/profile/hooks/use-profile-data";
 import MediscopeListTable from "@/features/mediscope/components/mediscope-list-table";
 import { useListViewPreference, type ListView } from "@/shared/hooks/use-list-view-preference";
 import PageHeader from "@/shared/components/page-header";
@@ -45,12 +44,8 @@ export default function MyMediscopeScreen() {
   }, [filter]);
 
   // This screen is "My MediScope" — it's meant to show only the current
-  // user's own requests (createdBy === user.id), the same comparison
-  // every isOwner field in the app already uses.
-  const myRequests = React.useMemo(() => {
-    const userId = useProfileStore.getState().user.id;
-    return requests.filter((r) => r.createdBy === userId);
-  }, [requests]);
+  // user's own requests, plus those their facility's ERP sent (canManage).
+  const myRequests = React.useMemo(() => requests.filter((r) => r.canManage), [requests]);
 
   // "Responded" isn't a real status value — it's active requests
   // (published) that have at least one response, so it needs its own

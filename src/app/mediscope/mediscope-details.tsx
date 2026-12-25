@@ -10,7 +10,6 @@ import ScreenHeader from "@/shared/components/screen-header";
 import { toast } from "@/shared/hooks/use-toast";
 import { confirm } from "@/shared/hooks/use-confirm";
 import DetailSkeleton from "@/shared/components/detail-skeleton";
-import { useAuthStore } from "@/features/auth/hooks/use-auth-data";
 import LoadingImage from "@/shared/components/loading-image";
 import MediscopeNamePlaceholder from "@/features/mediscope/components/mediscope-name-placeholder";
 import ClickableAvatar from "@/features/profile/components/clickable-avatar";
@@ -45,7 +44,6 @@ const STATUS_META: Record<MediscopeStatus, { label: string; icon: string }> = {
 export default function MediscopeDetailsScreen() {
   const { colors } = useTheme();
   const desktopWeb = useDesktopWeb();
-  const currentUserId = useAuthStore((state) => state.user?.id);
   const { id } = useLocalSearchParams<{ id: string }>();
 
   const requests = useMediscopeStore((state) => state.requests);
@@ -84,9 +82,7 @@ export default function MediscopeDetailsScreen() {
     );
   }
 
-  const isOwner = request.createdBy === currentUserId;
-
-  if (!isOwner) {
+  if (!request.canManage) {
     return (
       <SafeAreaView className="flex-1" style={{ backgroundColor: colors.background }}>
         <View className="p-4 gap-3">
@@ -370,20 +366,22 @@ export default function MediscopeDetailsScreen() {
           )}
         </View>
 
-        <Pressable
-          onPress={handleDelete}
-          className="flex-row items-center justify-center gap-1.5 py-3 rounded-[10px] border"
-          style={{ borderColor: colors.error }}
-        >
-          <MaterialCommunityIcons
-            name="trash-can-outline"
-            size={16}
-            color={colors.error}
-          />
-          <Text className="text-[13px] font-semibold" style={{ color: colors.error }}>
-            Delete request
-          </Text>
-        </Pressable>
+        {request.fromErp ? null : (
+          <Pressable
+            onPress={handleDelete}
+            className="flex-row items-center justify-center gap-1.5 py-3 rounded-[10px] border"
+            style={{ borderColor: colors.error }}
+          >
+            <MaterialCommunityIcons
+              name="trash-can-outline"
+              size={16}
+              color={colors.error}
+            />
+            <Text className="text-[13px] font-semibold" style={{ color: colors.error }}>
+              Delete request
+            </Text>
+          </Pressable>
+        )}
     </>
   );
 
@@ -395,7 +393,8 @@ export default function MediscopeDetailsScreen() {
         subtitle={request.code}
         actions={
           <>
-            {(request.status === "draft" || request.status === "published") && (
+            {/* ERPNext reads back only the status, so an ERP request's details are changed there */}
+            {!request.fromErp && (request.status === "draft" || request.status === "published") && (
               <Pressable
                 onPress={() =>
                   router.push({

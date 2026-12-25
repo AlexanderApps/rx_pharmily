@@ -15,7 +15,6 @@ import {
   convertToCardData,
   useMediscopeStore,
 } from "@/features/mediscope/hooks/use-mediscope-data";
-import { useProfileStore } from "@/features/profile/hooks/use-profile-data";
 import PermissionGate from "@/shared/components/permission-gate";
 import { usePermissionsStore } from "@/features/auth/hooks/use-permissions";
 import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
@@ -50,15 +49,12 @@ export default function MediscopeScreen() {
     [requests],
   );
 
-  // "Overview" is the current user's own requests — createdBy ===
-  // user.id, the same comparison convertToCardData already uses for
-  // isOwner — not "any request my facility posted". "Recent Requests"/
+  // "Overview" is the requests the current user manages (canManage, the same
+  // rule as a card's isOwner): their own, plus their facility's ERP ones —
+  // not "any request my facility posted". "Recent Requests"/
   // "Browse" below stay global on purpose, same as rxrfq's "Nearby
   // Requests" and donations' "Recent Donations".
-  const myRequests = useMemo(() => {
-    const userId = useProfileStore.getState().user.id;
-    return requests.filter((r) => r.createdBy === userId);
-  }, [requests]);
+  const myRequests = useMemo(() => requests.filter((r) => r.canManage), [requests]);
 
   // Active = published only, matching RxRFQ's own definition — draft,
   // fulfilled, closed, cancelled, and expired are all non-open states,

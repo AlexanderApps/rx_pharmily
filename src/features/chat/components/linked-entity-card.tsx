@@ -41,7 +41,7 @@ export function navigateToEntity(entity: ChatLinkedEntity) {
     }
     case "mediscope": {
       const request = useMediscopeStore.getState().requests.find((r) => r.id === entity.id);
-      const isOwner = request?.createdBy === currentUserId;
+      const isOwner = request?.canManage === true;
       router.push({
         pathname: isOwner ? "/mediscope/mediscope-details" : "/mediscope/mediscope-market-details",
         params: { id: entity.id },
