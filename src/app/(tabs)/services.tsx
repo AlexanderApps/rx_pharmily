@@ -1,249 +1,145 @@
+import React from "react";
+import { View, Text, ScrollView, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { View, Text } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { router } from "expo-router";
 
 import { ThemedText } from "@/shared/components/themed-text";
 import { ThemedView } from "@/shared/components/themed-view";
-import { useTheme } from "@/shared/hooks/use-theme";
-
-import { router } from "expo-router";
 import ActionButton from "@/shared/components/action-button";
+import PageHeader from "@/shared/components/page-header";
+import MaxWidthLayout from "@/shared/components/max-width-layout";
+import { HubCard, HubLayout, HubActions } from "@/shared/components/web-hub";
+import { useTheme } from "@/shared/hooks/use-theme";
+import { useBreakpoint } from "@/shared/hooks/use-breakpoint";
+import { FeatureColors } from "@/shared/constants/feature-colors";
 import { usePermissionsStore } from "@/features/auth/hooks/use-permissions";
+
+interface ServiceItem {
+  label: string;
+  description: string;
+  icon: keyof typeof MaterialCommunityIcons.glyphMap;
+  /** Feature key checked with hasFeature(). */
+  feature: string;
+  route: string;
+  /** Tile colour on phones (unchanged from before). */
+  color: string;
+  /** Feature identity colour on desktop web. */
+  accent: string;
+  /** Desktop column: marketplace features vs. tools and support. */
+  group: "market" | "tools";
+}
+
+const SERVICES: ServiceItem[] = [
+  { label: "RxRFQs", description: "Request and send quotes for medications", icon: "file-document-outline", feature: "RxRFQ", route: "/rfqs", color: "#16a34a", accent: FeatureColors.RxRFQ, group: "market" },
+  { label: "MediScope", description: "Find where a product is available", icon: "heart-search", feature: "MediScope", route: "/mediscope", color: "#16a34a", accent: FeatureColors.MediScope, group: "market" },
+  { label: "Donations", description: "Give and receive surplus medications", icon: "heart-outline", feature: "Donations", route: "/donations", color: "#9333ea", accent: FeatureColors.Donations, group: "market" },
+  { label: "Jobs", description: "Pharmacy roles and applications", icon: "office-building", feature: "Jobs", route: "/jobs", color: "#2563eb", accent: FeatureColors.Jobs, group: "market" },
+  { label: "RxChat", description: "Message facilities and colleagues", icon: "chat-outline", feature: "RxChat", route: "/chat", color: "#0891b2", accent: FeatureColors.RxChat, group: "tools" },
+  { label: "RxAds", description: "Reach pharmacy professionals", icon: "bullhorn-outline", feature: "Ads", route: "/ads", color: "#dc2626", accent: FeatureColors.Ads, group: "market" },
+  { label: "RxLink", description: "Search and connect to source medications", icon: "pill", feature: "RxLink", route: "/rxlink", color: "#0d9488", accent: FeatureColors.RxLink, group: "tools" },
+  { label: "RxVitals", description: "Track and log vital signs", icon: "heart-pulse", feature: "RxVital", route: "/vitals", color: "#dc2626", accent: "#DC2626", group: "tools" },
+  { label: "RxHelp", description: "FAQ, consults and asking a pharmacist", icon: "lifebuoy", feature: "RxHelp", route: "/help", color: "#0891b2", accent: "#0891B2", group: "tools" },
+  { label: "Formulary", description: "Browse and request formulary items", icon: "clipboard-plus-outline", feature: "Formulary", route: "/formulary", color: "#d97706", accent: "#D97706", group: "tools" },
+];
+
+const UTILITIES: ServiceItem[] = [
+  { label: "Price Checker", description: "Compare medication prices", icon: "cash-check", feature: "price_checker", route: "/utilities/price-checker", color: "#0d9488", accent: "#0D9488", group: "tools" },
+];
+
+// Percentage widths only resolve against a full-width parent, so every
+// wrapper below is stretched explicitly.
+const TILE_WIDTH = "w-[30%]";
 
 export default function ServiceScreen() {
   const { colors } = useTheme();
+  const breakpoint = useBreakpoint();
   const hasFeature = usePermissionsStore((state) => state.hasFeature);
   const hasFetchedFeatures = usePermissionsStore((state) => state.hasFetchedFeatures);
 
-  return (
-    <ThemedView className="flex-1 items-center justify-center">
-      <SafeAreaView className="flex-1">
-        <ThemedView>
-          {/* Custom Header */}
-          <ThemedView
-            className="px-5 py-4 border-b"
-            style={{ borderBottomColor: colors.backgroundSecondary }}
-          >
-            <ThemedText className="text-2xl font-bold">
-              Services
-            </ThemedText>
+  const available = (items: ServiceItem[]) => (hasFetchedFeatures ? items.filter((s) => hasFeature(s.feature)) : []);
+  const services = available(SERVICES);
+  const utilities = available(UTILITIES);
 
-            <ThemedText className="mt-1">
-              Explore available services and resources
-            </ThemedText>
-          </ThemedView>
-
-          {/* Screen Content */}
-          <ThemedView
-            type="background"
-            className="flex-1 p-4 flex-row flex-wrap justify-between"
-          >
-            {/* Quick Actions */}
-            <View className="px-[5px] mt-[15px]">
-              <Text className="text-lg font-semibold mb-3" style={{ color: colors.text }}>
-                Quick Actions
-              </Text>
-              <View className="flex-row flex-wrap gap-3">
-                {hasFetchedFeatures && hasFeature("RxRFQ") && (
-                <ActionButton
-                  icon={
-                    <MaterialCommunityIcons
-                      name="file-document-outline"
-                      size={22}
-                      color="#16a34a"
-                    />
-                  }
-                  label="RxRFQs"
-                  tintColor="#16a34a"
-                  colors={colors}
-                  onPress={() => {
-                    router.push("/rfqs");
-                  }}
-                />
-                )}
-                {hasFetchedFeatures && hasFeature("MediScope") && (
-                <ActionButton
-                  icon={
-                    <MaterialCommunityIcons
-                      name="heart-search"
-                      size={22}
-                      color="#16a34a"
-                    />
-                  }
-                  label="MediScope"
-                  tintColor="#16a34a"
-                  colors={colors}
-                  onPress={() => {
-                    router.push("/mediscope");
-                  }}
-                />
-                )}
-                {hasFetchedFeatures && hasFeature("Donations") && (
-                <ActionButton
-                  icon={
-                    <MaterialCommunityIcons
-                      name="heart-outline"
-                      size={22}
-                      color="#9333ea"
-                    />
-                  }
-                  label="Donations"
-                  tintColor="#9333ea"
-                  colors={colors}
-                  onPress={() => {
-                    router.push("/donations");
-                  }}
-                />
-                )}
-                {hasFetchedFeatures && hasFeature("Jobs") && (
-                <ActionButton
-                  icon={
-                    <MaterialCommunityIcons
-                      name="office-building"
-                      size={22}
-                      color="#2563eb"
-                    />
-                  }
-                  label="Jobs"
-                  tintColor="#2563eb"
-                  colors={colors}
-                  onPress={() => {
-                    router.push("/jobs");
-                  }}
-                />
-                )}
-                {hasFetchedFeatures && hasFeature("RxChat") && (
-                <ActionButton
-                  icon={
-                    <MaterialCommunityIcons
-                      name="chat-outline"
-                      size={22}
-                      color="#0891b2"
-                    />
-                  }
-                  label="RxChat"
-                  tintColor="#0891b2"
-                  colors={colors}
-                  onPress={() => {
-                    router.push("/chat");
-                  }}
-                />
-                )}
-                {hasFetchedFeatures && hasFeature("Ads") && (
-                <ActionButton
-                  icon={
-                    <MaterialCommunityIcons
-                      name="bullhorn-outline"
-                      size={22}
-                      color="#dc2626"
-                    />
-                  }
-                  label="RxAds"
-                  tintColor="#dc2626"
-                  colors={colors}
-                  onPress={() => {
-                    router.push("/ads");
-                  }}
-                />
-                )}
-                {hasFetchedFeatures && hasFeature("RxLink") && (
-                <ActionButton
-                  icon={
-                    <MaterialCommunityIcons
-                      name="pill"
-                      size={22}
-                      color="#0d9488"
-                    />
-                  }
-                  label="RxLink"
-                  tintColor="#0d9488"
-                  colors={colors}
-                  onPress={() => {
-                    router.push("/rxlink");
-                  }}
-                />
-                )}
-                {hasFetchedFeatures && hasFeature("RxVital") && (
-                <ActionButton
-                  icon={
-                    <MaterialCommunityIcons
-                      name="heart-pulse"
-                      size={22}
-                      color="#dc2626"
-                    />
-                  }
-                  label="RxVitals"
-                  tintColor="#dc2626"
-                  colors={colors}
-                  onPress={() => {
-                    router.push("/vitals");
-                  }}
-                />
-                )}
-                {hasFetchedFeatures && hasFeature("RxHelp") && (
-                <ActionButton
-                  icon={
-                    <MaterialCommunityIcons
-                      name="lifebuoy"
-                      size={22}
-                      color="#0891b2"
-                    />
-                  }
-                  label="RxHelp"
-                  tintColor="#0891b2"
-                  colors={colors}
-                  onPress={() => {
-                    router.push("/help");
-                  }}
-                />
-                )}
-                {hasFetchedFeatures && hasFeature("Formulary") && (
-                <ActionButton
-                  icon={
-                    <MaterialCommunityIcons
-                      name="clipboard-plus-outline"
-                      size={22}
-                      color="#d97706"
-                    />
-                  }
-                  label="Formulary"
-                  tintColor="#d97706"
-                  colors={colors}
-                  onPress={() => {
-                    router.push("/formulary");
-                  }}
-                />
-                )}
-              </View>
-            </View>
-
-            {/* Utilities */}
-            {hasFetchedFeatures && hasFeature("price_checker") && (
-              <View className="px-[5px] mt-6">
-                <Text className="text-lg font-semibold mb-3" style={{ color: colors.text }}>
-                  Utilities
-                </Text>
-                <View className="flex-row flex-wrap gap-3">
-                  <ActionButton
-                    icon={
-                      <MaterialCommunityIcons
-                        name="cash-check"
-                        size={22}
-                        color="#0d9488"
-                      />
-                    }
-                    label="Price Checker"
-                    tintColor="#0d9488"
-                    colors={colors}
-                    onPress={() => {
-                      router.push("/utilities/price-checker");
-                    }}
+  // Full-screen web only: grouped rows instead of the phone tile grid.
+  if (Platform.OS === "web" && breakpoint !== "compact") {
+    const toItems = (list: ServiceItem[]) =>
+      list.map((s) => ({
+        label: s.label,
+        description: s.description,
+        icon: s.icon,
+        accent: s.accent,
+        onPress: () => router.push(s.route as any),
+      }));
+    const market = services.filter((s) => s.group === "market");
+    const tools = services.filter((s) => s.group === "tools");
+    return (
+      <ThemedView type="canvas" className="flex-1">
+        <SafeAreaView className="flex-1" edges={["top", "left", "right"]}>
+          <PageHeader title="Services" subtitle="Explore available services and resources" breadcrumbs={[]} contentSize="standard" />
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 24, paddingBottom: 48 }}>
+            <MaxWidthLayout size="standard">
+              <View style={{ gap: 20 }}>
+                {services.length === 0 ? (
+                  <HubCard title="Services" isEmpty emptyMessage="No services are available for your account yet." />
+                ) : (
+                  <HubLayout
+                    main={market.length > 0 ? <HubActions title="Marketplace" accent={colors.primary} items={toItems(market)} /> : null}
+                    rail={tools.length > 0 ? <HubActions title="Tools and support" accent={colors.primary} items={toItems(tools)} /> : null}
                   />
-                </View>
+                )}
+                {utilities.length > 0 && (
+                  <HubActions title="Utilities" accent={colors.primary} items={toItems(utilities)} />
+                )}
               </View>
-            )}
+            </MaxWidthLayout>
+          </ScrollView>
+        </SafeAreaView>
+      </ThemedView>
+    );
+  }
+
+  const renderGrid = (list: ServiceItem[]) => (
+    <View className="w-full flex-row flex-wrap gap-3">
+      {list.map((s) => (
+        <ActionButton
+          key={s.label}
+          icon={<MaterialCommunityIcons name={s.icon} size={22} color={s.color} />}
+          label={s.label}
+          tintColor={s.color}
+          colors={colors}
+          widthClassName={TILE_WIDTH}
+          onPress={() => router.push(s.route as any)}
+        />
+      ))}
+    </View>
+  );
+
+  return (
+    <ThemedView className="flex-1">
+      <SafeAreaView className="flex-1">
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 32 }}>
+          <ThemedView className="px-5 py-4 border-b" style={{ borderBottomColor: colors.backgroundSecondary }}>
+            <ThemedText className="text-2xl font-bold">Services</ThemedText>
+            <ThemedText className="mt-1">Explore available services and resources</ThemedText>
           </ThemedView>
-        </ThemedView>
+
+          <View className="w-full px-5 mt-5">
+            <Text className="text-lg font-semibold mb-3" style={{ color: colors.text }}>
+              Quick Actions
+            </Text>
+            {renderGrid(services)}
+          </View>
+
+          {utilities.length > 0 && (
+            <View className="w-full px-5 mt-6">
+              <Text className="text-lg font-semibold mb-3" style={{ color: colors.text }}>
+                Utilities
+              </Text>
+              {renderGrid(utilities)}
+            </View>
+          )}
+        </ScrollView>
       </SafeAreaView>
     </ThemedView>
   );
