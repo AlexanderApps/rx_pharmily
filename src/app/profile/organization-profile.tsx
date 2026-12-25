@@ -167,7 +167,8 @@ export default function OrganizationProfileScreen() {
   const isOrgAdmin = viewerRole === "owner";
   const currentUser = useProfileStore((state) => state.user);
   const isUserVerified = currentUser.kyc.status === "verified";
-  const hasPermission = usePermissionsStore((state) => state.hasPermission);
+  const canRequestUpdate = usePermissionsStore((state) => state.hasPermission("profile.request_update"));
+  const canRequestTransfer = usePermissionsStore((state) => state.hasPermission("ownership_transfer.request"));
   const canManageRequests = viewerRole === "owner" || viewerRole === "admin";
   const isMember = viewerRole === "owner" || viewerRole === "member" || viewerRole === "admin";
   const canManageMembers = viewerRole === "owner" || viewerRole === "admin";
@@ -310,7 +311,7 @@ export default function OrganizationProfileScreen() {
             </Pressable>
           )}
 
-          {isVerified && hasPermission("profile.request_update") && (
+          {isVerified && canRequestUpdate && (
             <Pressable
               onPress={() => requestModalRef.current?.present()}
               className="flex-row items-center justify-center gap-1.5 py-2.5 rounded-xl mb-1"
@@ -323,7 +324,7 @@ export default function OrganizationProfileScreen() {
             </Pressable>
           )}
 
-          {isUserVerified && hasPermission("ownership_transfer.request") && !isOrgAdmin && (
+          {isUserVerified && canRequestTransfer && !isOrgAdmin && (
             <Pressable
               onPress={() => ownershipTransferModalRef.current?.present()}
               className="flex-row items-center justify-center gap-1.5 py-2.5 rounded-xl mb-1"

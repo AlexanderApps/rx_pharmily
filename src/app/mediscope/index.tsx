@@ -27,7 +27,6 @@ export default function MediscopeScreen() {
   const breakpoint = useBreakpoint();
   // Full-screen web only: phones, native and compact web keep the layout below.
   const webHub = Platform.OS === "web" && breakpoint !== "compact";
-  const hasPermission = usePermissionsStore((state) => state.hasPermission);
   // A selector that returns the boolean (not the hasPermission function) so the header action
   // appears when permissions load after the first render; React Compiler would otherwise cache it.
   const canUsePrimaryAction = usePermissionsStore((state) => state.hasPermission("mediscope.create"));
@@ -214,7 +213,7 @@ export default function MediscopeScreen() {
 
               {/* Create — web only; native keeps the floating action
                   button below instead. */}
-              {Platform.OS === "web" && hasPermission("mediscope.create") && (
+              {Platform.OS === "web" && canUsePrimaryAction && (
                 <Pressable
                   onPress={() => router.push("/mediscope/add-mediscope-request")}
                   className="h-10 w-10 items-center justify-center rounded-xl cursor-pointer hover:opacity-90"
@@ -382,7 +381,7 @@ export default function MediscopeScreen() {
 
         {/* Floating Action Button — native only; web uses the header
             Create button instead. */}
-        {Platform.OS !== "web" && hasPermission("mediscope.create") && (
+        {Platform.OS !== "web" && canUsePrimaryAction && (
         <Pressable
           onPress={() => router.push("/mediscope/add-mediscope-request")}
           className="absolute bottom-8 right-6 h-16 w-16 items-center justify-center rounded-full shadow-lg active:opacity-90 cursor-pointer hover:opacity-90"

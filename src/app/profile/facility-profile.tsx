@@ -202,7 +202,8 @@ export default function FacilityProfileScreen() {
   const getMyRatingFor = useRatingsStore((state) => state.getMyRatingFor);
   const phoneVerificationRef = useRef<BottomSheetModal>(null);
   const isUserVerified = user.kyc.status === "verified";
-  const hasPermission = usePermissionsStore((state) => state.hasPermission);
+  const canRequestUpdate = usePermissionsStore((state) => state.hasPermission("profile.request_update"));
+  const canRequestTransfer = usePermissionsStore((state) => state.hasPermission("ownership_transfer.request"));
   // Named isOwner rather than something like isOwnerOrAdmin because
   // every owner-level check in this file already reads this one
   // variable — per the spec, admin gets "everything" a facility owner
@@ -370,7 +371,7 @@ export default function FacilityProfileScreen() {
             </Pressable>
           )}
 
-          {isMember && isVerified && hasPermission("profile.request_update") && (
+          {isMember && isVerified && canRequestUpdate && (
             <Pressable
               onPress={() => requestModalRef.current?.present()}
               className="flex-row items-center justify-center gap-1.5 py-2.5 rounded-xl mb-1"
@@ -383,7 +384,7 @@ export default function FacilityProfileScreen() {
             </Pressable>
           )}
 
-          {isUserVerified && hasPermission("ownership_transfer.request") && !isOwner && (
+          {isUserVerified && canRequestTransfer && !isOwner && (
             <Pressable
               onPress={() => ownershipTransferModalRef.current?.present()}
               className="flex-row items-center justify-center gap-1.5 py-2.5 rounded-xl mb-1"

@@ -32,7 +32,6 @@ export default function RxRfqScreen() {
   const breakpoint = useBreakpoint();
   // Full-screen web only: phones, native and compact web keep the layout below.
   const webHub = Platform.OS === "web" && breakpoint !== "compact";
-  const hasPermission = usePermissionsStore((state) => state.hasPermission);
   // A selector that returns the boolean (not the hasPermission function) so the header action
   // appears when permissions load after the first render; React Compiler would otherwise cache it.
   const canUsePrimaryAction = usePermissionsStore((state) => state.hasPermission("rxrfq.create"));
@@ -226,7 +225,7 @@ export default function RxRfqScreen() {
               </Animated.View>
             }
             primaryAction={
-              hasPermission("rxrfq.create")
+              canUsePrimaryAction
                 ? {
                     label: "New RxRFQ",
                     icon: "plus",
@@ -495,7 +494,7 @@ export default function RxRfqScreen() {
 
         {/* Floating Action Button — native only; web uses the header
             Create button instead. */}
-        {Platform.OS !== "web" && hasPermission("rxrfq.create") && (
+        {Platform.OS !== "web" && canUsePrimaryAction && (
         <Pressable
           onPress={() => router.push("/rfqs/add-rfqs")}
           className="absolute right-6 bottom-8 w-16 h-16 rounded-full justify-center items-center shadow-lg active:opacity-90 cursor-pointer hover:opacity-90"

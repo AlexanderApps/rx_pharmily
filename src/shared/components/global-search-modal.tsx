@@ -21,7 +21,7 @@ const GlobalSearchModal: React.FC = () => {
   const isOpen = useGlobalSearchStore((state) => state.isOpen);
   const close = useGlobalSearchStore((state) => state.close);
   const isAdmin = useAuthStore((state) => isAdminRole(state.profile?.accountRole));
-  const hasPermission = usePermissionsStore((state) => state.hasPermission);
+  const permissions = usePermissionsStore((state) => state.permissions);
 
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
@@ -34,8 +34,8 @@ const GlobalSearchModal: React.FC = () => {
   // non-verified user typing "post donation" gets no result, rather
   // than a result that then blocks them once they've already navigated.
   const visibleCommands = useMemo(
-    () => SEARCH_COMMANDS.filter((c) => (!c.adminOnly || isAdmin) && (!c.permission || hasPermission(c.permission))),
-    [isAdmin, hasPermission],
+    () => SEARCH_COMMANDS.filter((c) => (!c.adminOnly || isAdmin) && (!c.permission || permissions[c.permission] === true)),
+    [isAdmin, permissions],
   );
 
   const results = useMemo(() => {

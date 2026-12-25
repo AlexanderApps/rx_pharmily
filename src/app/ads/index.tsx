@@ -22,7 +22,6 @@ export default function RxAdsScreen() {
   const breakpoint = useBreakpoint();
   // Full-screen web only: phones, native and compact web keep the layout below.
   const webHub = Platform.OS === "web" && breakpoint !== "compact";
-  const hasPermission = usePermissionsStore((state) => state.hasPermission);
   // A selector that returns the boolean (not the hasPermission function) so the header action
   // appears when permissions load after the first render; React Compiler would otherwise cache it.
   const canUsePrimaryAction = usePermissionsStore((state) => state.hasPermission("ads.create"));
@@ -157,7 +156,7 @@ export default function RxAdsScreen() {
 
           {/* Create — web only; native keeps the floating action
               button below instead. */}
-          {Platform.OS === "web" && hasPermission("ads.create") && (
+          {Platform.OS === "web" && canUsePrimaryAction && (
             <Pressable
               onPress={() => router.push("/ads/create-ad")}
               className="w-10 h-10 rounded-xl items-center justify-center cursor-pointer hover:opacity-90"
@@ -250,7 +249,7 @@ export default function RxAdsScreen() {
 
         {/* Floating Action Button — native only; web uses the header
             Create button instead. */}
-        {Platform.OS !== "web" && hasPermission("ads.create") && (
+        {Platform.OS !== "web" && canUsePrimaryAction && (
         <Pressable
           onPress={() => router.push("/ads/create-ad")}
           className="absolute right-6 bottom-8 w-16 h-16 rounded-full items-center justify-center shadow-lg active:opacity-90 cursor-pointer hover:opacity-90"
