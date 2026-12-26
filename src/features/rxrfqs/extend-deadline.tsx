@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { toAppError } from "@/lib/app-error";
 import { toast } from "@/shared/hooks/use-toast";
@@ -6,6 +7,7 @@ import { Button } from "@/shared/ui/button";
 import { DateField } from "@/shared/ui/date-field";
 import { Sheet } from "@/shared/ui/sheet";
 import { formatDateTime } from "@/shared/utils/format-date";
+import { extendDeadline, rxRfqKeys, type RxRfqRecord } from "./api";
 
 const DAY = 24 * 60 * 60 * 1000;
 const STEPS = [
@@ -15,6 +17,27 @@ const STEPS = [
   { label: "2 weeks", days: 14 },
 ];
 
+/** The question and the saving. `sheet` has to be on the page for `ask` to show anything. */
+export function useExtendDeadline(request: RxRfqRecord | undefined): { ask: () => void; sheet: ReactNode } {
+  const client = useQueryClient();
+  const [isOpen, setIsOpen] = useState(false);
+  return {
+    ask: () => setIsOpen(true),
+    sheet:
+      request && isOpen ? (
+        <ExtendDeadline
+          deadline={request.deadline}
+          isOpen
+          onClose={() => setIsOpen(false)}
+          onExtend={async (deadline) => {
+            await extendDeadline(request, deadline);
+            await client.invalidateQueries({ queryKey: rxRfqKeys.all });
+          }}
+        />
+      ) : null,
+  };
+}
+
 interface ExtendDeadlineProps {
   deadline: string;
   isOpen: boolean;
@@ -23,7 +46,7 @@ interface ExtendDeadlineProps {
 }
 
 /** Later than the deadline was, and later than now when it has already passed. */
-export function ExtendDeadline({ deadline, isOpen, onClose, onExtend }: ExtendDeadlineProps) {
+function ExtendDeadline({ deadline, isOpen, onClose, onExtend }: ExtendDeadlineProps) {
   const [chosen, setChosen] = useState<Date | null>(null);
   const [now] = useState(() => Date.now());
   const from = Math.max(new Date(deadline).getTime(), now);

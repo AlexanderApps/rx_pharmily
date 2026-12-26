@@ -259,7 +259,7 @@ export function statusFilter(statuses: RxRfqStatusType[], now = new Date()): str
     .join(",");
 }
 
-interface QuoteRow {
+export interface QuoteRow {
   id: string;
   rxrfq_id: string;
   created_by: string;
@@ -277,8 +277,9 @@ interface QuoteRow {
   request?: { code: string; description: string; facility: { name: string } | null } | null;
 }
 
-const QUOTE_COLUMNS =
-  "id, rxrfq_id, created_by, vendor_facility_id, status, currency, grand_total, created_at, submitted_at, estimated_delivery_date, quote_valid_until, is_removed, vendor:facilities!vendor_facility_id(name), items:rxrfq_response_items(count)";
+export const OWN_QUOTE_COLUMNS =
+  "id, rxrfq_id, created_by, vendor_facility_id, status, currency, grand_total, created_at, submitted_at, estimated_delivery_date, quote_valid_until, is_removed";
+const QUOTE_COLUMNS = `${OWN_QUOTE_COLUMNS}, vendor:facilities!vendor_facility_id(name), items:rxrfq_response_items(count)`;
 
 /**
  * The previous app stores every quote as a draft, also the ones it sent. What tells them
@@ -429,35 +430,15 @@ export async function fetchRxRfq(id: string, signal: AbortSignal): Promise<RxRfq
   return toRecord(row);
 }
 
-/**
- * The quotes on one request, lowest first. The database gives everyone only what they may
- * see: all of them to whoever asked, and their own to a supplier.
- */
-export async function fetchQuotes(requestId: string, signal: AbortSignal): Promise<QuoteListItem[]> {
-  const rows = await run<QuoteRow[]>(
-    "quotes on a request",
-    supabase
-      .from("rxrfq_responses")
-      .select(QUOTE_COLUMNS)
-      .eq("rxrfq_id", requestId)
-      .not("submitted_at", "is", null)
-      .eq("is_removed", false)
-      .order("grand_total")
-      .abortSignal(signal)
-      .overrideTypes<QuoteRow[], { merge: false }>(),
-  );
-  return rows.map(toQuote);
-}
-
 // --- Changing --------------------------------------------------------------------------
 
 /**
  * Saves a change to one request. The database answers "nothing changed" without an error
  * when someone isn't allowed to, so an empty answer counts as a refusal.
  */
-async function change(label: string, id: string, values: Record<string, unknown>, onlyIf?: RxRfqStatusType): Promise<void> {
+export async function change(label: string, id: string, values: Record<string, unknown>, onlyIf?: RxRfqStatusType[]): Promise<void> {
   let update = supabase.from("rxrfqs").update(values).eq("id", id);
-  if (onlyIf) update = update.eq("status", onlyIf);
+  if (onlyIf) update = update.in("status", onlyIf);
   const rows = await run<{ id: string }[]>(label, update.select("id"));
   if (!rows.length) throw new AppError("not-allowed", `${label}: no row changed`);
 }
@@ -502,7 +483,7 @@ export async function saveDraft(draft: Draft, userId: string, isNew: boolean): P
     visibility_scope: draft.scope,
     product_count: draft.items.length,
   };
-  const update = () => change("save draft", draft.id, values, "draft");
+  const update = () => change("save draft", draft.id, values, ["draft"]);
   if (isNew) {
     try {
       await run(
@@ -565,4 +546,6 @@ export const rxRfqKeys = {
     [...rxRfqKeys.all, "my-quotes", mine, text, statuses] as const,
   one: (id: string) => [...rxRfqKeys.all, "one", id] as const,
   quotes: (id: string) => [...rxRfqKeys.all, "quotes", id] as const,
+  quote: (id: string) => [...rxRfqKeys.all, "quote", id] as const,
+  pastAwards: (mine: Mine) => [...rxRfqKeys.all, "past-awards", mine] as const,
 };

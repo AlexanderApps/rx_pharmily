@@ -8,23 +8,24 @@ import { Tag } from "@/shared/ui/tag";
 import { Text } from "@/shared/ui/text";
 import { formatCurrency } from "@/shared/utils/format";
 import { formatShortDate } from "@/shared/utils/format-date";
-import type { QuoteListItem, RxRfqRecord } from "./api";
+import type { RxRfqRecord } from "./api";
+import type { QuoteRecord } from "./quotes/api";
+import { compareQuotes } from "./quotes/comparison";
 
-const quoteHref = (quote: QuoteListItem) => `/rfqs/quote?id=${quote.id}` as Href;
+const quoteHref = (quote: QuoteRecord) => `/rfqs/quote?id=${quote.id}` as Href;
 
 /** What suppliers offered, for the people who asked. Lowest first. */
-export function QuotesReceived({ request, quotes }: { request: RxRfqRecord; quotes: QuoteListItem[] }) {
+export function QuotesReceived({ request, quotes }: { request: RxRfqRecord; quotes: QuoteRecord[] }) {
   const asked = request.items.length;
-  // Only quotes for everything can be compared by their total.
-  const lowest = quotes.find((quote) => quote.itemCount >= asked)?.id;
-  const tagOf = (quote: QuoteListItem) =>
+  const { lowestFullId } = compareQuotes(request.items, quotes);
+  const tagOf = (quote: QuoteRecord) =>
     quote.id === request.awardedQuoteId ? (
       <Tag label="Awarded" tone="green" icon="trophy-outline" />
-    ) : quote.id === lowest && quotes.length > 1 ? (
+    ) : quote.id === lowestFullId ? (
       <Tag label="Lowest full quote" tone="blue" icon="star-outline" />
     ) : null;
 
-  const columns: Column<QuoteListItem>[] = [
+  const columns: Column<QuoteRecord>[] = [
     {
       key: "vendor",
       label: "Supplier",

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, type Href } from "expo-router";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { can, useMe } from "@/features/auth/me";
 import { useBookmark } from "@/features/bookmarks/use-bookmark";
 import { toAppError } from "@/lib/app-error";
@@ -20,8 +20,6 @@ import { shareText } from "@/shared/utils/share-text";
 import { timeAgoInText } from "@/shared/utils/time-ago";
 import { timeLeft } from "@/shared/utils/time-left";
 import {
-  extendDeadline,
-  fetchQuotes,
   fetchRxRfq,
   isMine,
   rxRfqKeys,
@@ -30,7 +28,8 @@ import {
   type RxRfqRecord,
 } from "./api";
 import { draftOf, whatIsMissing } from "./draft";
-import { ExtendDeadline } from "./extend-deadline";
+import { useExtendDeadline } from "./extend-deadline";
+import { fetchQuotes, type QuoteRecord } from "./quotes/api";
 import { publishQuestion } from "./publish-question";
 import { QuotesReceived } from "./quotes-received";
 import { RequestBody, RequestFacts } from "./request-body";
@@ -148,7 +147,7 @@ function commonActions(request: RxRfqRecord, canPrint: boolean, quotes?: QuoteLi
 }
 
 /** For everyone who didn't ask: read it, keep it, quote on it. */
-function useSupplierActions(request: RxRfqRecord | undefined, quotes: QuoteListItem[]): Part {
+function useSupplierActions(request: RxRfqRecord | undefined, quotes: QuoteRecord[]): Part {
   const me = useMe();
   const mine = useMine();
   const bookmark = useBookmark("rxrfq", request?.id ?? "", {
@@ -228,10 +227,10 @@ const DONE: Record<Step, string> = {
 };
 
 /** For whoever asked, and their colleagues: what comes next, by where the request stands. */
-function useOwnerActions(request: RxRfqRecord | undefined, quotes: QuoteListItem[]): Part {
+function useOwnerActions(request: RxRfqRecord | undefined, quotes: QuoteRecord[]): Part {
   const me = useMe();
   const client = useQueryClient();
-  const [isExtending, setIsExtending] = useState(false);
+  const extending = useExtendDeadline(request);
   const refresh = () => client.invalidateQueries({ queryKey: rxRfqKeys.all });
   const change = useMutation({ mutationFn: (save: () => Promise<void>) => save(), onSuccess: refresh });
   if (!request) return NOTHING;
@@ -270,8 +269,8 @@ function useOwnerActions(request: RxRfqRecord | undefined, quotes: QuoteListItem
   const extend: PageAction = {
     label: "Extend deadline",
     icon: "clock-plus-outline",
-    kind: request.status === "expired" ? "main" : "menu",
-    onPress: () => setIsExtending(true),
+    kind: request.status === "expired" && !count ? "main" : "menu",
+    onPress: extending.ask,
   };
   const close: PageAction = {
     label: "Close for quotes",
@@ -288,7 +287,7 @@ function useOwnerActions(request: RxRfqRecord | undefined, quotes: QuoteListItem
     label: "Open again",
     icon: "lock-open-outline",
     kind: "menu",
-    onPress: () => (isOver ? setIsExtending(true) : go("published")),
+    onPress: () => (isOver ? extending.ask() : go("published")),
   };
   const cancel: PageAction = {
     label: request.status === "draft" ? "Discard draft" : "Cancel this RxRFQ",
@@ -310,11 +309,23 @@ function useOwnerActions(request: RxRfqRecord | undefined, quotes: QuoteListItem
       }),
   };
 
+  // One quote needs no comparing.
+  const choose: PageAction[] = count
+    ? [
+        {
+          label: count === 1 ? "See the quote" : "Compare quotes",
+          icon: "scale-balance",
+          kind: "main",
+          onPress: () => router.push((count === 1 ? `/rfqs/quote?id=${quotes[0].id}` : `/rfqs/compare?id=${request.id}`) as Href),
+        },
+      ]
+    : [];
   const steps: Partial<Record<RxRfqRecord["status"], PageAction[]>> = {
     draft: isReady ? [edit, publish, cancel] : [edit, cancel],
-    published: [extend, close, cancel],
-    expired: [extend, close, cancel],
-    closed: [reopen, cancel],
+    published: [...choose, extend, close, cancel],
+    expired: [...choose, extend, close, cancel],
+    closed: [...choose, reopen, cancel],
+    awarded: count > 1 ? [{ ...choose[0], kind: "outline" }] : [],
   };
 
   return {
@@ -346,13 +357,6 @@ function useOwnerActions(request: RxRfqRecord | undefined, quotes: QuoteListItem
         ) : null}
       </>
     ),
-    extra: isExtending ? (
-      <ExtendDeadline
-        deadline={request.deadline}
-        isOpen
-        onClose={() => setIsExtending(false)}
-        onExtend={(deadline) => change.mutateAsync(() => extendDeadline(request, deadline))}
-      />
-    ) : null,
+    extra: extending.sheet,
   };
 }

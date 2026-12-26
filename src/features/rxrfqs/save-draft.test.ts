@@ -13,7 +13,7 @@ jest.mock("@/lib/supabase", () => {
     const chain: Record<string, unknown> = {
       then: (done: (value: unknown) => unknown) => Promise.resolve(answer).then(done),
     };
-    for (const step of ["eq", "select"]) chain[step] = () => chain;
+    for (const step of ["eq", "in", "select"]) chain[step] = () => chain;
     chain.not = (_: string, __: string, ids: string) => {
       mockCalls.push(`keep ${ids}`);
       return chain;

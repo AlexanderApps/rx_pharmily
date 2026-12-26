@@ -5,10 +5,10 @@ import { statusWord } from "@/shared/ui/status-words";
 import type { QuoteListItem, RxRfqRecord } from "../api";
 import { escapeHtml } from "./rxrfq-pdf";
 
-const fact = (label: string, value: string) =>
+export const fact = (label: string, value: string) =>
   `<div class="info-item"><div class="info-label">${label}</div><div class="info-value">${escapeHtml(value || "-")}</div></div>`;
 
-const box = (title: string, text: string) =>
+export const box = (title: string, text: string) =>
   text ? `<h2>${title}</h2><div class="comment-box">${escapeHtml(text)}</div>` : "";
 
 /** One request on paper. The quotes are only passed for the people who asked. */
