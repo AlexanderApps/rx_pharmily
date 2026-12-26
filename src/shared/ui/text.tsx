@@ -1,7 +1,7 @@
 import { Text as NativeText, type TextProps as NativeTextProps } from "react-native";
 import type { ColorName } from "@/shared/theme/tokens";
 
-export type TextKind = "title" | "section" | "body" | "strong" | "label" | "small";
+export type TextKind = "title" | "section" | "body" | "strong" | "button" | "label" | "help" | "small" | "bare";
 
 // Sizes from the approved type scale. Body text is a little larger on phones.
 // Inter is for the web; phones use their own system font.
@@ -10,8 +10,12 @@ const KINDS: Record<TextKind, string> = {
   section: "text-section font-semibold",
   body: "text-body web:md:text-body-pc",
   strong: "text-body font-semibold web:md:text-body-pc",
-  label: "text-label font-medium",
+  button: "text-[16px] leading-5 font-semibold web:md:text-body-pc",
+  label: "text-[14px] leading-[18px] font-medium web:md:text-label",
+  help: "text-label",
   small: "text-small",
+  /** No size of its own, for the few places that set one, such as the letters in a picture. */
+  bare: "",
 };
 
 const TONES = {

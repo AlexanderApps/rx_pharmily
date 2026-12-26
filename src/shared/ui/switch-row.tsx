@@ -1,0 +1,43 @@
+import { Pressable, View } from "react-native";
+import { Text } from "./text";
+import { pressOnSpace } from "./web-props";
+
+interface SwitchRowProps {
+  label: string;
+  help?: string;
+  isOn: boolean;
+  onChange: (isOn: boolean) => void;
+  isDisabled?: boolean;
+}
+
+/** A setting that applies straight away, with no Save button. */
+export function SwitchRow({ label, help, isOn, onChange, isDisabled = false }: SwitchRowProps) {
+  const toggle = () => onChange(!isOn);
+  return (
+    <Pressable
+      role="switch"
+      aria-checked={isOn}
+      aria-label={help ? `${label}. ${help}` : label}
+      disabled={isDisabled}
+      onPress={toggle}
+      className="min-h-12 flex-row items-center gap-4 rounded-md py-3"
+      {...pressOnSpace(toggle)}
+    >
+      <View className="min-w-0 flex-1">
+        <Text tone={isDisabled ? "faint" : "text"} className="text-[16px] font-medium leading-5 web:md:text-body-pc">
+          {label}
+        </Text>
+        {help ? (
+          <Text kind="help" tone="faint">
+            {help}
+          </Text>
+        ) : null}
+      </View>
+      <View className={`h-[26px] w-11 justify-center rounded-full px-[3px] ${isDisabled ? "bg-strong" : isOn ? "bg-primary" : "bg-faint"}`}>
+        <View
+          className={`h-5 w-5 rounded-full web:transition-transform web:duration-150 ${isOn ? "translate-x-[18px] bg-onPrimary" : "bg-white"}`}
+        />
+      </View>
+    </Pressable>
+  );
+}

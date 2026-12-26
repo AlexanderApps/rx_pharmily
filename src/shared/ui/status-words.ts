@@ -1,0 +1,103 @@
+import type { AdStatus } from "@/features/ads/types/ads.types";
+import type { DonationStatus } from "@/features/donations/types/donation.types";
+import type { MediscopeStatus } from "@/features/mediscope/types/mediscope.types";
+import type { KycStatus } from "@/features/profile/types/profile.types";
+import type { RxRfqResponseStatusType, RxRfqStatusType } from "@/features/rxrfqs/types/rxrfqs.types";
+import type { IconName } from "./icon";
+import type { TagTone } from "./tag";
+
+export interface StatusWord {
+  label: string;
+  tone: TagTone;
+  icon: IconName;
+}
+
+const word = (label: string, tone: TagTone, icon: IconName): StatusWord => ({ label, tone, icon });
+
+const open = (label = "Open") => word(label, "blue", "circle-slice-8");
+const sent = () => word("Sent", "blue", "send");
+const waiting = (label = "Waiting") => word(label, "amber", "clock-outline");
+const good = (label: string, icon: IconName = "check-circle-outline") => word(label, "green", icon);
+const bad = (label: string, icon: IconName = "close-circle-outline") => word(label, "red", icon);
+const idle = (label: string, icon: IconName) => word(label, "grey", icon);
+
+const draft = idle("Draft", "pencil-outline");
+const closed = idle("Closed", "lock-outline");
+const cancelled = idle("Cancelled", "cancel");
+const expired = bad("Expired", "clock-alert-outline");
+
+type ApplicationStatus = "submitted" | "reviewing" | "shortlisted" | "hired" | "rejected";
+type RequestStatus = "pending" | "approved" | "accepted" | "rejected" | "merged";
+
+/**
+ * The word people see for each status in the database. The database keeps its own names,
+ * and this is the only place that translates them.
+ */
+export const STATUS_WORDS = {
+  rxrfq: {
+    draft,
+    published: open(),
+    awarded: good("Awarded", "trophy-outline"),
+    closed,
+    cancelled,
+    expired,
+  } satisfies Record<RxRfqStatusType, StatusWord>,
+  quote: {
+    draft,
+    submitted: sent(),
+    underReview: waiting("Under review"),
+    accepted: good("Accepted"),
+    rejected: bad("Rejected"),
+  } satisfies Record<RxRfqResponseStatusType, StatusWord>,
+  mediscope: {
+    draft,
+    published: open(),
+    fulfilled: good("Found"),
+    closed,
+    cancelled,
+    expired,
+  } satisfies Record<MediscopeStatus, StatusWord>,
+  donation: {
+    opened: open("Available"),
+    hidden: idle("Hidden", "eye-off-outline"),
+    closed,
+  } satisfies Record<DonationStatus, StatusWord>,
+  /** Claims, and everything an admin is asked to approve. */
+  request: {
+    pending: waiting(),
+    approved: good("Approved"),
+    accepted: good("Accepted"),
+    rejected: bad("Rejected"),
+    merged: idle("Merged", "source-merge"),
+  } satisfies Record<RequestStatus, StatusWord>,
+  application: {
+    submitted: sent(),
+    reviewing: waiting("Reviewing"),
+    shortlisted: good("Shortlisted", "star-outline"),
+    hired: good("Hired"),
+    rejected: bad("Rejected"),
+  } satisfies Record<ApplicationStatus, StatusWord>,
+  ad: {
+    pending: waiting(),
+    approved: good("Live"),
+    inactive: idle("Paused", "pause-circle-outline"),
+    suspended: bad("Suspended", "alert-circle-outline"),
+    banned: bad("Banned", "cancel"),
+    rejected: bad("Rejected"),
+    closed,
+  } satisfies Record<AdStatus, StatusWord>,
+  kyc: {
+    unverified: idle("Not started", "circle-outline"),
+    pending: waiting(),
+    verified: good("Verified", "shield-check-outline"),
+    rejected: bad("Rejected"),
+  } satisfies Record<KycStatus, StatusWord>,
+};
+
+export type StatusOf = keyof typeof STATUS_WORDS;
+
+/** A status added to the database later shows as itself in grey, never as a crash. */
+export function statusWord(of: StatusOf, value: string): StatusWord {
+  const words: Record<string, StatusWord> = STATUS_WORDS[of];
+  return words[value] ?? idle(value, "circle-outline");
+}

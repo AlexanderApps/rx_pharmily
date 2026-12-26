@@ -10,6 +10,7 @@ import { connectQueriesToDevice } from "@/lib/query-device";
 import { NavigationColors } from "@/shared/theme/navigation-colors";
 import { ThemeProvider } from "@/shared/theme/theme-provider";
 import { useScheme } from "@/shared/theme/use-theme";
+import { OverlayProvider } from "@/shared/ui/overlay-provider";
 
 export default function RootLayout() {
   const scheme = useScheme();
@@ -22,7 +23,9 @@ export default function RootLayout() {
       <ThemeProvider>
         <StatusBar style={scheme === "dark" ? "light" : "dark"} />
         <NavigationColors>
-          <Stack screenOptions={{ headerShown: false }} />
+          <OverlayProvider>
+            <Stack screenOptions={{ headerShown: false }} />
+          </OverlayProvider>
         </NavigationColors>
       </ThemeProvider>
     </QueryClientProvider>

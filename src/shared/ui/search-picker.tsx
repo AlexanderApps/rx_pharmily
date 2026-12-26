@@ -1,0 +1,262 @@
+import { keepPreviousData, useQuery, type QueryKey } from "@tanstack/react-query";
+import { useId, useRef, useState } from "react";
+import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
+import { toAppError } from "@/lib/app-error";
+import { useDebounced } from "@/shared/hooks/use-debounced";
+import { useLayout } from "@/shared/layout/use-layout";
+import { useTheme } from "@/shared/theme/use-theme";
+import { Button } from "./button";
+import { DropPanel } from "./drop-panel";
+import { Field, FieldBox, INPUT_CLASS, type FieldText } from "./field";
+import { FieldTrigger } from "./field-trigger";
+import { Icon } from "./icon";
+import { OptionList, optionId, type Option } from "./options";
+import { SearchField } from "./search-field";
+import { Text } from "./text";
+import { webProps } from "./web-props";
+
+const MIN_LETTERS = 2;
+
+interface SearchPickerProps extends FieldText {
+  value: Option | null;
+  onChange: (value: Option | null) => void;
+  /** Looks up the rows for what was typed. */
+  search: (text: string, signal: AbortSignal) => Promise<Option[]>;
+  searchKey: QueryKey;
+  /** Lets people use words that aren't in the list. */
+  onUseTyped?: (text: string) => void;
+  placeholder: string;
+}
+
+/** Pick one from a long list by typing, such as a medicine or a facility. */
+export function SearchPicker(props: SearchPickerProps) {
+  return useLayout() === "phone" ? <PhonePicker {...props} /> : <PcPicker {...props} />;
+}
+
+function useSearch({ search, searchKey }: SearchPickerProps, typed: string, isOpen: boolean) {
+  const text = useDebounced(typed.trim());
+  const isLongEnough = typed.trim().length >= MIN_LETTERS;
+  const query = useQuery({
+    queryKey: [...searchKey, text],
+    queryFn: ({ signal }) => search(text, signal),
+    enabled: isOpen && text.length >= MIN_LETTERS,
+    // The rows for "amox" stay up while "amoxi" loads, instead of blinking.
+    placeholderData: keepPreviousData,
+  });
+  return {
+    options: isLongEnough ? (query.data ?? []) : [],
+    isLongEnough,
+    isSearching: isLongEnough && (query.isFetching || text !== typed.trim()),
+    error: query.error ? toAppError(query.error) : null,
+    retry: () => void query.refetch(),
+  };
+}
+
+interface ResultsProps {
+  id: string;
+  picker: SearchPickerProps;
+  typed: string;
+  active: number;
+  results: ReturnType<typeof useSearch>;
+  onChoose: (option: Option) => void;
+  onUseTyped: () => void;
+}
+
+function Results({ id, picker, typed, active, results, onChoose, onUseTyped }: ResultsProps) {
+  const { colors } = useTheme();
+  const { options, isLongEnough, isSearching, error, retry } = results;
+  const line = "px-5 py-4 web:md:px-3.5 web:md:py-3";
+
+  if (!isLongEnough) {
+    return (
+      <Text tone="faint" className={line}>
+        Type at least {MIN_LETTERS} letters.
+      </Text>
+    );
+  }
+  if (error) {
+    return (
+      <View className={`items-start gap-2 ${line}`}>
+        <Text role="alert">{error.message}</Text>
+        <Button kind="outline" label="Try again" onPress={retry} />
+      </View>
+    );
+  }
+  return (
+    <>
+      <OptionList
+        id={id}
+        label={picker.label}
+        options={options}
+        value={picker.value?.value ?? null}
+        active={active}
+        onChoose={onChoose}
+      />
+      {options.length ? null : isSearching ? (
+        <View className={`flex-row items-center gap-2 ${line}`}>
+          <ActivityIndicator size="small" color={colors.primary} />
+          <Text tone="faint">Searching</Text>
+        </View>
+      ) : (
+        <Text tone="faint" className={line}>
+          Nothing matches “{typed.trim()}”.
+        </Text>
+      )}
+      {picker.onUseTyped && !isSearching ? (
+        <View className="border-t border-line p-1 px-3 web:md:px-1">
+          <Button kind="plain" icon="plus" label={`Use “${typed.trim()}”`} onPress={onUseTyped} />
+        </View>
+      ) : null}
+    </>
+  );
+}
+
+function PhonePicker(props: SearchPickerProps) {
+  const id = useId();
+  const messageId = `${id}-message`;
+  const anchor = useRef<View>(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const [typed, setTyped] = useState("");
+  const results = useSearch(props, typed, isOpen);
+  const close = () => {
+    setIsOpen(false);
+    setTyped("");
+  };
+
+  return (
+    <Field {...fieldText(props)} messageId={messageId}>
+      <FieldTrigger
+        ref={anchor}
+        label={props.label}
+        value={props.value?.label ?? ""}
+        placeholder={props.placeholder}
+        icon="magnify"
+        hint={props.error || props.help}
+        hasError={!!props.error}
+        isOpen={isOpen}
+        panel="dialog"
+        onPress={() => setIsOpen(true)}
+      />
+      <DropPanel title={props.label} isOpen={isOpen} onClose={close} anchor={anchor} isTall>
+        <View className="px-4 pb-2">
+          <SearchField label={props.placeholder} value={typed} onChange={setTyped} isAutoFocused />
+        </View>
+        <Results
+          id={id}
+          picker={props}
+          typed={typed}
+          active={-1}
+          results={results}
+          onChoose={(option) => {
+            props.onChange(option);
+            close();
+          }}
+          onUseTyped={() => {
+            props.onUseTyped?.(typed.trim());
+            close();
+          }}
+        />
+      </DropPanel>
+    </Field>
+  );
+}
+
+function PcPicker(props: SearchPickerProps) {
+  const { colors } = useTheme();
+  const id = useId();
+  const messageId = `${id}-message`;
+  const anchor = useRef<View>(null);
+  const [isFocused, setIsFocused] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
+  // null while the chosen value is shown and nothing is being typed.
+  const [typed, setTyped] = useState<string | null>(null);
+  const [active, setActive] = useState(0);
+  const results = useSearch(props, typed ?? "", isOpen);
+  const { options } = results;
+
+  const finish = () => {
+    setIsOpen(false);
+    setTyped(null);
+  };
+  const choose = (option: Option) => {
+    props.onChange(option);
+    finish();
+  };
+  const acceptTyped = () => {
+    props.onUseTyped?.((typed ?? "").trim());
+    finish();
+  };
+
+  return (
+    <Field {...fieldText(props)} messageId={messageId}>
+      <View ref={anchor}>
+        <FieldBox isFocused={isFocused} hasError={!!props.error}>
+          <Icon name="magnify" size={18} tone="faint" />
+          <TextInput
+            value={typed ?? props.value?.label ?? ""}
+            onChangeText={(text) => {
+              setTyped(text);
+              setActive(0);
+              setIsOpen(!!text.trim());
+              if (!text) props.onChange(null);
+            }}
+            onFocus={() => setIsFocused(true)}
+            onBlur={() => {
+              setIsFocused(false);
+              finish();
+            }}
+            role="combobox"
+            aria-label={props.label}
+            aria-expanded={isOpen}
+            placeholder={props.placeholder}
+            placeholderTextColor={colors.faint}
+            autoCorrect={false}
+            className={INPUT_CLASS}
+            {...webProps({
+              "aria-autocomplete": "list",
+              "aria-controls": isOpen ? id : undefined,
+              "aria-activedescendant": isOpen && options[active] ? optionId(id, active) : undefined,
+              "aria-describedby": props.error || props.help ? messageId : undefined,
+              "aria-invalid": props.error ? true : undefined,
+              onKeyPress: (event) => {
+                if (!isOpen) return;
+                if (event.key === "ArrowDown") setActive(Math.min(active + 1, options.length - 1));
+                else if (event.key === "ArrowUp") setActive(Math.max(active - 1, 0));
+                else if (event.key === "Enter" && options[active]) choose(options[active]);
+                else if (event.key === "Enter" && props.onUseTyped && !results.isSearching) acceptTyped();
+                else return;
+                event.preventDefault();
+              },
+            })}
+          />
+          {typed !== null && results.isSearching ? <ActivityIndicator size={16} color={colors.faint} /> : null}
+          {props.value && typed === null ? (
+            <Pressable
+              role="button"
+              aria-label={`Clear ${props.label}`}
+              onPress={() => props.onChange(null)}
+              className="h-7 w-7 items-center justify-center rounded-md hover:bg-sunken"
+            >
+              <Icon name="close" size={16} />
+            </Pressable>
+          ) : null}
+        </FieldBox>
+      </View>
+      <DropPanel title={props.label} isOpen={isOpen} onClose={finish} anchor={anchor} minWidth={280} id={`${id}-panel`}>
+        <Results
+          id={id}
+          picker={props}
+          typed={typed ?? ""}
+          active={active}
+          results={results}
+          onChoose={choose}
+          onUseTyped={acceptTyped}
+        />
+      </DropPanel>
+    </Field>
+  );
+}
+
+function fieldText({ label, isLabelHidden, help, error, isOptional }: SearchPickerProps): FieldText {
+  return { label, isLabelHidden, help, error, isOptional };
+}
