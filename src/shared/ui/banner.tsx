@@ -18,10 +18,12 @@ interface BannerProps {
   title: string;
   text?: string;
   action?: { label: string; onPress: () => void };
+  /** The text goes on its own line, for a note about the whole page. */
+  isTall?: boolean;
 }
 
 /** One line about the page or record it sits on. */
-export function Banner({ tone, icon, title, text, action }: BannerProps) {
+export function Banner({ tone, icon, title, text, action, isTall = false }: BannerProps) {
   const { box, ink } = TONES[tone];
   return (
     <View className={`flex-row items-center gap-2.5 rounded-xl py-1.5 pl-3.5 pr-2 web:md:rounded-[10px] ${box}`}>
@@ -30,7 +32,7 @@ export function Banner({ tone, icon, title, text, action }: BannerProps) {
         <Text tone={ink} className="font-semibold">
           {title}
         </Text>
-        {text ? ` ${text}` : null}
+        {text ? `${isTall ? "\n" : " "}${text}` : null}
       </Text>
       {action ? (
         <Pressable
