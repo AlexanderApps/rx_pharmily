@@ -1,4 +1,6 @@
-import { parsePhoneNumberFromString } from "libphonenumber-js";
+// The "mobile" data only accepts numbers that can receive a text. The default data
+// can't tell a landline from a mobile, so landlines used to get through.
+import { parsePhoneNumberFromString } from "libphonenumber-js/mobile";
 
 export interface PhoneCheckResult {
   ok: boolean;
@@ -12,25 +14,14 @@ export interface PhoneCheckResult {
 // "+1..." for a diaspora user) is parsed as given, not forced into GH.
 const DEFAULT_COUNTRY = "GH";
 
-// Rejects landlines specifically — mirrors the same rule enforced
-// server-side (supabase/functions/phone-verification/phone-number.ts)
-// so a person gets this feedback immediately when entering a number,
-// rather than only after submitting a profile update request that an
-// admin later approves, only for verification to then fail. Kept in
-// sync by hand with that file's own reasoning on FIXED_LINE_OR_MOBILE
-// being allowed through rather than rejected.
+// The server checks again before it sends a code (supabase/functions/phone-verification).
 export function checkPhoneNumber(raw: string): PhoneCheckResult {
   const trimmed = raw.trim();
   if (!trimmed) return { ok: false, error: "Phone number is required" };
 
   const parsed = parsePhoneNumberFromString(trimmed, DEFAULT_COUNTRY);
-  if (!parsed || !parsed.isValid()) {
-    return { ok: false, error: "That doesn't look like a valid phone number" };
-  }
-
-  const type = parsed.getType();
-  if (type === "FIXED_LINE") {
-    return { ok: false, error: "Landline numbers can't receive SMS/WhatsApp codes — enter a mobile number" };
+  if (!parsed?.isValid()) {
+    return { ok: false, error: "Enter a mobile number. It has to receive SMS or WhatsApp codes." };
   }
 
   return { ok: true, e164: parsed.number };
