@@ -78,7 +78,7 @@ export function MenuButton({ label, items }: MenuButtonProps) {
               className={`min-h-[50px] flex-row items-center gap-3 px-5 active:bg-press web:md:min-h-9 web:md:gap-2.5 web:md:rounded-md web:md:px-2.5 ${index === active ? "bg-sunken" : "hover:bg-sunken"}`}
             >
               <Icon name={item.icon} size={20} tone={item.isDanger ? "red" : "quiet"} />
-              <Text
+              <Text kind="bare"
                 tone={item.isDanger ? "red" : "text"}
                 className="text-[16px] font-medium leading-[22px] web:md:text-body-pc"
               >

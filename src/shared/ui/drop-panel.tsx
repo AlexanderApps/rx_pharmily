@@ -15,6 +15,8 @@ export interface DropPanelProps {
   /** Lines up with the right edge instead, for a menu at the end of a row. */
   isAtEnd?: boolean;
   id?: string;
+  /** For a panel with links and buttons of its own: Tab moves inside it, not in the field. */
+  holdsFocus?: boolean;
   children: ReactNode;
 }
 

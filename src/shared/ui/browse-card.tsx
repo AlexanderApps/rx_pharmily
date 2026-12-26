@@ -16,8 +16,8 @@ interface BrowseCardProps extends TapProps {
 /** For looking through many things side by side, such as donations. */
 export function BrowseCard({ title, amount, tag, tagNote, place, ...tap }: BrowseCardProps) {
   return (
-    <Card {...tap}>
-      <Text numberOfLines={2} className="text-[15px] font-medium leading-[22px]">
+    <Card {...tap} className="p-3.5 web:md:flex-1 web:md:p-4">
+      <Text kind="bare" numberOfLines={2} className="text-[15px] font-medium leading-[22px]">
         {title}
       </Text>
       <Text kind="title" className="pt-0.5 web:md:!font-bold">

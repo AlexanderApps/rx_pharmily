@@ -48,7 +48,7 @@ export function ListRow({ top, title, note, strong, end, isSoon, tag, isNew, isS
         ) : null}
         {tag}
       </View>
-      <Text numberOfLines={2} className="text-[16px] font-semibold leading-[22px] web:md:text-body-pc">
+      <Text kind="bare" numberOfLines={2} className="text-[16px] font-semibold leading-[22px] web:md:text-body-pc">
         {title}
       </Text>
       <Text kind="help" tone={isSelected ? "quiet" : "faint"} numberOfLines={1}>

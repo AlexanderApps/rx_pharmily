@@ -27,7 +27,7 @@ export function SwitchRow({ label, help, icon, isOn, onChange, isDisabled = fals
     >
       {icon ? <Icon name={icon} size={22} /> : null}
       <View className="min-w-0 flex-1">
-        <Text tone={isDisabled ? "faint" : "text"} className="text-[16px] font-medium leading-5 web:md:text-body-pc">
+        <Text kind="bare" tone={isDisabled ? "faint" : "text"} className="text-[16px] font-medium leading-5 web:md:text-body-pc">
           {label}
         </Text>
         {help ? (

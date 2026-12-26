@@ -43,7 +43,7 @@ export function MenuRow({ icon, label, value, isDanger = false, ...tap }: MenuRo
       tapClassName="hover:bg-sunken active:bg-sunken"
     >
       <Icon name={icon} size={22} tone={isDanger ? "red" : "quiet"} />
-      <Text
+      <Text kind="bare"
         tone={isDanger ? "red" : "text"}
         numberOfLines={1}
         className="mr-auto shrink text-[16px] font-medium leading-5 web:md:text-body-pc"

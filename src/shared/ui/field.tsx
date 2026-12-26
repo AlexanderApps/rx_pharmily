@@ -97,10 +97,10 @@ export function FieldBox({ isFocused, hasError, isLocked, className = "items-cen
 /** Text inside a field that isn't typed: a chosen date, a unit, a locked value. */
 export function FieldValue({ value, placeholder }: { value: string; placeholder?: string }) {
   return (
-    <Text
+    <Text kind="bare"
       tone={value ? "text" : "faint"}
       numberOfLines={1}
-      className="min-w-0 flex-1 text-[16px] leading-5 web:md:text-[14px]"
+      className="min-w-0 flex-1 text-[16px] web:md:text-body-pc leading-5 web:md:text-[14px]"
     >
       {value || placeholder}
     </Text>

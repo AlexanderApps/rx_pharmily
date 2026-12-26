@@ -51,6 +51,9 @@ function Tip({ target }: { target: HTMLElement }) {
     const box = target.getBoundingClientRect();
     const { width, height } = tip.current.getBoundingClientRect();
     const middle = box.left + box.width / 2 - width / 2;
+    if (target.dataset.side === "right") {
+      return setPlace({ left: box.right + 8, top: box.top + box.height / 2 - height / 2, opacity: 1 });
+    }
     const isLow = box.bottom + 6 + height > window.innerHeight;
     setPlace({
       left: Math.max(8, Math.min(middle, window.innerWidth - width - 8)),

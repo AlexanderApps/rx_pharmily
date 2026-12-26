@@ -46,7 +46,7 @@ export function Checkbox({ label, isChecked, onChange, isDisabled = false, count
       {...pressOnSpace(toggle)}
     >
       <Box isChecked={isChecked} isDisabled={isDisabled} />
-      <Text tone={isDisabled ? "faint" : "text"} className="flex-1 text-[16px] leading-[22px] web:md:text-body-pc">
+      <Text kind="bare" tone={isDisabled ? "faint" : "text"} className="flex-1 text-[16px] leading-[22px] web:md:text-body-pc">
         {label}
       </Text>
       {count === undefined ? null : (

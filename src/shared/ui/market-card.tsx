@@ -24,7 +24,7 @@ export function MarketCard({ app, icon, title, place, facts, age, ...tap }: Mark
       <Card {...tap} className="flex-row gap-3 p-3.5 pt-5">
         <AppTile app={app} icon={icon} />
         <View className="min-w-0 flex-1">
-          <Text className="text-[16px] font-semibold leading-[22px]" numberOfLines={2}>
+          <Text kind="bare" className="text-[16px] web:md:text-body-pc font-semibold leading-[22px]" numberOfLines={2}>
             {title}
           </Text>
           <Text kind="help" tone="quiet" numberOfLines={1}>

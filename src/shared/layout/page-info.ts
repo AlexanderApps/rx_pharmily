@@ -1,0 +1,41 @@
+import type { Href } from "expo-router";
+import type { ReactNode } from "react";
+import type { IconName } from "@/shared/ui/icon";
+import type { PressAction } from "@/shared/ui/use-press";
+
+export interface PageAction {
+  label: string;
+  icon: IconName;
+  onPress: PressAction;
+  busyLabel?: string;
+  /**
+   * One "main" per page. "icon" shows only the icon, for print, share and bookmark.
+   * Anything else is an outline button on a PC.
+   */
+  kind?: "main" | "outline" | "danger" | "icon";
+  /** "+ New RxRFQ" keeps its icon on a PC. */
+  hasIcon?: boolean;
+  /**
+   * Where it goes on a phone: at the top, in the bar at the bottom, or floating over a
+   * list. Main and danger go to the bottom unless told otherwise, the rest to the top.
+   */
+  onPhone?: "header" | "bar" | "floating";
+  /** Why it can't be used yet: "Only a facility admin can award". */
+  lockedReason?: string;
+  /** For one that stays on, such as a bookmark. */
+  isOn?: boolean;
+}
+
+export interface PageInfo {
+  title: string;
+  /** Under the title on a phone, beside it on a PC: "5 waiting", "Draft saved". */
+  subtitle?: string;
+  /** Where the back arrow goes when there is no page to go back to. First in the PC's title. */
+  back?: { label: string; href: Href };
+  /** A tag after the title, on a PC. */
+  status?: ReactNode;
+  actions?: PageAction[];
+}
+
+export const phonePlace = ({ kind, onPhone }: PageAction) =>
+  onPhone ?? (kind === "main" || kind === "danger" ? "bar" : "header");

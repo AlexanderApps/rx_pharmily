@@ -10,6 +10,7 @@ type WebProps = Partial<{
   onKeyDown: (event: WebKey) => void;
   /** The same, for a TextInput, which keeps onKeyDown to itself. */
   onKeyPress: (event: WebKey) => void;
+  tabIndex: 0 | -1;
   dataSet: Record<string, string | undefined>;
   "aria-current": "true" | "page";
   "aria-sort": "ascending" | "descending" | "none";

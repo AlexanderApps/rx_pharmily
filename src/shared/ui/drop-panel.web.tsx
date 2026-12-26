@@ -17,9 +17,9 @@ export function DropPanel(props: DropPanelProps) {
   return props.isOpen ? <UnderField {...props} /> : null;
 }
 
-function UnderField({ title, onClose, anchor, minWidth = 0, isAtEnd = false, id, children }: DropPanelProps) {
+function UnderField({ title, onClose, anchor, minWidth = 0, isAtEnd = false, id, holdsFocus = false, children }: DropPanelProps) {
   const panel = useRef<HTMLDivElement>(null);
-  const [place, setPlace] = useState<CSSProperties>({ visibility: "hidden" });
+  const [place, setPlace] = useState<CSSProperties>({ opacity: 0 });
   const field = anchor.current as unknown as HTMLElement | null;
 
   // Under the field, or above it when there is no room below. Follows it while scrolling.
@@ -33,6 +33,7 @@ function UnderField({ title, onClose, anchor, minWidth = 0, isAtEnd = false, id,
       const above = box.top - GAP - EDGE;
       const goesUp = below < Math.min(height, TALLEST) && above > below;
       setPlace({
+        opacity: 1,
         width,
         left: Math.max(EDGE, Math.min(isAtEnd ? box.right - width : box.left, window.innerWidth - width - EDGE)),
         maxHeight: Math.min(TALLEST, goesUp ? above : below),
@@ -72,18 +73,42 @@ function UnderField({ title, onClose, anchor, minWidth = 0, isAtEnd = false, id,
     };
   }, [field, onClose]);
 
+  useEffect(() => {
+    if (!holdsFocus) return;
+    const box = panel.current;
+    box?.focus({ preventScroll: true });
+    // Past the last button, or closed: back to the button that opened it.
+    const key = (event: KeyboardEvent) => {
+      if (event.key !== "Tab") return;
+      const stops = [...(box?.querySelectorAll<HTMLElement>("a,button,input,[tabindex='0']") ?? [])];
+      const edge = event.shiftKey ? stops[0] : stops.at(-1);
+      if (document.activeElement !== edge && !(event.shiftKey && document.activeElement === box)) return;
+      event.preventDefault();
+      onClose();
+    };
+    box?.addEventListener("keydown", key);
+    return () => {
+      box?.removeEventListener("keydown", key);
+      if (box?.contains(document.activeElement) || document.activeElement === document.body) {
+        (field?.querySelector<HTMLElement>("[tabindex='0'],button") ?? field)?.focus();
+      }
+    };
+  }, [field, holdsFocus, onClose]);
+
   return createPortal(
     <div
       ref={panel}
+      tabIndex={holdsFocus ? -1 : undefined}
       id={id}
       role={id ? undefined : "dialog"}
       aria-label={id ? undefined : title}
       // Keeps the cursor in the field while something here is clicked.
-      onMouseDown={(event) => event.preventDefault()}
+      onMouseDown={holdsFocus ? undefined : (event) => event.preventDefault()}
       style={{
         position: "fixed",
         zIndex: 10000,
         boxSizing: "border-box",
+        outline: "none",
         overflowY: "auto",
         border: "1px solid rgb(var(--line))",
         borderRadius: 10,

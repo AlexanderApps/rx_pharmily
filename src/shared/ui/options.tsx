@@ -45,7 +45,7 @@ export function OptionList<T extends string>({ id, label, options, value, active
             className={`min-h-[50px] flex-row items-center gap-3 px-5 py-2 active:bg-press web:md:min-h-9 web:md:rounded-md web:md:px-2.5 web:md:py-1.5 ${isChosen ? "bg-tint" : index === active ? "bg-sunken" : "hover:bg-sunken"}`}
           >
             <View className="min-w-0 flex-1">
-              <Text
+              <Text kind="bare"
                 tone={isChosen ? "onTint" : "text"}
                 className={`text-[16px] leading-[22px] web:md:text-body-pc ${isChosen ? "font-semibold" : ""}`}
               >
