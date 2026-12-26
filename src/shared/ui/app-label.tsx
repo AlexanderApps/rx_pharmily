@@ -36,11 +36,11 @@ export function AppLabel({ app, isPlain = false }: { app: AppName; isPlain?: boo
   return isPlain ? text : <View className={`self-start rounded-full border px-2.5 py-0.5 ${pill}`}>{text}</View>;
 }
 
-export function AppTile({ app, size = 44 }: { app: AppName; size?: 36 | 44 }) {
-  const { icon, tile } = APPS[app];
+export function AppTile({ app, icon, size = 44 }: { app: AppName; icon?: IconName; size?: 36 | 44 }) {
+  const { icon: own, tile } = APPS[app];
   return (
     <View className={`items-center justify-center rounded-xl ${size === 44 ? "h-11 w-11" : "h-9 w-9"} ${tile}`}>
-      <Icon name={icon} size={size / 2} tone={app} />
+      <Icon name={icon ?? own} size={size / 2} tone={app} />
     </View>
   );
 }

@@ -6,15 +6,17 @@ export interface WebKey {
 }
 
 type WebProps = Partial<{
-  role: "listbox" | "option" | "radiogroup";
+  role: "listbox" | "menu" | "menuitem";
   onKeyDown: (event: WebKey) => void;
   /** The same, for a TextInput, which keeps onKeyDown to itself. */
   onKeyPress: (event: WebKey) => void;
   dataSet: Record<string, string | undefined>;
+  "aria-current": "true" | "page";
+  "aria-sort": "ascending" | "descending" | "none";
   "aria-describedby": string;
   "aria-invalid": boolean;
   "aria-required": boolean;
-  "aria-haspopup": "listbox" | "dialog";
+  "aria-haspopup": "listbox" | "dialog" | "menu";
   "aria-controls": string;
   "aria-activedescendant": string;
   "aria-autocomplete": "list";

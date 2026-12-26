@@ -12,6 +12,8 @@ export interface DropPanelProps {
   /** Wider than the field, for a calendar. */
   minWidth?: number;
   isTall?: boolean;
+  /** Lines up with the right edge instead, for a menu at the end of a row. */
+  isAtEnd?: boolean;
   id?: string;
   children: ReactNode;
 }

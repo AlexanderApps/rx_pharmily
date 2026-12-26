@@ -17,7 +17,7 @@ export function DropPanel(props: DropPanelProps) {
   return props.isOpen ? <UnderField {...props} /> : null;
 }
 
-function UnderField({ title, onClose, anchor, minWidth = 0, id, children }: DropPanelProps) {
+function UnderField({ title, onClose, anchor, minWidth = 0, isAtEnd = false, id, children }: DropPanelProps) {
   const panel = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<CSSProperties>({ visibility: "hidden" });
   const field = anchor.current as unknown as HTMLElement | null;
@@ -34,7 +34,7 @@ function UnderField({ title, onClose, anchor, minWidth = 0, id, children }: Drop
       const goesUp = below < Math.min(height, TALLEST) && above > below;
       setPlace({
         width,
-        left: Math.max(EDGE, Math.min(box.left, window.innerWidth - width - EDGE)),
+        left: Math.max(EDGE, Math.min(isAtEnd ? box.right - width : box.left, window.innerWidth - width - EDGE)),
         maxHeight: Math.min(TALLEST, goesUp ? above : below),
         ...(goesUp ? { bottom: window.innerHeight - box.top + GAP } : { top: box.bottom + GAP }),
       });
@@ -49,7 +49,7 @@ function UnderField({ title, onClose, anchor, minWidth = 0, id, children }: Drop
       window.removeEventListener("scroll", update, true);
       window.removeEventListener("resize", update);
     };
-  }, [field, minWidth]);
+  }, [field, minWidth, isAtEnd]);
 
   useEffect(() => {
     const press = (event: PointerEvent) => {

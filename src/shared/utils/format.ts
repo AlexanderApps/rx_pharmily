@@ -14,3 +14,10 @@ export function formatAmount(value: number): string {
 export function formatCurrency(value: number, currency: string): string {
   return `${currency} ${formatAmount(value)}`;
 }
+
+/** What someone typed as a price, or null if it isn't one: "1,200.50", " 38 ". */
+export function parseAmount(text: string): number | null {
+  const plain = text.replace(/[,\s]/g, "");
+  if (!/^\d+(\.\d*)?$|^\.\d+$/.test(plain)) return null;
+  return Math.round(Number(plain) * 100) / 100;
+}
