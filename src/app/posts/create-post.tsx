@@ -286,10 +286,16 @@ export default function CreatePostScreen() {
                 : "Add a caption (optional)"
             }
             placeholderTextColor={colors.textSecondary}
-            className="text-base leading-[22px] min-h-[60px]"
-            // Web: a borderless writing area, so no focus ring (see src/app/+html.tsx).
-            {...({ dataSet: { field: "plain" } } as object)}
-            style={{ color: colors.text, textAlignVertical: "top" }}
+            // Full-screen web: a boxed field like the others, so it gets their focus ring.
+            className={
+              isDesktop
+                ? "text-base leading-[22px] min-h-[120px] border rounded-lg px-3 py-[11px]"
+                : "text-base leading-[22px] min-h-[60px]"
+            }
+            style={[
+              { color: colors.text, textAlignVertical: "top" },
+              isDesktop && { backgroundColor: colors.backgroundElement, borderColor: colors.border },
+            ]}
             multiline
             autoFocus={postType === "text"}
           />

@@ -36,8 +36,7 @@ html[data-theme=dark]{--focus:#8DBBFF;--focus-glow:rgba(141,187,255,.22)}
 @media (min-width:768px){
 :is(input,textarea)[class*=rounded]:focus,
 :is([class*=rounded],[data-field]):has(>:is(input,textarea):not([class*=rounded]):focus){outline:1px solid var(--focus)!important;outline-offset:-1px!important;box-shadow:0 0 0 3px var(--focus-glow)!important}
-:is([class*=rounded],[data-field])>:is(input,textarea):not([class*=rounded]):focus,
-[data-field=plain]:focus{outline:none!important}
+:is([class*=rounded],[data-field])>:is(input,textarea):not([class*=rounded]):focus{outline:none!important}
 }
 `;
 
