@@ -7,7 +7,10 @@ export default function AppLayout() {
   return (
     <SignedInGate>
       <SignedInFrame>
-        <Stack screenOptions={{ headerShown: false, animation: Platform.OS === "web" ? "none" : undefined }} />
+        <Stack screenOptions={{ headerShown: false, animation: Platform.OS === "web" ? "none" : undefined }}>
+          {/* One page for all its records, so the list beside them stays as it was. */}
+          <Stack.Screen name="rfqs/record" dangerouslySingular={() => "rfqs"} />
+        </Stack>
       </SignedInFrame>
     </SignedInGate>
   );

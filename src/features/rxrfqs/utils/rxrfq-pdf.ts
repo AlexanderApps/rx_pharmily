@@ -13,7 +13,7 @@ const fmtDate = (d?: Date) =>
     ? new Date(d).toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" })
     : "-";
 
-function escapeHtml(value: string) {
+export function escapeHtml(value: string) {
   return value
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -92,68 +92,4 @@ export function buildRfqQuoteHtml(
   `;
 
   return wrapPdfDocument(body, "RxRFQ Vendor Quote");
-}
-
-// Full RFQ with every response — printed from the owner's details screen.
-export function buildRfqSummaryHtml(
-  rfq: RxRfqsData,
-  responses: RxRfqResponseData[],
-  facility: FacilityProfile | undefined,
-  products: Product[],
-): string {
-  const itemRows = rfq.items
-    .map(
-      (item) => `
-        <tr>
-          <td>${escapeHtml(productName(products, item.productId))}</td>
-          <td class="num">${item.quantity}</td>
-          <td class="num">${escapeHtml(item.uom)}</td>
-        </tr>`,
-    )
-    .join("");
-
-  const responseRows = responses
-    .map(
-      (response) => `
-        <tr>
-          <td>${escapeHtml(response.vendorFacility)}</td>
-          <td class="num">${response.items.length}</td>
-          <td class="num">${response.currency} ${formatAmount(response.grandTotal)}</td>
-          <td class="num">${fmtDate(response.submittedAt)}</td>
-        </tr>`,
-    )
-    .join("");
-
-  const body = `
-    <h1>${escapeHtml(rfq.description || rfq.code)}</h1>
-    <div class="subtitle">${escapeHtml(rfq.code)} · <span class="pill" style="background:#dbeafe;color:#1d4ed8;">${escapeHtml(rfq.status)}</span></div>
-
-    <h2>Request Details</h2>
-    <div class="info-grid">
-      <div class="info-item"><div class="info-label">Facility</div><div class="info-value">${escapeHtml(facility?.name ?? "Unknown facility")}</div></div>
-      <div class="info-item"><div class="info-label">Submission deadline</div><div class="info-value">${fmtDate(rfq.submissionDeadline)}</div></div>
-      <div class="info-item"><div class="info-label">Currency</div><div class="info-value">${escapeHtml(rfq.currency)}</div></div>
-      <div class="info-item"><div class="info-label">Incoterms</div><div class="info-value">${escapeHtml(rfq.incoterms || "-")}</div></div>
-    </div>
-
-    <h2>Requested Items (${rfq.items.length})</h2>
-    <table>
-      <thead><tr><th>Product</th><th class="num">Qty</th><th class="num">Unit</th></tr></thead>
-      <tbody>${itemRows}</tbody>
-    </table>
-
-    <h2>Responses (${responses.length})</h2>
-    ${
-      responses.length > 0
-        ? `<table>
-            <thead><tr><th>Vendor</th><th class="num">Items</th><th class="num">Total</th><th class="num">Submitted</th></tr></thead>
-            <tbody>${responseRows}</tbody>
-          </table>`
-        : `<div class="comment-box">No responses received yet.</div>`
-    }
-
-    ${rfq.comment ? `<h2>Notes</h2><div class="comment-box">${escapeHtml(rfq.comment)}</div>` : ""}
-  `;
-
-  return wrapPdfDocument(body, "RxRFQ Summary");
 }

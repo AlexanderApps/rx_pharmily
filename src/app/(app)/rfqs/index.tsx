@@ -1,1 +1,5 @@
-export { RxRfqsScreen as default } from "@/features/rxrfqs/rxrfqs-screen";
+import { RxRfqsScreen } from "@/features/rxrfqs/rxrfqs-screen";
+
+export default function RxRfqsPage() {
+  return <RxRfqsScreen />;
+}
