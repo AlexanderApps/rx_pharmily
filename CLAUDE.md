@@ -19,6 +19,8 @@ RxPharmily is a pharmacy marketplace and professional network for Ghana. This br
 - **Colours by name**, from `src/shared/theme/colors.json`: `bg-card`, `text-quiet`, or `useTheme()` for icons. No colour codes in screens. A test checks that every pair is readable.
 - **Only frames, tables and what opens over the page read the window size** (`useLayout`). A screen never decides its own width.
 - **Every screen starts with a frame** from `src/shared/layout`: `Page`, `ListAndRecord`, `BrowseAndPanel`, `WorkTable` or `FormPage`. It is given a title, a way back and a list of actions, and puts them in the top bar on a PC and in the header, bottom bar or floating button on a phone. `/preview` (development only) shows them all with made-up data.
+- **Pages for signed-in people live in `src/app/(app)`.** `SignedInGate` lets nobody through who is signed out, on a copy that is too old, suspended or hasn't agreed to the terms, so a page never checks that itself. It reads who is here with `useMe()`. A section goes inside a `FeatureGate`.
+- **Notification addresses are mapped in `features/notifications/links.ts`.** The server sends the previous app's 19 addresses, and its test reads them from the server's code. A new kind of notification needs its page there.
 - **Ask with `confirm()`, tell with `toast`.** Never `Alert`. A failed toast stays until it is dealt with, so give it a "Try again".
 - **Lists use `PagedListView`**, which brings loading, empty, failed and refreshing. Other screens use `StateView`, `ErrorView` and the skeletons.
 - **Build from `src/shared/ui`.** `/parts` (development only) shows every part. A new part goes there first. A part's size differences are classes: the phone size first, then `web:md:` for large screens.

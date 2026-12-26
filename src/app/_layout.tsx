@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
+import { Platform } from "react-native";
 import { startSession } from "@/features/auth/session-store";
 import { queryClient } from "@/lib/query-client";
 import { connectQueriesToDevice } from "@/lib/query-device";
@@ -24,7 +25,7 @@ export default function RootLayout() {
         <StatusBar style={scheme === "dark" ? "light" : "dark"} />
         <NavigationColors>
           <OverlayProvider>
-            <Stack screenOptions={{ headerShown: false }} />
+            <Stack screenOptions={{ headerShown: false, animation: Platform.OS === "web" ? "none" : undefined }} />
           </OverlayProvider>
         </NavigationColors>
       </ThemeProvider>
