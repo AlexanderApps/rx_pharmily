@@ -35,6 +35,7 @@ import { FiltersInUse } from "@/shared/ui/filters-in-use";
 import { IconButton } from "@/shared/ui/icon-button";
 import { NumberField } from "@/shared/ui/number-field";
 import type { Option } from "@/shared/ui/options";
+import { MultiSelectField } from "@/shared/ui/multi-select-field";
 import { RadioCards } from "@/shared/ui/radio-cards";
 import { SearchField } from "@/shared/ui/search-field";
 import { SearchPicker } from "@/shared/ui/search-picker";
@@ -219,6 +220,7 @@ function Fields() {
   const [query, setQuery] = useState("");
   const [boxes, setBoxes] = useState(15);
   const [unit, setUnit] = useState<string | null>("box");
+  const [kinds, setKinds] = useState(["Medications"]);
   const [medicine, setMedicine] = useState<Option | null>(null);
   const [delivery, setDelivery] = useState<Date | null>(null);
   const [due, setDue] = useState<Date | null>(null);
@@ -251,6 +253,7 @@ function Fields() {
         <NumberField label="Boxes you need" value={boxes} onChange={setBoxes} min={1} max={40} help="40 left to claim" />
         <SelectField label="Unit" value={unit} options={UNITS} onChange={setUnit} />
       </Pair>
+      <MultiSelectField label="Category" values={kinds} options={["Consumables", "Equipment", "Medications"]} onChange={setKinds} />
       <Pair>
         <TextField
           label="Unit price"

@@ -50,12 +50,25 @@ export function FormSection({ title, action, children }: FormSectionProps) {
   );
 }
 
+interface FieldRowProps {
+  children: ReactNode[];
+  /** How wide each is on a PC, compared with the others. The same when left out. */
+  widths?: number[];
+  /** Two short ones, such as dates, also fit side by side on a phone. */
+  isRowOnPhone?: boolean;
+}
+
 /** Fields side by side on a PC, one under the other on a phone. */
-export function FieldRow({ children }: { children: ReactNode[] }) {
+export function FieldRow({ children, widths, isRowOnPhone = false }: FieldRowProps) {
+  const layout = useLayout();
   return (
-    <View className="gap-3.5 web:md:flex-row">
+    <View className={`gap-3.5 ${isRowOnPhone ? "flex-row" : "web:md:flex-row"}`}>
       {children.map((child, index) => (
-        <View key={index} className="min-w-0 web:md:flex-1">
+        <View
+          key={index}
+          className={`min-w-0 ${isRowOnPhone ? "flex-1" : "web:md:flex-1"}`}
+          style={widths && layout !== "phone" ? { flexGrow: widths[index] } : undefined}
+        >
           {child}
         </View>
       ))}

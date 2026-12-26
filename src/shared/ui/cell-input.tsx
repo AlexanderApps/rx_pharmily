@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { TextInput } from "react-native";
 import { useTheme } from "@/shared/theme/use-theme";
+import { CELL_BOX, stepInTable } from "./cell-keys";
 import { FieldBox, INPUT_CLASS } from "./field";
 import { webProps } from "./web-props";
 
@@ -13,17 +14,19 @@ interface CellInputProps {
   row: number;
   column: string;
   placeholder?: string;
+  /** Enter goes to this column of the next row instead of straight down. */
+  enterTo?: string;
   hasError?: boolean;
   isNumber?: boolean;
 }
 
 /** One box in a table you type in. Tab goes across, Enter goes down. */
-export function CellInput({ label, value, onChange, row, column, placeholder, hasError, isNumber }: CellInputProps) {
+export function CellInput({ label, value, onChange, row, column, placeholder, enterTo, hasError, isNumber }: CellInputProps) {
   const { colors } = useTheme();
   const [isFocused, setIsFocused] = useState(false);
 
   return (
-    <FieldBox isFocused={isFocused} hasError={hasError} className="w-full items-center web:md:!min-h-[34px] web:md:!px-2.5">
+    <FieldBox isFocused={isFocused} hasError={hasError} className={CELL_BOX}>
       <TextInput
         value={value}
         onChangeText={onChange}
@@ -39,11 +42,7 @@ export function CellInput({ label, value, onChange, row, column, placeholder, ha
           "aria-invalid": hasError ? true : undefined,
           dataSet: { cell: `${row}:${column}` },
           onKeyPress: (event) => {
-            const step = { Enter: 1, ArrowDown: 1, ArrowUp: -1 }[event.key];
-            if (!step) return;
-            event.preventDefault();
-            const table = document.activeElement?.closest('[role="table"]');
-            table?.querySelector<HTMLElement>(`[data-cell="${row + step}:${column}"]`)?.focus();
+            stepInTable(event, row, column, enterTo);
           },
         })}
       />

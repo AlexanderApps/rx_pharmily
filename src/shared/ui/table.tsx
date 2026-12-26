@@ -25,12 +25,12 @@ export function TableBox({ label, children }: { label: string; children: ReactNo
   );
 }
 
-/** Stays in view while a long table scrolls under it. */
-export function TableHead({ children }: { children: ReactNode }) {
+/** Stays in view while a long table scrolls under it. `isInCard` is for one from edge to edge of a form's card. */
+export function TableHead({ isInCard = false, children }: { isInCard?: boolean; children: ReactNode }) {
   return (
     <View
       role="row"
-      className="min-h-8 flex-row items-center gap-3 rounded-t-xl border-b border-line bg-page px-4 web:sticky web:top-0 web:z-10"
+      className={`min-h-8 flex-row items-center gap-3 border-b border-line bg-page web:sticky web:top-0 web:z-10 ${isInCard ? "border-t px-[18px]" : "rounded-t-xl px-4"}`}
     >
       {children}
     </View>

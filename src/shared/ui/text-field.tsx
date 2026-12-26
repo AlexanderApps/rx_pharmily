@@ -4,6 +4,7 @@ import { useTheme } from "@/shared/theme/use-theme";
 import { Field, FieldBox, FieldValue, INPUT_CLASS, type FieldText } from "./field";
 import { Icon, type IconName } from "./icon";
 import { Text } from "./text";
+import { useLateFocus } from "./use-late-focus";
 import { webProps } from "./web-props";
 
 type Passed = Pick<
@@ -55,6 +56,7 @@ export function TextField({
   const { colors } = useTheme();
   const messageId = useId();
   const own = useRef<TextInput>(null);
+  useLateFocus(own, input.autoFocus);
   const [isFocused, setIsFocused] = useState(false);
   const [isShown, setIsShown] = useState(false);
 

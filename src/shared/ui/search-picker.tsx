@@ -6,6 +6,7 @@ import { useDebounced } from "@/shared/hooks/use-debounced";
 import { useLayout } from "@/shared/layout/use-layout";
 import { useTheme } from "@/shared/theme/use-theme";
 import { Button } from "./button";
+import { CELL_BOX, stepInTable } from "./cell-keys";
 import { DropPanel } from "./drop-panel";
 import { Field, FieldBox, INPUT_CLASS, type FieldText } from "./field";
 import { FieldTrigger } from "./field-trigger";
@@ -17,23 +18,27 @@ import { webProps } from "./web-props";
 
 const MIN_LETTERS = 2;
 
-interface SearchPickerProps extends FieldText {
+interface SearchPickerProps<O extends Option> extends FieldText {
   value: Option | null;
-  onChange: (value: Option | null) => void;
+  onChange: (value: O | null) => void;
   /** Looks up the rows for what was typed. */
-  search: (text: string, signal: AbortSignal) => Promise<Option[]>;
+  search: (text: string, signal: AbortSignal) => Promise<O[]>;
   searchKey: QueryKey;
   /** Lets people use words that aren't in the list. */
   onUseTyped?: (text: string) => void;
   placeholder: string;
+  /** What to do when nothing matches. */
+  nothingHint?: string;
+  /** In a table people type in, on a PC. It can't be emptied there: that is what the bin is for. */
+  cell?: { row: number; column: string };
 }
 
 /** Pick one from a long list by typing, such as a medicine or a facility. */
-export function SearchPicker(props: SearchPickerProps) {
+export function SearchPicker<O extends Option>(props: SearchPickerProps<O>) {
   return useLayout() === "phone" ? <PhonePicker {...props} /> : <PcPicker {...props} />;
 }
 
-function useSearch({ search, searchKey }: SearchPickerProps, typed: string, isOpen: boolean) {
+function useSearch<O extends Option>({ search, searchKey }: SearchPickerProps<O>, typed: string, isOpen: boolean) {
   const text = useDebounced(typed.trim());
   const isLongEnough = typed.trim().length >= MIN_LETTERS;
   const query = useQuery({
@@ -52,17 +57,17 @@ function useSearch({ search, searchKey }: SearchPickerProps, typed: string, isOp
   };
 }
 
-interface ResultsProps {
+interface ResultsProps<O extends Option> {
   id: string;
-  picker: SearchPickerProps;
+  picker: SearchPickerProps<O>;
   typed: string;
   active: number;
-  results: ReturnType<typeof useSearch>;
-  onChoose: (option: Option) => void;
+  results: ReturnType<typeof useSearch<O>>;
+  onChoose: (option: O) => void;
   onUseTyped: () => void;
 }
 
-function Results({ id, picker, typed, active, results, onChoose, onUseTyped }: ResultsProps) {
+function Results<O extends Option>({ id, picker, typed, active, results, onChoose, onUseTyped }: ResultsProps<O>) {
   const { colors } = useTheme();
   const { options, isLongEnough, isSearching, error, retry } = results;
   const line = "px-5 py-4 web:md:px-3.5 web:md:py-3";
@@ -90,7 +95,10 @@ function Results({ id, picker, typed, active, results, onChoose, onUseTyped }: R
         options={options}
         value={picker.value?.value ?? null}
         active={active}
-        onChoose={onChoose}
+        onChoose={({ value }) => {
+          const option = options.find((one) => one.value === value);
+          if (option) onChoose(option);
+        }}
       />
       {options.length ? null : isSearching ? (
         <View className={`flex-row items-center gap-2 ${line}`}>
@@ -99,7 +107,7 @@ function Results({ id, picker, typed, active, results, onChoose, onUseTyped }: R
         </View>
       ) : (
         <Text tone="faint" className={line}>
-          Nothing matches “{typed.trim()}”.
+          Nothing matches “{typed.trim()}”.{picker.nothingHint ? ` ${picker.nothingHint}` : ""}
         </Text>
       )}
       {picker.onUseTyped && !isSearching ? (
@@ -111,7 +119,7 @@ function Results({ id, picker, typed, active, results, onChoose, onUseTyped }: R
   );
 }
 
-function PhonePicker(props: SearchPickerProps) {
+function PhonePicker<O extends Option>(props: SearchPickerProps<O>) {
   const id = useId();
   const messageId = `${id}-message`;
   const anchor = useRef<View>(null);
@@ -161,7 +169,7 @@ function PhonePicker(props: SearchPickerProps) {
   );
 }
 
-function PcPicker(props: SearchPickerProps) {
+function PcPicker<O extends Option>(props: SearchPickerProps<O>) {
   const { colors } = useTheme();
   const id = useId();
   const messageId = `${id}-message`;
@@ -173,12 +181,13 @@ function PcPicker(props: SearchPickerProps) {
   const [active, setActive] = useState(0);
   const results = useSearch(props, typed ?? "", isOpen);
   const { options } = results;
+  const { cell } = props;
 
   const finish = () => {
     setIsOpen(false);
     setTyped(null);
   };
-  const choose = (option: Option) => {
+  const choose = (option: O) => {
     props.onChange(option);
     finish();
   };
@@ -190,15 +199,15 @@ function PcPicker(props: SearchPickerProps) {
   return (
     <Field {...fieldText(props)} messageId={messageId}>
       <View ref={anchor}>
-        <FieldBox isFocused={isFocused} hasError={!!props.error}>
-          <Icon name="magnify" size={18} tone="faint" />
+        <FieldBox isFocused={isFocused} hasError={!!props.error} className={cell ? CELL_BOX : undefined}>
+          {cell ? null : <Icon name="magnify" size={18} tone="faint" />}
           <TextInput
             value={typed ?? props.value?.label ?? ""}
             onChangeText={(text) => {
               setTyped(text);
               setActive(0);
               setIsOpen(!!text.trim());
-              if (!text) props.onChange(null);
+              if (!text && !cell) props.onChange(null);
             }}
             onFocus={() => setIsFocused(true)}
             onBlur={() => {
@@ -210,6 +219,7 @@ function PcPicker(props: SearchPickerProps) {
             aria-expanded={isOpen}
             placeholder={props.placeholder}
             placeholderTextColor={colors.faint}
+            selectTextOnFocus={!!cell}
             autoCorrect={false}
             className={INPUT_CLASS}
             {...webProps({
@@ -218,8 +228,12 @@ function PcPicker(props: SearchPickerProps) {
               "aria-activedescendant": isOpen && options[active] ? optionId(id, active) : undefined,
               "aria-describedby": props.error || props.help ? messageId : undefined,
               "aria-invalid": props.error ? true : undefined,
+              dataSet: cell ? { cell: `${cell.row}:${cell.column}` } : undefined,
               onKeyPress: (event) => {
-                if (!isOpen) return;
+                if (!isOpen) {
+                  if (cell) stepInTable(event, cell.row, cell.column);
+                  return;
+                }
                 if (event.key === "ArrowDown") setActive(Math.min(active + 1, options.length - 1));
                 else if (event.key === "ArrowUp") setActive(Math.max(active - 1, 0));
                 else if (event.key === "Enter" && options[active]) choose(options[active]);
@@ -230,7 +244,7 @@ function PcPicker(props: SearchPickerProps) {
             })}
           />
           {typed !== null && results.isSearching ? <ActivityIndicator size={16} color={colors.faint} /> : null}
-          {props.value && typed === null ? (
+          {props.value && typed === null && !cell ? (
             <Pressable
               role="button"
               aria-label={`Clear ${props.label}`}
@@ -257,6 +271,6 @@ function PcPicker(props: SearchPickerProps) {
   );
 }
 
-function fieldText({ label, isLabelHidden, help, error, isOptional }: SearchPickerProps): FieldText {
+function fieldText({ label, isLabelHidden, help, error, isOptional }: FieldText): FieldText {
   return { label, isLabelHidden, help, error, isOptional };
 }

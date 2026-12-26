@@ -1,4 +1,5 @@
 import "@/global.css";
+import "@/shared/utils/browser-back";
 
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";

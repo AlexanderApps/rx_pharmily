@@ -3,6 +3,7 @@ import { Pressable, TextInput, View } from "react-native";
 import { useTheme } from "@/shared/theme/use-theme";
 import { INPUT_CLASS } from "./field";
 import { Icon } from "./icon";
+import { useLateFocus } from "./use-late-focus";
 import { webProps } from "./web-props";
 
 interface SearchFieldProps {
@@ -18,6 +19,7 @@ interface SearchFieldProps {
 export function SearchField({ label, value, onChange, onSubmit, isAutoFocused }: SearchFieldProps) {
   const { colors } = useTheme();
   const input = useRef<TextInput>(null);
+  useLateFocus(input, isAutoFocused);
   return (
     <View
       className="min-h-12 flex-row items-center gap-2.5 rounded-[14px] border border-line bg-card pl-3.5 pr-1.5 web:md:min-h-[38px] web:md:gap-2 web:md:rounded-lg web:md:border-strong web:md:pl-3"

@@ -13,6 +13,12 @@ export function formatShortDate(value: DateLike, now: DateLike = new Date()): st
   return date.format(date.year() === dayjs(now).year() ? "D MMM" : "D MMM YYYY");
 }
 
+/** "4 Jan" for the months ahead, where the year is plain. For a narrow field. */
+export function formatComingDate(value: DateLike, now: DateLike = new Date()): string {
+  const months = dayjs(value).diff(now, "month", true);
+  return dayjs(value).format(months > -1 && months < 10 ? "D MMM" : "D MMM YYYY");
+}
+
 /** "5 pm", "5:30 pm" */
 export const formatTime = (value: DateLike) => time(dayjs(value));
 

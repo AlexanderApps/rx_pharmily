@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from "react";
 import { View } from "react-native";
 import { addMinutes, atHour, isDayAllowed, isSameDay, moveDay, withTimeOf } from "@/shared/utils/calendar";
-import { formatDate, formatDateTime, formatTime } from "@/shared/utils/format-date";
+import { formatComingDate, formatDate, formatTime } from "@/shared/utils/format-date";
 import { Button } from "./button";
 import { Calendar, dayId } from "./calendar";
 import { DropPanel } from "./drop-panel";
@@ -19,6 +19,8 @@ interface DateFieldProps extends FieldText {
   min?: Date;
   max?: Date;
   placeholder?: string;
+  /** Leaves the year out where it is plain, for two fields side by side on a phone. */
+  isShort?: boolean;
   isLocked?: boolean;
 }
 
@@ -31,11 +33,13 @@ export function DateField({
   min,
   max,
   placeholder = "Choose a date",
+  isShort = false,
   isLocked,
   ...text
 }: DateFieldProps) {
   const id = useId();
   const messageId = `${id}-message`;
+  const day = isShort ? formatComingDate : formatDate;
   const anchor = useRef<View>(null);
   const enter = useRef(false);
   const [isOpen, setIsOpen] = useState(false);
@@ -94,7 +98,7 @@ export function DateField({
       <FieldTrigger
         ref={anchor}
         label={text.label}
-        value={value ? (hasTime ? formatDateTime(value) : formatDate(value)) : ""}
+        value={value ? `${day(value)}${hasTime ? `, ${formatTime(value)}` : ""}` : ""}
         placeholder={placeholder}
         icon="calendar-blank-outline"
         hint={text.error || text.help}
