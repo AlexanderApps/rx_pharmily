@@ -1,3 +1,4 @@
+import { Link } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -34,6 +35,11 @@ function ThemeRow() {
       <Text kind="small" tone="faint" className="mr-auto">
         Stage 1 test page, {layout} layout
       </Text>
+      <Link href="/parts" className="px-2 py-2">
+        <Text kind="small" tone="primary" className="font-semibold">
+          See the parts
+        </Text>
+      </Link>
       {MODES.map((mode) => (
         <Pressable
           key={mode}
