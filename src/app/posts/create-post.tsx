@@ -287,6 +287,8 @@ export default function CreatePostScreen() {
             }
             placeholderTextColor={colors.textSecondary}
             className="text-base leading-[22px] min-h-[60px]"
+            // Web: a borderless writing area, so no focus ring (see src/app/+html.tsx).
+            {...({ dataSet: { field: "plain" } } as object)}
             style={{ color: colors.text, textAlignVertical: "top" }}
             multiline
             autoFocus={postType === "text"}

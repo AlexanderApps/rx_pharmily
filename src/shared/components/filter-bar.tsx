@@ -142,6 +142,7 @@ const FilterBar: React.FC<FilterBarProps> = ({
     <View role="group" aria-label="Filters" style={{ gap: 10 }}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
         <View
+          {...({ dataSet: { field: "true" } } as object)}
           style={[
             {
               flexGrow: 1,

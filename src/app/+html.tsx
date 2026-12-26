@@ -26,6 +26,19 @@ html[data-theme=light]{color-scheme:light;--sb-thumb:rgba(15,23,42,.24);--sb-thu
 *::-webkit-scrollbar-thumb:hover{background:var(--sb-thumb-hover);background-clip:content-box}
 *::-webkit-scrollbar-button{display:none;width:0;height:0}
 @supports (-moz-appearance:none){*{scrollbar-width:thin;scrollbar-color:var(--sb-thumb) transparent}}
+
+/* Text fields on the desktop layout: the focus ring goes around the whole field, not
+   the bare text area inside it. A field is either an input with its own rounded box,
+   or a rounded box (or one marked data-field) holding a plain input, often with an icon. */
+html{--focus:#0066CC;--focus-glow:rgba(0,102,204,.18)}
+@media (prefers-color-scheme:dark){html:not([data-theme=light]){--focus:#8DBBFF;--focus-glow:rgba(141,187,255,.22)}}
+html[data-theme=dark]{--focus:#8DBBFF;--focus-glow:rgba(141,187,255,.22)}
+@media (min-width:768px){
+:is(input,textarea)[class*=rounded]:focus,
+:is([class*=rounded],[data-field]):has(>:is(input,textarea):not([class*=rounded]):focus){outline:1px solid var(--focus)!important;outline-offset:-1px!important;box-shadow:0 0 0 3px var(--focus-glow)!important}
+:is([class*=rounded],[data-field])>:is(input,textarea):not([class*=rounded]):focus,
+[data-field=plain]:focus{outline:none!important}
+}
 `;
 
 // Reads the saved appearance choice (see features zustand store "rxpharmily-theme")

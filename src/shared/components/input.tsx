@@ -242,6 +242,8 @@ const Input = React.forwardRef<TextInput, InputProps>(
       <View style={containerStyle}>
         {/* Input Container */}
         <Animated.View
+          // Web: the focus ring goes around this box (see src/app/+html.tsx).
+          {...({ dataSet: { field: "true" } } as object)}
           style={[
             {
               height: multiline ? undefined : currentSize.height,
