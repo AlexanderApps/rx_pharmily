@@ -18,6 +18,9 @@ RxPharmily is a pharmacy marketplace and professional network for Ghana. This br
 - **One bar on PC**, holding the title, page buttons, search, chat and alerts. One solid blue button per screen.
 - **Colours by name**, from `src/shared/theme/colors.json`: `bg-card`, `text-quiet`, or `useTheme()` for icons. No colour codes in screens. A test checks that every pair is readable.
 - **Only frames, tables and what opens over the page read the window size** (`useLayout`). A screen never decides its own width.
+- **Every screen starts with a frame** from `src/shared/layout`: `Page`, `ListAndRecord`, `BrowseAndPanel`, `WorkTable` or `FormPage`. It is given a title, a way back and a list of actions, and puts them in the top bar on a PC and in the header, bottom bar or floating button on a phone. `/preview` (development only) shows them all with made-up data.
+- **Ask with `confirm()`, tell with `toast`.** Never `Alert`. A failed toast stays until it is dealt with, so give it a "Try again".
+- **Lists use `PagedListView`**, which brings loading, empty, failed and refreshing. Other screens use `StateView`, `ErrorView` and the skeletons.
 - **Build from `src/shared/ui`.** `/parts` (development only) shows every part. A new part goes there first. A part's size differences are classes: the phone size first, then `web:md:` for large screens.
 - **Status words** come from `src/shared/ui/status-words.ts`, never from the database's own names.
 - A `Button` whose `onPress` returns a promise is busy until it finishes. Return the promise, so nothing is sent twice.

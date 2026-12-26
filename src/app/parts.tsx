@@ -1,11 +1,16 @@
-import { Redirect } from "expo-router";
+import { Link, Redirect } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { AppError } from "@/lib/app-error";
+import { confirm } from "@/shared/hooks/use-confirm";
 import { useIsLive } from "@/shared/hooks/use-is-live";
+import { toast } from "@/shared/hooks/use-toast";
 import { useThemeStore, type ThemeMode } from "@/shared/theme/theme-store";
 import { AppLabel, AppTile, APPS, type AppName } from "@/shared/ui/app-label";
 import { Avatar } from "@/shared/ui/avatar";
+import { AppCard, AppGrid, Shortcut } from "@/shared/ui/app-grid";
+import { Banner } from "@/shared/ui/banner";
 import { BrowseCard } from "@/shared/ui/browse-card";
 import { Card } from "@/shared/ui/card";
 import { CellInput } from "@/shared/ui/cell-input";
@@ -14,8 +19,10 @@ import { DetailRows } from "@/shared/ui/detail-rows";
 import { Facts } from "@/shared/ui/fact";
 import { ListEnd } from "@/shared/ui/list-end";
 import { ListRow } from "@/shared/ui/list-row";
+import { LockedButton } from "@/shared/ui/locked-button";
 import { MarketCard } from "@/shared/ui/market-card";
 import { MenuGroup, MenuRow } from "@/shared/ui/menu-group";
+import { NoticeRow } from "@/shared/ui/notice-row";
 import { PersonRow } from "@/shared/ui/person-row";
 import { StatusTag } from "@/shared/ui/status-tag";
 import { Cell, HeadCell, TableBox, TableHead, TableRow } from "@/shared/ui/table";
@@ -31,6 +38,10 @@ import type { Option } from "@/shared/ui/options";
 import { RadioCards } from "@/shared/ui/radio-cards";
 import { SearchField } from "@/shared/ui/search-field";
 import { SearchPicker } from "@/shared/ui/search-picker";
+import { Sheet } from "@/shared/ui/sheet";
+import { RowsSkeleton } from "@/shared/ui/skeleton";
+import { ErrorView, StateView } from "@/shared/ui/state-view";
+import { Toast } from "@/shared/ui/toast";
 import { SelectField } from "@/shared/ui/select-field";
 import { STATUS_WORDS, type StatusOf } from "@/shared/ui/status-words";
 import { SwitchRow } from "@/shared/ui/switch-row";
@@ -62,6 +73,11 @@ function Parts() {
             <Text kind="title" role="heading" className="mr-auto">
               Parts
             </Text>
+            <Link href="/preview">
+              <Text kind="button" tone="primary">
+                See the page frames
+              </Text>
+            </Link>
             <ViewTabs<ThemeMode>
               label="Colours"
               value={themeMode}
@@ -76,11 +92,14 @@ function Parts() {
           <View className="gap-5 web:lg:flex-row web:lg:items-start">
             <View className="gap-5 web:lg:min-w-0 web:lg:flex-1">
               <Cards />
+              <Overlays />
+              <Messages />
               <Buttons />
               <Choices />
             </View>
             <View className="gap-5 web:lg:min-w-0 web:lg:flex-1">
               <Tables />
+              <States />
               <Fields />
               <Statuses />
             </View>
@@ -126,6 +145,7 @@ const KINDS: { kind: ButtonKind; label: string; busy: string }[] = [
   { kind: "tint", label: "Add item", busy: "Adding" },
   { kind: "plain", label: "Cancel", busy: "Closing" },
   { kind: "danger", label: "Reject", busy: "Saving" },
+  { kind: "delete", label: "Delete donation", busy: "Deleting" },
 ];
 
 function Buttons() {
@@ -640,5 +660,149 @@ function PriceTable() {
         </TableRow>
       </TableBox>
     </View>
+  );
+}
+
+function Overlays() {
+  const [isOpen, setIsOpen] = useState(false);
+  const [date, setDate] = useState<Date | null>(null);
+  const [answer, setAnswer] = useState("");
+  const close = () => setIsOpen(false);
+  return (
+    <Section title="Dialogs" note="In the middle on a PC, from the bottom edge on a phone. Esc, the X, a tap outside or a swipe down closes them.">
+      <Row>
+        <Button kind="outline" label="Extend deadline" onPress={() => setIsOpen(true)} />
+        <Button
+          kind="outline"
+          label="Delete this donation"
+          onPress={() => {
+            void confirm({
+              title: "Delete this donation?",
+              message: "40 boxes of Amoxicillin will leave the marketplace. 2 people have asked for some, and they will be told.",
+              confirmLabel: "Delete donation",
+              cancelLabel: "Keep it",
+              destructive: true,
+            }).then((isSure) => setAnswer(isSure ? "Deleted" : "Kept"));
+          }}
+        />
+        {answer ? <Text tone="quiet">{answer}</Text> : null}
+      </Row>
+      <Sheet
+        title="Extend deadline"
+        note="Suppliers who already quoted keep their quotes."
+        isOpen={isOpen}
+        onClose={close}
+        footer={
+          <>
+            <Button kind="outline" isWide="phone" label="Cancel" onPress={close} />
+            <Button
+              isWide="phone"
+              label="Extend"
+              isDisabled={!date}
+              onPress={() => {
+                close();
+                toast.success("Deadline extended");
+              }}
+            />
+          </>
+        }
+      >
+        <View className="px-5 pb-1 pt-2">
+          <DateField label="New date" value={date} onChange={setDate} />
+        </View>
+      </Sheet>
+      <Text kind="help" tone="faint">
+        Apps tab and Home shortcuts
+      </Text>
+      <AppGrid>
+        <AppCard label="RxRFQs" icon="file-document-outline" tone="rfq" href="/parts" />
+        <AppCard label="MediScope" icon="heart-search" tone="mediscope" href="/parts" />
+        <AppCard label="Donations" icon="hand-heart-outline" tone="donation" href="/parts" />
+      </AppGrid>
+      <View className="flex-row justify-between web:md:justify-start web:md:gap-6">
+        <Shortcut label="RxRFQs" icon="file-document-outline" tone="rfq" href="/parts" />
+        <Shortcut label="Jobs" icon="briefcase-outline" tone="job" href="/parts" />
+        <Shortcut label="Donations" icon="hand-heart-outline" tone="donation" href="/parts" />
+        <Shortcut label="MediScope" icon="heart-search" tone="mediscope" href="/parts" />
+      </View>
+    </Section>
+  );
+}
+
+function Messages() {
+  const nothing = () => {};
+  return (
+    <Section title="Messages" note="Short ones leave after 5 seconds. Failed ones stay until you act.">
+      <Row>
+        <Button kind="outline" label="Send one" onPress={() => toast.success("Quote sent to Ridgeview")} />
+        <Button
+          kind="outline"
+          label="Undo one"
+          onPress={() => toast.success("Bookmark removed", { label: "Undo", onPress: () => toast.success("Bookmarked again") })}
+        />
+        <Button
+          kind="outline"
+          label="Failed one"
+          onPress={() => toast.error("Quote not sent", { label: "Try again", onPress: () => toast.success("Quote sent") })}
+        />
+      </Row>
+      <Pair>
+        <Toast message={{ id: 1, kind: "good", text: "Quote sent", action: { label: "See it", onPress: nothing } }} onHide={nothing} />
+        <Toast message={{ id: 2, kind: "bad", text: "Quote not sent", action: { label: "Try again", onPress: nothing } }} onHide={nothing} />
+      </Pair>
+      <Banner tone="blue" icon="shield-check-outline" title="Verify your account to send quotes" text="It takes 1 to 2 business days once you send your documents." action={{ label: "Start", onPress: nothing }} isTall />
+      <Banner tone="amber" icon="clock-outline" title="Your documents are being checked" text="You can browse in the meantime." isTall />
+      <Banner tone="red" icon="alert-circle-outline" title="Your documents were not accepted" text="The photo of your ID was blurred." action={{ label: "Send again", onPress: nothing }} isTall />
+      <Banner tone="grey" icon="wifi-off" title="You are offline" text="Showing what was saved at 4:12 pm." action={{ label: "Retry", onPress: nothing }} isTall />
+      <View className="overflow-hidden rounded-2xl border border-line web:md:rounded-xl">
+        <NoticeRow app="rfq" title="MedReach Supplies sent a quote" note="RFQ-0241 · 5 min" isNew href="/parts" />
+        <NoticeRow app="job" title="Your application was shortlisted" note="Locum pharmacist · 2 h" href="/parts" />
+        <NoticeRow title="You are verified" note="You can now quote and post · Yesterday" href="/parts" />
+      </View>
+    </Section>
+  );
+}
+
+const Boxed = ({ children }: { children: ReactNode }) => (
+  <View className="flex-1 justify-center overflow-hidden rounded-2xl border border-line web:md:rounded-xl">{children}</View>
+);
+
+function States() {
+  const nothing = () => {};
+  return (
+    <Section title="Nothing to show" note="What it means, and the way forward.">
+      <Pair>
+        <Boxed>
+          <StateView icon="file-document-outline" tone="blue" title="No RxRFQs yet" text="Ask for prices once, and suppliers send you quotes." action={{ label: "New RxRFQ", icon: "plus", onPress: nothing }} />
+        </Boxed>
+        <Boxed>
+          <StateView icon="filter-remove-outline" title="No donations match" text="Nothing in Ashanti expires after 6 months." action={{ label: "Clear filters", kind: "outline", onPress: nothing }} />
+        </Boxed>
+      </Pair>
+      <Pair>
+        <Boxed>
+          <ErrorView error={new AppError("other", "")} onRetry={nothing} />
+        </Boxed>
+        <Boxed>
+          <ErrorView error={new AppError("offline", "")} onRetry={nothing} />
+        </Boxed>
+      </Pair>
+      <Pair>
+        <Boxed>
+          <StateView icon="shield-lock-outline" tone="blue" title="Verification needed" text="RxChat is for verified professionals. Send your documents to join." action={{ label: "Get verified", onPress: nothing }} />
+        </Boxed>
+        <Boxed>
+          <StateView icon="account-lock-outline" tone="amber" title="Your account is suspended" text="Until 4 January 2027. Reason: repeated listing reports." action={{ label: "Contact support", kind: "outline", onPress: nothing }} />
+        </Boxed>
+      </Pair>
+      <Text kind="help" tone="faint">
+        Loading, and a button you can&apos;t use yet
+      </Text>
+      <View className="web:md:overflow-hidden web:md:rounded-xl web:md:border web:md:border-line">
+        <RowsSkeleton count={3} />
+      </View>
+      <RowsSkeleton count={1} hasTile />
+      <LockedButton label="Award" reason="Only a facility admin can award" />
+    </Section>
   );
 }
