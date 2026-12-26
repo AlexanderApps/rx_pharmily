@@ -1,4 +1,5 @@
 import { Text as NativeText, type TextProps as NativeTextProps } from "react-native";
+import type { ColorName } from "@/shared/theme/tokens";
 
 export type TextKind = "title" | "section" | "body" | "strong" | "label" | "small";
 
@@ -19,13 +20,22 @@ const TONES = {
   faint: "text-faint",
   primary: "text-primary",
   onPrimary: "text-onPrimary",
+  onTint: "text-onTint",
   amber: "text-amber",
   green: "text-green",
   red: "text-red",
-} as const;
+  rfq: "text-rfq",
+  mediscope: "text-mediscope",
+  donation: "text-donation",
+  job: "text-job",
+  link: "text-link",
+  chat: "text-chat",
+  ad: "text-ad",
+} as const satisfies Partial<Record<ColorName, string>>;
 
 interface TextProps extends NativeTextProps {
   kind?: TextKind;
+  /** The colour. A colour class in className would lose to this one. */
   tone?: keyof typeof TONES;
 }
 
