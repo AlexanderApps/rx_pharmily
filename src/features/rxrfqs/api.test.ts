@@ -113,8 +113,8 @@ const record = toRecord({
   awarded_vendor_id: null,
   award_date: null,
   removed_reason: null,
-  items: [{ id: "i1", quantity: "120.00", uom: "Box", allow_alternatives: true, comment: null, product: null }],
-  rules: [{ id: "r1", rule_type: "Region", region: "Ashanti", facility_type: null, facility: null }],
+  items: [{ id: "i1", quantity: "120.00", uom: "Box", allow_alternatives: true, comment: null, product_id: "p1", product: null }],
+  rules: [{ id: "r1", rule_type: "Region", region: "Ashanti", facility_type: null, facility_id: null, facility: null }],
 });
 
 it("reads the whole record", () => {

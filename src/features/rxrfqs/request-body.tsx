@@ -34,6 +34,7 @@ export function RequestBody({ request }: { request: RxRfqRecord }) {
 const QUANTITY = { width: 80, isEnd: true };
 
 function Items({ items }: { items: RxRfqItemLine[] }) {
+  if (!items.length) return <Block title="Items" text="None yet." />;
   return (
     <View className="gap-2.5">
       <Text kind="strong" role="heading" aria-level={3}>

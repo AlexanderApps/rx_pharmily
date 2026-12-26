@@ -3,6 +3,7 @@ import { olderThan, PAGE_SIZE, toPage, type Cursor, type Page } from "@/lib/page
 import { run } from "@/lib/run";
 import { supabase } from "@/lib/supabase";
 import { searchPattern } from "@/shared/utils/search-text";
+import type { Draft } from "./draft";
 import type { RxRfqResponseStatusType, RxRfqStatusType, RxRfqVisibilityRuleType, RxRfqVisibilityScope } from "./types/rxrfqs.types";
 
 /** One request in a list. */
@@ -24,6 +25,7 @@ export interface RxRfqListItem {
 
 export interface RxRfqItemLine {
   id: string;
+  medicineId: string;
   name: string;
   quantity: number;
   unit: string;
@@ -34,7 +36,9 @@ export interface RxRfqItemLine {
 export interface RxRfqRule {
   id: string;
   type: RxRfqVisibilityRuleType;
+  /** The region, the kind of facility, or the name of the one facility. */
   value: string;
+  facilityId: string | null;
 }
 
 export interface RxRfqRecord extends RxRfqListItem {
@@ -349,6 +353,7 @@ interface RecordRow extends Omit<ListRow, "items"> {
     uom: string;
     allow_alternatives: boolean;
     comment: string | null;
+    product_id: string;
     product: { name: string } | null;
   }[];
   rules: {
@@ -356,11 +361,12 @@ interface RecordRow extends Omit<ListRow, "items"> {
     rule_type: RxRfqVisibilityRuleType;
     region: string | null;
     facility_type: string | null;
+    facility_id: string | null;
     facility: { name: string } | null;
   }[];
 }
 
-const RECORD_COLUMNS = `${OWN_COLUMNS}, created_by, published_at, categories, terms_of_service, comment, incoterms, currency, min_shelf_life_months, strict_min_shelf_life, delivery_date, visibility_scope, awarded_vendor_id, award_date, removed_reason, facility:facilities!facility_id(name, location), items:rxrfq_items(id, quantity, uom, allow_alternatives, comment, product:products(name)), rules:rxrfq_visibility_rules(id, rule_type, region, facility_type, facility:facilities!facility_id(name))`;
+const RECORD_COLUMNS = `${OWN_COLUMNS}, created_by, published_at, categories, terms_of_service, comment, incoterms, currency, min_shelf_life_months, strict_min_shelf_life, delivery_date, visibility_scope, awarded_vendor_id, award_date, removed_reason, facility:facilities!facility_id(name, location), items:rxrfq_items(id, quantity, uom, allow_alternatives, comment, product_id, product:products(name)), rules:rxrfq_visibility_rules(id, rule_type, region, facility_type, facility_id, facility:facilities!facility_id(name))`;
 
 export function toRecord({ items, rules, ...row }: RecordRow): RxRfqRecord {
   const listItem = toListItem({ ...row, items: [{ count: items.length }] });
@@ -383,9 +389,11 @@ export function toRecord({ items, rules, ...row }: RecordRow): RxRfqRecord {
       id: rule.id,
       type: rule.rule_type,
       value: rule.region ?? rule.facility_type ?? rule.facility?.name ?? "Facility not available",
+      facilityId: rule.facility_id,
     })),
     items: items.map((item) => ({
       id: item.id,
+      medicineId: item.product_id,
       name: item.product?.name ?? "Medicine not in the catalog",
       quantity: Number(item.quantity),
       unit: item.uom,
@@ -439,8 +447,10 @@ export async function fetchQuotes(requestId: string, signal: AbortSignal): Promi
  * Saves a change to one request. The database answers "nothing changed" without an error
  * when someone isn't allowed to, so an empty answer counts as a refusal.
  */
-async function change(label: string, id: string, values: Record<string, unknown>): Promise<void> {
-  const rows = await run<{ id: string }[]>(label, supabase.from("rxrfqs").update(values).eq("id", id).select("id"));
+async function change(label: string, id: string, values: Record<string, unknown>, onlyIf?: RxRfqStatusType): Promise<void> {
+  let update = supabase.from("rxrfqs").update(values).eq("id", id);
+  if (onlyIf) update = update.eq("status", onlyIf);
+  const rows = await run<{ id: string }[]>(label, update.select("id"));
   if (!rows.length) throw new AppError("not-allowed", `${label}: no row changed`);
 }
 
@@ -461,6 +471,79 @@ export async function extendDeadline(request: Pick<RxRfqRecord, "id" | "status">
     submission_deadline: deadline.toISOString(),
     ...(request.status === "draft" ? {} : { status: "published" }),
   });
+}
+
+/**
+ * Saves a draft with its items and limits. The phone chooses the ids, so saving again after
+ * a dropped connection finishes the same draft instead of making a second one. New rows go
+ * in before old ones come out, so nothing is lost when it stops halfway.
+ */
+export async function saveDraft(draft: Draft, userId: string, isNew: boolean): Promise<void> {
+  const values = {
+    facility_id: draft.facilityId,
+    description: draft.title.trim(),
+    categories: draft.categories,
+    terms_of_service: draft.terms.trim(),
+    incoterms: draft.incoterms,
+    currency: draft.currency,
+    submission_deadline: draft.deadline.toISOString(),
+    min_shelf_life_months: draft.minShelfLifeMonths,
+    strict_min_shelf_life: draft.isShelfLifeStrict,
+    delivery_date: draft.deliveryDate.toISOString(),
+    comment: draft.note.trim(),
+    visibility_scope: draft.scope,
+    product_count: draft.items.length,
+  };
+  const update = () => change("save draft", draft.id, values, "draft");
+  if (isNew) {
+    try {
+      await run(
+        "new draft",
+        supabase
+          .from("rxrfqs")
+          .insert({ ...values, id: draft.id, code: `RFQ-${Date.now()}`, created_by: userId, status: "draft" }),
+      );
+    } catch (error) {
+      // It did arrive the first time; only the answer was lost.
+      if (!(error instanceof AppError) || !error.detail.includes("rxrfqs_pkey")) throw error;
+      await update();
+    }
+  } else {
+    await update();
+  }
+
+  await replaceRows(
+    "rxrfq_items",
+    draft.id,
+    draft.items.map((item) => ({
+      id: item.id,
+      rxrfq_id: draft.id,
+      product_id: item.medicineId,
+      quantity: item.quantity ?? 0,
+      uom: item.unit.trim(),
+      allow_alternatives: item.allowsAlternatives,
+      comment: item.note.trim() || null,
+    })),
+  );
+  await replaceRows(
+    "rxrfq_visibility_rules",
+    draft.id,
+    (draft.scope === "Restricted" ? draft.rules : []).map((rule) => ({
+      id: rule.id,
+      rxrfq_id: draft.id,
+      rule_type: rule.type,
+      region: rule.type === "Region" ? rule.value : null,
+      facility_type: rule.type === "Facility Type" ? rule.value : null,
+      facility_id: rule.facilityId,
+    })),
+  );
+}
+
+async function replaceRows(table: "rxrfq_items" | "rxrfq_visibility_rules", requestId: string, rows: { id: string }[]) {
+  if (rows.length) await run(`save ${table}`, supabase.from(table).upsert(rows));
+  let old = supabase.from(table).delete().eq("rxrfq_id", requestId);
+  if (rows.length) old = old.not("id", "in", `(${rows.map((row) => row.id).join(",")})`);
+  await run(`clean up ${table}`, old);
 }
 
 export const rxRfqKeys = {

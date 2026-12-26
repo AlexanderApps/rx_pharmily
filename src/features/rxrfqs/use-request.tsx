@@ -29,7 +29,9 @@ import {
   type QuoteListItem,
   type RxRfqRecord,
 } from "./api";
+import { draftOf, whatIsMissing } from "./draft";
 import { ExtendDeadline } from "./extend-deadline";
+import { publishQuestion } from "./publish-question";
 import { QuotesReceived } from "./quotes-received";
 import { RequestBody, RequestFacts } from "./request-body";
 import { useMine } from "./use-mine";
@@ -240,26 +242,21 @@ function useOwnerActions(request: RxRfqRecord | undefined, quotes: QuoteListItem
   const isOver = timeLeft(request.deadline).state === "over";
   const count = quotes.length;
   const some = `${count} ${count === 1 ? "quote" : "quotes"}`;
+  const isReady = request.status !== "draft" || !Object.keys(whatIsMissing(draftOf(request))).length;
+  const edit: PageAction = {
+    label: "Edit draft",
+    icon: "pencil-outline",
+    // Finishing it comes first, as long as something is missing.
+    kind: isReady ? "outline" : "main",
+    onPhone: "bar",
+    onPress: () => router.push(`/rfqs/new?id=${request.id}` as Href),
+  };
   const publish: PageAction = {
     label: "Publish",
     icon: "earth",
     kind: "main",
     busyLabel: "Publishing",
-    lockedReason:
-      isOver
-        ? "Choose a later deadline first"
-        : request.items.length
-          ? undefined
-          : "Add an item first",
-    onPress: () =>
-      ask("published", {
-        title: "Publish this RxRFQ?",
-        message:
-          request.scope === "All"
-            ? "Every supplier can see it and send a quote."
-            : "The suppliers you chose can see it and send a quote.",
-        confirmLabel: "Publish",
-      }),
+    onPress: () => ask("published", publishQuestion(request.scope)),
   };
   const extend: PageAction = {
     label: "Extend deadline",
@@ -305,7 +302,7 @@ function useOwnerActions(request: RxRfqRecord | undefined, quotes: QuoteListItem
   };
 
   const steps: Partial<Record<RxRfqRecord["status"], PageAction[]>> = {
-    draft: [publish, extend, cancel],
+    draft: isReady ? [edit, publish, cancel] : [edit, cancel],
     published: [extend, close, cancel],
     expired: [extend, close, cancel],
     closed: [reopen, cancel],
