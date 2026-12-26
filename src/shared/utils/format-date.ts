@@ -1,15 +1,26 @@
-/** "Mon D" (en-US) with a String() fallback; same output the list cards use. */
-export function formatShortDate(value: Date | string): string {
-  try {
-    const date = typeof value === "string" ? new Date(value) : value;
-    return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  } catch {
-    return String(value);
-  }
+import dayjs from "dayjs";
+
+type DateLike = Date | string;
+
+const time = (value: dayjs.Dayjs) => value.format(value.minute() ? "h:mm a" : "h a");
+
+/** "4 Jan 2027" */
+export const formatDate = (value: DateLike) => dayjs(value).format("D MMM YYYY");
+
+/** "4 Jan", with the year only when it isn't this one. */
+export function formatShortDate(value: DateLike, now: DateLike = new Date()): string {
+  const date = dayjs(value);
+  return date.format(date.year() === dayjs(now).year() ? "D MMM" : "D MMM YYYY");
 }
 
+/** "5 pm", "5:30 pm" */
+export const formatTime = (value: DateLike) => time(dayjs(value));
+
+/** "4 Jan 2027, 5 pm" */
+export const formatDateTime = (value: DateLike) => `${formatDate(value)}, ${formatTime(value)}`;
+
 /** Epoch ms for sorting; invalid dates sort as 0. */
-export function toTime(value: Date | string): number {
-  const t = (typeof value === "string" ? new Date(value) : value).getTime();
-  return Number.isNaN(t) ? 0 : t;
+export function toTime(value: DateLike): number {
+  const ms = new Date(value).getTime();
+  return Number.isNaN(ms) ? 0 : ms;
 }
