@@ -17,7 +17,7 @@ RxPharmily is a pharmacy marketplace and professional network for Ghana. This br
 - **Phones keep their current look.** The installed app always uses the phone layout. Large layouts are for the web from 768 px.
 - **One bar on PC**, holding the title, page buttons, search, chat and alerts. One solid blue button per screen.
 - **Colours by name**, from `src/shared/theme/colors.json`: `bg-card`, `text-quiet`, or `useTheme()` for icons. No colour codes in screens. A test checks that every pair is readable.
-- **Only frames, and what opens over the page, read the window size** (`useLayout`). A screen never decides its own width.
+- **Only frames, tables and what opens over the page read the window size** (`useLayout`). A screen never decides its own width.
 - **Build from `src/shared/ui`.** `/parts` (development only) shows every part. A new part goes there first. A part's size differences are classes: the phone size first, then `web:md:` for large screens.
 - **Status words** come from `src/shared/ui/status-words.ts`, never from the database's own names.
 - A `Button` whose `onPress` returns a promise is busy until it finishes. Return the promise, so nothing is sent twice.

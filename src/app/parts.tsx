@@ -6,6 +6,20 @@ import { useIsLive } from "@/shared/hooks/use-is-live";
 import { useThemeStore, type ThemeMode } from "@/shared/theme/theme-store";
 import { AppLabel, AppTile, APPS, type AppName } from "@/shared/ui/app-label";
 import { Avatar } from "@/shared/ui/avatar";
+import { BrowseCard } from "@/shared/ui/browse-card";
+import { Card } from "@/shared/ui/card";
+import { CellInput } from "@/shared/ui/cell-input";
+import { DataTable, TwoLines, type Column } from "@/shared/ui/data-table";
+import { DetailRows } from "@/shared/ui/detail-rows";
+import { Facts } from "@/shared/ui/fact";
+import { ListEnd } from "@/shared/ui/list-end";
+import { ListRow } from "@/shared/ui/list-row";
+import { MarketCard } from "@/shared/ui/market-card";
+import { MenuGroup, MenuRow } from "@/shared/ui/menu-group";
+import { PersonRow } from "@/shared/ui/person-row";
+import { StatusTag } from "@/shared/ui/status-tag";
+import { Cell, HeadCell, TableBox, TableHead, TableRow } from "@/shared/ui/table";
+import { formatAmount, parseAmount } from "@/shared/utils/format";
 import { Button, FloatingButton, type ButtonKind } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { Count } from "@/shared/ui/count";
@@ -61,10 +75,12 @@ function Parts() {
           </View>
           <View className="gap-5 web:lg:flex-row web:lg:items-start">
             <View className="gap-5 web:lg:min-w-0 web:lg:flex-1">
+              <Cards />
               <Buttons />
               <Choices />
             </View>
             <View className="gap-5 web:lg:min-w-0 web:lg:flex-1">
+              <Tables />
               <Fields />
               <Statuses />
             </View>
@@ -361,5 +377,268 @@ function Deadlines() {
         action={{ label: "Reopen", onPress: () => {} }}
       />
     </>
+  );
+}
+
+const soon = "Tomorrow, 5 pm";
+
+function Cards() {
+  const [open, setOpen] = useState("RFQ-0240");
+  const [amlodipine, setAmlodipine] = useState(true);
+  const [alerts, setAlerts] = useState(true);
+  return (
+    <Section title="Cards and rows" note="The same facts in the same order, on every screen size.">
+      <Text kind="help" tone="faint">
+        Feed card, for the phone&apos;s Home
+      </Text>
+      <Pair>
+        <MarketCard
+          app="rfq"
+          icon="hospital-building"
+          title="Quarterly antibiotics restock"
+          place="Ridgeview Pharmacy, East Legon"
+          facts={[
+            { icon: "pill", label: "12 items" },
+            { icon: "clock-outline", label: "Tomorrow", isSoon: true },
+          ]}
+          age="2 h"
+          href="/parts"
+        />
+        <MarketCard
+          app="donation"
+          title="Amoxicillin 500 mg caps"
+          place="Volta Community Clinic, Ho"
+          facts={[
+            { icon: "package-variant-closed", label: "40 boxes" },
+            { icon: "calendar-blank-outline", label: "Mar 2027" },
+          ]}
+          age="9 h"
+          href="/parts"
+        />
+      </Pair>
+      <Text kind="help" tone="faint">
+        List: cards on a phone, rows on a PC
+      </Text>
+      <View className="gap-2.5 web:md:gap-0 web:md:overflow-hidden web:md:rounded-xl web:md:border web:md:border-line">
+        {[
+          { top: "RFQ-0240", title: "Quarterly antibiotics restock", note: "Ridgeview Pharmacy · 12 items", end: soon, isSoon: true },
+          { top: "RFQ-0243", title: "Antimalarials for the rainy season", note: "Savannah Care Pharmacy · 8 items", end: "31 Dec" },
+          { top: "RFQ-0254", title: "Contraceptives, second quarter", note: "Lakeside Pharmacy · 4 items", end: "22 Jan", isNew: true },
+        ].map((row) => (
+          <ListRow key={row.top} {...row} isSelected={open === row.top} onPress={() => setOpen(row.top)} />
+        ))}
+      </View>
+      <Text kind="help" tone="faint">
+        Browse
+      </Text>
+      <Pair>
+        <BrowseCard
+          title="Amlodipine 5 mg tabs"
+          amount="65 boxes"
+          tag={<Tag label="9 months left" tone="green" icon="calendar-check-outline" />}
+          tagNote="Sep 2027"
+          place="Ridgeview Pharmacy, East Legon"
+          isSelected={amlodipine}
+          onPress={() => setAmlodipine(true)}
+        />
+        <BrowseCard
+          title="Salbutamol inhaler 100 mcg"
+          amount="20 inhalers"
+          tag={<Tag label="2 months left" tone="amber" icon="calendar-alert" />}
+          tagNote="Feb 2027"
+          place="Lakeside Pharmacy, Kumasi"
+          isSelected={!amlodipine}
+          onPress={() => setAmlodipine(false)}
+        />
+      </Pair>
+      <Pair>
+        <Card>
+          <View className="flex-row items-center justify-between gap-2">
+            <Text kind="strong">Goldline Wholesale</Text>
+            <Tag label="Lowest full quote" tone="blue" icon="star-outline" />
+          </View>
+          <Text kind="title">GHS 18,120.00</Text>
+          <View className="py-2">
+            <Facts
+              facts={[
+                { icon: "truck-outline", label: "3 Jan" },
+                { icon: "shield-check-outline", label: "18 months" },
+              ]}
+            />
+          </View>
+          <View className="flex-row gap-2.5">
+            <Button kind="outline" label="See prices" isWide />
+            <Button label="Award" isWide />
+          </View>
+        </Card>
+        <DetailRows
+          details={[
+            { icon: "truck-outline", label: "Delivery", value: "15 Jan 2027" },
+            { icon: "shield-check-outline", label: "Shelf life", value: "12 months or more" },
+            { icon: "cash", label: "Currency", value: "GHS" },
+            { icon: "note-text-outline", label: "Terms", value: "" },
+          ]}
+        />
+      </Pair>
+      <Pair>
+        <View className="overflow-hidden rounded-2xl border border-line web:md:rounded-xl">
+          <PersonRow name="Goldline Wholesale" color="rgb(29, 78, 216)" note="Delivery is free above GHS 20,000" end="18 min" unread={1} onPress={() => {}} />
+          <PersonRow name="Ridgeview Pharmacy" color="rgb(15, 118, 110)" note="Can you do 9 of the 12 by Friday?" end="2 min" isSelected onPress={() => {}} />
+          <PersonRow name="Kofi Owusu" color="rgb(109, 40, 217)" note="Thanks, I will check the log" end="1 h" onPress={() => {}} />
+        </View>
+        <MenuGroup title="Account">
+          <MenuRow icon="domain" label="My facilities" value="1" href="/parts" />
+          <SwitchRow icon="bell-outline" label="Quote alerts" isOn={alerts} onChange={setAlerts} />
+          <MenuRow icon="logout" label="Log out" isDanger onPress={() => {}} />
+        </MenuGroup>
+      </Pair>
+    </Section>
+  );
+}
+
+interface SampleRequest {
+  code: string;
+  title: string;
+  status: "draft" | "published" | "awarded" | "expired";
+  quotes: number;
+  closes: string;
+  closesAt: number;
+  isSoon?: boolean;
+}
+
+const REQUESTS: SampleRequest[] = [
+  { code: "RFQ-0238", title: "Malaria season stock", status: "draft", quotes: 0, closes: "4 Jan", closesAt: 4 },
+  { code: "RFQ-0241", title: "Diabetes and hypertension restock", status: "published", quotes: 4, closes: "Today, 6 pm", closesAt: 1, isSoon: true },
+  { code: "RFQ-0229", title: "Cold and flu, December", status: "awarded", quotes: 6, closes: "12 Dec", closesAt: 0 },
+  { code: "RFQ-0224", title: "Wound care, monthly", status: "expired", quotes: 0, closes: "2 Dec", closesAt: -1 },
+];
+
+const REQUEST_COLUMNS: Column<SampleRequest>[] = [
+  { key: "title", label: "Request", grow: 3, sortBy: (row) => row.title, render: (row) => <TwoLines title={row.title} note={row.code} /> },
+  { key: "status", label: "Status", width: 100, render: (row) => <StatusTag of="rxrfq" value={row.status} /> },
+  { key: "quotes", label: "Quotes", width: 60, isEnd: true, sortBy: (row) => row.quotes, render: (row) => row.quotes },
+  {
+    key: "closes",
+    label: "Closes",
+    width: 88,
+    sortBy: (row) => row.closesAt,
+    render: (row) => (
+      <Text tone={row.isSoon ? "amber" : "text"} className={row.isSoon ? "font-semibold" : ""}>
+        {row.closes}
+      </Text>
+    ),
+  },
+];
+
+function Tables() {
+  const [selected, setSelected] = useState<string[]>(["RFQ-0238"]);
+  const nothing = () => {};
+  return (
+    <Section title="Tables" note="Click a heading to sort and a row to open it. Phones get cards instead.">
+      <DataTable
+        label="My requests"
+        rows={REQUESTS}
+        columns={REQUEST_COLUMNS}
+        keyOf={(row) => row.code}
+        nameOf={(row) => row.code}
+        hrefOf={() => "/parts"}
+        menuOf={() => [
+          { icon: "content-copy", label: "Copy as new", onPress: nothing },
+          { icon: "clock-plus-outline", label: "Extend deadline", onPress: nothing },
+          { icon: "printer-outline", label: "Print", onPress: nothing },
+          { icon: "delete-outline", label: "Delete", onPress: nothing, isDanger: true },
+        ]}
+        selected={selected}
+        onSelect={setSelected}
+        selectedActions={
+          <>
+            <Button kind="plain" icon="printer-outline" label="Print" />
+            <Button kind="danger" label="Delete" />
+          </>
+        }
+        card={(row) => (
+          <ListRow
+            top={row.code}
+            title={row.title}
+            note={`${row.quotes} quotes · ${row.closes}`}
+            tag={<StatusTag of="rxrfq" value={row.status} />}
+            href="/parts"
+          />
+        )}
+      />
+      <ListEnd list={{ items: REQUESTS, hasMore: false, isLoadingMore: false, moreError: null, retryMore: nothing }} />
+      <PriceTable />
+    </Section>
+  );
+}
+
+const LINES = [
+  { name: "Amoxicillin 500 mg caps", quantity: "120", price: "38.00" },
+  { name: "Azithromycin 500 mg tabs", quantity: "60", price: "24.50" },
+  { name: "Doxycycline 100 mg caps", quantity: "75", price: "" },
+  { name: "Metronidazole 400 mg tabs", quantity: "110", price: "12.00" },
+];
+
+function PriceTable() {
+  const [lines, setLines] = useState(LINES);
+  const change = (index: number, part: "quantity" | "price", value: string) =>
+    setLines(lines.map((line, at) => (at === index ? { ...line, [part]: value } : line)));
+  const totals = lines.map((line) => (parseAmount(line.quantity) ?? 0) * (parseAmount(line.price) ?? 0));
+  const amount = { width: 104, isEnd: true };
+  const quantity = { width: 84, isEnd: true };
+
+  return (
+    <View className="hidden web:md:flex">
+      <TableBox label="Prices">
+        <TableHead>
+          <HeadCell label="Item" />
+          <HeadCell label="Quantity" {...quantity} />
+          <HeadCell label="Unit price, GHS" {...amount} />
+          <HeadCell label="Total, GHS" {...amount} />
+        </TableHead>
+        {lines.map((line, index) => (
+          <TableRow key={line.name}>
+            <Cell>{line.name}</Cell>
+            <Cell {...quantity}>
+              <CellInput
+                label={`Quantity for ${line.name}`}
+                row={index}
+                column="quantity"
+                value={line.quantity}
+                onChange={(value) => change(index, "quantity", value)}
+                isNumber
+              />
+            </Cell>
+            <Cell {...amount}>
+              <CellInput
+                label={`Unit price for ${line.name}`}
+                row={index}
+                column="price"
+                placeholder="0.00"
+                value={line.price}
+                onChange={(value) => change(index, "price", value)}
+                hasError={parseAmount(line.price) === null}
+                isNumber
+              />
+            </Cell>
+            <Cell {...amount}>
+              <Text tone={totals[index] ? "text" : "faint"} className={`tabular-nums ${totals[index] ? "font-semibold" : ""}`}>
+                {formatAmount(totals[index])}
+              </Text>
+            </Cell>
+          </TableRow>
+        ))}
+        <TableRow isLast>
+          <Cell>
+            <Text kind="strong">Quote total</Text>
+          </Cell>
+          <Cell width={160} isEnd>
+            <Text kind="section" className="tabular-nums">
+              {formatAmount(totals.reduce((sum, total) => sum + total, 0))}
+            </Text>
+          </Cell>
+        </TableRow>
+      </TableBox>
+    </View>
   );
 }

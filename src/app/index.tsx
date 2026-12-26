@@ -1,15 +1,20 @@
 import { Link } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { signIn, signOut, useSessionStore } from "@/features/auth/session-store";
-import { fetchOpenRxRfqs, rxRfqKeys, type RxRfqListItem } from "@/features/rxrfqs/api";
+import { fetchOpenRxRfqs, rxRfqKeys } from "@/features/rxrfqs/api";
 import { usePagedList } from "@/shared/hooks/use-paged-list";
 import { useLayout } from "@/shared/layout/use-layout";
 import { useThemeStore, type ThemeMode } from "@/shared/theme/theme-store";
 import { useTheme } from "@/shared/theme/use-theme";
+import { Button } from "@/shared/ui/button";
+import { ListEnd } from "@/shared/ui/list-end";
+import { ListRow } from "@/shared/ui/list-row";
 import { Text } from "@/shared/ui/text";
+import { TextField } from "@/shared/ui/text-field";
 import { formatShortDate } from "@/shared/utils/format-date";
+import { timeLeft } from "@/shared/utils/time-left";
 
 // Stage 1 test page: proves sign-in, colours, layout sizes, paging and errors with real
 // RxRFQs. Stages 2 and 3 replace all of it with the real parts and screens.
@@ -58,53 +63,39 @@ function ThemeRow() {
 }
 
 function SignInForm() {
-  const { colors } = useTheme();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState<string | null>(null);
-  const [isBusy, setIsBusy] = useState(false);
 
   const submit = async () => {
     if (!email.trim() || !password) return setMessage("Enter your email and password.");
-    setIsBusy(true);
     setMessage(await signIn(email, password));
-    setIsBusy(false);
   };
 
-  const field = "h-12 rounded-xl border border-strong bg-surface px-3.5 text-[16px] text-text";
   return (
-    <View className="gap-3 pt-6">
+    <View className="gap-4 pt-6">
       <Text kind="title" role="heading">
         Sign in
       </Text>
-      <TextInput
-        aria-label="Email"
-        placeholder="Email"
-        placeholderTextColor={colors.faint}
+      <TextField
+        label="Email"
         value={email}
-        onChangeText={setEmail}
+        onChange={setEmail}
         autoCapitalize="none"
         autoComplete="email"
         keyboardType="email-address"
-        className={field}
       />
-      <TextInput
-        aria-label="Password"
-        placeholder="Password"
-        placeholderTextColor={colors.faint}
+      <TextField
+        label="Password"
         value={password}
-        onChangeText={setPassword}
+        onChange={setPassword}
         onSubmitEditing={submit}
+        autoCapitalize="none"
         autoComplete="current-password"
-        secureTextEntry
-        className={field}
+        error={message}
+        isSecret
       />
-      {message ? (
-        <Text tone="red" role="alert">
-          {message}
-        </Text>
-      ) : null}
-      <Button label={isBusy ? "Signing in" : "Sign in"} onPress={submit} disabled={isBusy} />
+      <Button label="Sign in" busyLabel="Signing in" onPress={submit} />
     </View>
   );
 }
@@ -127,8 +118,16 @@ function RxRfqList() {
     <FlatList
       data={list.items}
       keyExtractor={(item) => item.id}
-      renderItem={({ item }) => <Row item={item} />}
-      contentContainerClassName="gap-2.5 pb-10"
+      renderItem={({ item }) => (
+        <ListRow
+          top={item.code}
+          title={item.title}
+          note={`${item.facilityName} · ${item.itemCount} ${item.itemCount === 1 ? "item" : "items"}`}
+          end={formatShortDate(item.deadline)}
+          isSoon={timeLeft(item.deadline).state === "soon"}
+        />
+      )}
+      contentContainerClassName="gap-2.5 pb-10 web:md:gap-0"
       onEndReached={list.loadMore}
       onEndReachedThreshold={0.6}
       refreshControl={
@@ -146,8 +145,8 @@ function RxRfqList() {
                 : `${list.items.length} loaded${list.hasMore ? ", more below" : ", that's all"}`}
             </Text>
           </View>
-          <Button label="Refresh" kind="quiet" onPress={list.refresh} />
-          <Button label="Sign out" kind="quiet" onPress={signOut} />
+          <Button label="Refresh" kind="outline" onPress={list.refresh} />
+          <Button label="Sign out" kind="plain" onPress={signOut} />
         </View>
       }
       ListEmptyComponent={
@@ -155,39 +154,8 @@ function RxRfqList() {
           {"No open requests, or this account can't see them."}
         </Text>
       }
-      ListFooterComponent={
-        list.moreError ? (
-          <View className="items-center gap-2 py-4">
-            <Text role="alert">{list.moreError.message}</Text>
-            <Button label="Try again" onPress={list.retryMore} />
-          </View>
-        ) : list.isLoadingMore ? (
-          <Busy label="Loading more" />
-        ) : null
-      }
+      ListFooterComponent={<ListEnd list={list} />}
     />
-  );
-}
-
-function Row({ item }: { item: RxRfqListItem }) {
-  return (
-    <View className="gap-1 rounded-2xl border border-line bg-card p-3.5">
-      <View className="flex-row items-center gap-2">
-        <Text kind="small" tone="rfq" className="font-semibold">
-          {item.code}
-        </Text>
-        <Text kind="small" tone="amber" className="ml-auto font-semibold">
-          Closes {formatShortDate(item.deadline)}
-        </Text>
-      </View>
-      <Text kind="strong" numberOfLines={2}>
-        {item.title}
-      </Text>
-      <Text kind="label" tone="quiet" numberOfLines={1}>
-        {[item.facilityName, item.facilityLocation].filter(Boolean).join(", ")} · {item.itemCount}{" "}
-        {item.itemCount === 1 ? "item" : "items"}
-      </Text>
-    </View>
   );
 }
 
@@ -197,30 +165,5 @@ function Busy({ label }: { label: string }) {
     <View className="items-center py-10">
       <ActivityIndicator color={colors.primary} aria-label={label} />
     </View>
-  );
-}
-
-function Button({
-  label,
-  onPress,
-  kind = "main",
-  disabled,
-}: {
-  label: string;
-  onPress: () => void;
-  kind?: "main" | "quiet";
-  disabled?: boolean;
-}) {
-  return (
-    <Pressable
-      role="button"
-      onPress={onPress}
-      disabled={disabled}
-      className={`h-12 items-center justify-center rounded-xl px-4 web:md:h-9 web:md:rounded-lg ${kind === "main" ? "bg-primary" : "bg-sunken"}`}
-    >
-      <Text tone={kind === "main" ? "onPrimary" : "text"} className="font-semibold">
-        {label}
-      </Text>
-    </Pressable>
   );
 }
