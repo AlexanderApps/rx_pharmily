@@ -11,3 +11,10 @@ export function timeAgo(value: Date | string, now: Date = new Date()): string {
   if (then.isSame(dayjs(now).subtract(1, "day"), "day")) return "Yesterday";
   return formatShortDate(value, now);
 }
+
+/** The same inside a sentence: "Posted 5 min ago", "Posted yesterday", "Posted 20 Dec". */
+export function timeAgoInText(value: Date | string, now?: Date): string {
+  const words = timeAgo(value, now);
+  if (/^\d+ (min|h)$/.test(words)) return `${words} ago`;
+  return /^[A-Z]/.test(words) ? words[0].toLowerCase() + words.slice(1) : words;
+}

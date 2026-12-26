@@ -1,8 +1,7 @@
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { ScrollView, View } from "react-native";
 import { Button } from "@/shared/ui/button";
-import { IconButton } from "@/shared/ui/icon-button";
-import { Sheet } from "@/shared/ui/sheet";
+import { FilterButton, type Filters } from "@/shared/ui/filter-button";
 import { SidePanel } from "@/shared/ui/side-panel";
 import { Page } from "./page";
 import type { PageAction, PageInfo } from "./page-info";
@@ -18,14 +17,7 @@ interface PanelView {
 
 interface BrowseAndPanelProps {
   page: PageInfo;
-  filters?: {
-    body: ReactNode;
-    /** How many are set. */
-    count: number;
-    /** How many results they leave, for the phone's "Show 3". */
-    found: number;
-    onClear: () => void;
-  };
+  filters?: Filters;
   /** The search field. */
   search?: ReactNode;
   /** At the end of the row: how many there are, and the order. */
@@ -40,7 +32,6 @@ interface BrowseAndPanelProps {
 /** Many things side by side, filters on the left and the open one on the right. */
 export function BrowseAndPanel({ page, filters, search, tools, views, children, panel, onClosePanel }: BrowseAndPanelProps) {
   const layout = useLayout();
-  const [isFiltering, setIsFiltering] = useState(false);
   const isPhone = layout === "phone";
   const hasColumn = !!filters && (layout === "pc" || layout === "large");
 
@@ -71,25 +62,7 @@ export function BrowseAndPanel({ page, filters, search, tools, views, children, 
           <View className="gap-3 px-4 py-3 web:md:px-0 web:md:pb-3 web:md:pr-5 web:md:pt-5">
             <View className="flex-row items-center gap-2.5">
               <View className="min-w-0 flex-1 web:md:max-w-[360px]">{search}</View>
-              {filters && !hasColumn ? (
-                isPhone ? (
-                  <IconButton
-                    icon="filter-variant"
-                    label="Filter"
-                    isFilled
-                    badge={filters.count || undefined}
-                    badgeNote="set"
-                    onPress={() => setIsFiltering(true)}
-                  />
-                ) : (
-                  <Button
-                    kind="outline"
-                    icon="filter-variant"
-                    label={filters.count ? `Filter (${filters.count})` : "Filter"}
-                    onPress={() => setIsFiltering(true)}
-                  />
-                )
-              ) : null}
+              {filters && !hasColumn ? <FilterButton {...filters} /> : null}
               {tools ? <View className="hidden web:md:ml-auto web:md:flex web:md:flex-row web:md:items-center web:md:gap-3">{tools}</View> : null}
             </View>
             {views ? <View className="web:md:hidden">{views}</View> : null}
@@ -117,21 +90,6 @@ export function BrowseAndPanel({ page, filters, search, tools, views, children, 
           </SidePanel>
         ) : null}
       </View>
-      {filters && !hasColumn ? (
-        <Sheet
-          title="Filter"
-          isOpen={isFiltering}
-          onClose={() => setIsFiltering(false)}
-          footer={
-            <>
-              <Button kind="outline" label="Clear" isWide="phone" onPress={filters.onClear} />
-              <Button label={`Show ${filters.found}`} isWide="phone" onPress={() => setIsFiltering(false)} />
-            </>
-          }
-        >
-          <View className="gap-5 px-5 pb-2 pt-1">{filters.body}</View>
-        </Sheet>
-      ) : null}
     </Page>
   );
 }

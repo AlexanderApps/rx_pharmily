@@ -31,7 +31,7 @@ export function PhoneBar({ actions }: { actions: PageAction[] }) {
           ) : (
             <Button
               key={label}
-              kind={kind === "danger" ? "danger" : kind}
+              kind={kind === "menu" ? "outline" : kind}
               isWide
               label={label}
               busyLabel={busyLabel}

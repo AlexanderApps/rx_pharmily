@@ -1,14 +1,13 @@
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useState } from "react";
-import { View } from "react-native";
 import { confirm } from "@/shared/hooks/use-confirm";
 import { toast } from "@/shared/hooks/use-toast";
 import { BrowseAndPanel } from "@/shared/layout/browse-and-panel";
 import { goBack } from "@/shared/layout/phone-header";
 import { BrowseCard } from "@/shared/ui/browse-card";
 import { Button } from "@/shared/ui/button";
-import { Checkbox } from "@/shared/ui/checkbox";
 import { DetailRows } from "@/shared/ui/detail-rows";
+import { FilterGroup } from "@/shared/ui/filter-group";
 import { NumberField } from "@/shared/ui/number-field";
 import { PagedListView } from "@/shared/ui/paged-list-view";
 import { SearchField } from "@/shared/ui/search-field";
@@ -79,20 +78,13 @@ export function DonationsPreview() {
         found: found.length,
         onClear: clear,
         body: (
-          <View role="group" aria-label="Region">
-            <Text kind="label" tone="quiet" className="pb-1 web:md:font-semibold">
-              Region
-            </Text>
-            {REGIONS.map((region) => (
-              <Checkbox
-                key={region}
-                label={region}
-                count={DONATIONS.filter((row) => row.region === region).length}
-                isChecked={regions.includes(region)}
-                onChange={(isChecked) => setRegions(isChecked ? [...regions, region] : regions.filter((name) => name !== region))}
-              />
-            ))}
-          </View>
+          <FilterGroup
+            label="Region"
+            options={REGIONS}
+            chosen={regions}
+            onChange={setRegions}
+            countOf={(region) => DONATIONS.filter((row) => row.region === region).length}
+          />
         ),
       }}
       onClosePanel={close}

@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import { ScrollView, View } from "react-native";
 import { IconButton } from "@/shared/ui/icon-button";
+import { MenuButton } from "@/shared/ui/menu-button";
 import { StateView, type StateViewProps } from "@/shared/ui/state-view";
 import { Text } from "@/shared/ui/text";
 import { Page } from "./page";
-import type { PageAction, PageInfo } from "./page-info";
+import { toMenuItem, type PageAction, type PageInfo } from "./page-info";
 import { useLayout } from "./use-layout";
 
 export interface RecordView {
@@ -15,7 +16,13 @@ export interface RecordView {
   place?: string;
   /** Under the code on a phone: "Posted 2 hours ago". */
   when?: string;
+  /** A tag beside the title. */
+  status?: ReactNode;
   actions?: PageAction[];
+  /** Where it stands, such as the time left. First on a phone, and above the facts on a PC. */
+  note?: ReactNode;
+  /** What matters most, before the facts and the rest: the quotes someone received. */
+  lead?: ReactNode;
   body: ReactNode;
   /** The facts beside it on a wide screen, and above it everywhere else. */
   aside?: ReactNode;
@@ -47,7 +54,7 @@ export function ListAndRecord(props: ListAndRecordProps) {
     if (!isOnRecord) {
       return (
         <Page {...page}>
-          {listHeader ? <View className="gap-3 px-4 py-3">{listHeader}</View> : <View className="h-3" />}
+          {listHeader ? <View className="gap-3 px-4 py-3">{listHeader}</View> : null}
           {list}
         </Page>
       );
@@ -67,7 +74,10 @@ export function ListAndRecord(props: ListAndRecordProps) {
                   {record.title}
                 </Text>
                 {record.place ? <Text tone="faint">{record.place}</Text> : null}
+                {record.status ? <View className="flex-row pt-1.5">{record.status}</View> : null}
               </View>
+              {record.note}
+              {record.lead}
               {record.aside}
               {record.body}
             </ScrollView>
@@ -99,6 +109,8 @@ export function ListAndRecord(props: ListAndRecordProps) {
             (record ? (
               <ScrollView key={record.code} contentContainerClassName="gap-4 p-6 pt-5">
                 <RecordHead record={record} />
+                {hasAside ? null : record.note}
+                {record.lead}
                 {hasAside ? null : record.aside}
                 {record.body}
               </ScrollView>
@@ -109,6 +121,7 @@ export function ListAndRecord(props: ListAndRecordProps) {
         {hasAside ? (
           <View role="complementary" aria-label="Details" className="w-[280px] border-l border-line">
             <ScrollView key={record.code} contentContainerClassName="gap-4 p-5">
+              {record.note}
               {record.aside}
             </ScrollView>
           </View>
@@ -122,22 +135,28 @@ const isMain = (action: PageAction) => action.kind === "main" || action.kind ===
 
 /** On a PC the small buttons stand with the record, and its main one in the top bar. */
 function RecordHead({ record }: { record: RecordView }) {
-  const { code, title, place, actions = [] } = record;
+  const { code, title, place, status, actions = [] } = record;
+  const small = actions.filter((action) => !isMain(action));
+  const menu = small.filter((action) => action.kind === "menu");
   return (
     <View className="flex-row items-start gap-2">
       <View className="min-w-0 flex-1">
         <Text kind="help" tone="faint">
           {[code, place].filter(Boolean).join(" · ")}
         </Text>
-        <Text kind="title" role="heading" aria-level={2}>
-          {title}
-        </Text>
+        <View className="flex-row flex-wrap items-center gap-x-3 gap-y-1">
+          <Text kind="title" role="heading" aria-level={2}>
+            {title}
+          </Text>
+          {status ? <View className="self-center">{status}</View> : null}
+        </View>
       </View>
-      {actions
-        .filter((action) => !isMain(action))
+      {small
+        .filter((action) => action.kind !== "menu")
         .map(({ label, icon, onPress, isOn }) => (
           <IconButton key={label} icon={icon} label={label} onPress={onPress} isOn={isOn} />
         ))}
+      {menu.length ? <MenuButton label={code} items={menu.map(toMenuItem)} /> : null}
     </View>
   );
 }

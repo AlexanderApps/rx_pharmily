@@ -14,7 +14,7 @@ import { VerificationBanner } from "./verification-banner";
 export function AccountScreen() {
   const me = useMe();
   const { person, links, onSignOut } = useFrame();
-  const about = [me.profession, me.facility].filter(Boolean).join(", ") || me.email;
+  const about = [me.profession, me.facilities[0]?.name].filter(Boolean).join(", ") || me.email;
   return (
     <Page isTab title="Account" subtitle="Your profile, history and settings">
       <ScrollView contentContainerClassName="gap-5 p-4 pb-8 web:md:w-full web:md:max-w-[640px] web:md:self-center web:md:p-6">
@@ -37,7 +37,7 @@ export function AccountScreen() {
         <VerificationBanner />
         <MenuGroup title="Profiles">
           <MenuRow icon="card-account-details-outline" label="My profile" href={links.profile} />
-          <MenuRow icon="domain" label="My facilities" value={me.facilityCount ? String(me.facilityCount) : undefined} href={links.facilities} />
+          <MenuRow icon="domain" label="My facilities" value={me.facilities.length ? String(me.facilities.length) : undefined} href={links.facilities} />
         </MenuGroup>
         <MenuGroup title="Activity">
           <MenuRow icon="bookmark-outline" label="Bookmarks" href={"/bookmarks" as Href} />

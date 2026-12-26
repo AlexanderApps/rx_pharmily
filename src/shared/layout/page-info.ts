@@ -10,9 +10,11 @@ export interface PageAction {
   busyLabel?: string;
   /**
    * One "main" per page. "icon" shows only the icon, for print, share and bookmark.
-   * Anything else is an outline button on a PC.
+   * "menu" is always under the three dots. Anything else is an outline button on a PC.
    */
-  kind?: "main" | "outline" | "danger" | "icon";
+  kind?: "main" | "outline" | "danger" | "icon" | "menu";
+  /** Red in the menu, for cancelling and deleting. Put it last. */
+  isDanger?: boolean;
   /** "+ New RxRFQ" keeps its icon on a PC. */
   hasIcon?: boolean;
   /**
@@ -36,6 +38,8 @@ export interface PageInfo {
   status?: ReactNode;
   actions?: PageAction[];
 }
+
+export const toMenuItem = ({ label, icon, onPress, isDanger }: PageAction) => ({ label, icon, onPress, isDanger });
 
 export const phonePlace = ({ kind, onPhone }: PageAction) =>
   onPhone ?? (kind === "main" || kind === "danger" ? "bar" : "header");

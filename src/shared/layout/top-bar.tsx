@@ -9,7 +9,7 @@ import { webProps } from "@/shared/ui/web-props";
 import { AccountMenu } from "./account-menu";
 import { useFrame } from "./frame-context";
 import { NoticesButton } from "./notices-button";
-import type { PageAction, PageInfo } from "./page-info";
+import { toMenuItem, type PageAction, type PageInfo } from "./page-info";
 import { useSearchDialog } from "./search-dialog-store";
 import { useLayout } from "./use-layout";
 
@@ -20,8 +20,9 @@ export function TopBar({ title, subtitle, back, status, actions = [] }: PageInfo
   const isNarrow = useLayout() === "tablet";
 
   // Under 1280 px only the page's main button stays out. A single extra one fits as it is.
+  const menu = actions.filter((action) => action.kind === "menu");
   const extra = actions.filter((action) => action.kind !== "main" && action.kind !== "danger");
-  const hidden = isNarrow && extra.length > 1 ? extra : [];
+  const hidden = isNarrow && extra.length > 1 ? extra : menu;
   const shown = actions.filter((action) => !hidden.includes(action));
 
   return (
@@ -50,7 +51,7 @@ export function TopBar({ title, subtitle, back, status, actions = [] }: PageInfo
 
       <View className="shrink-0 flex-row items-center gap-2">
         {hidden.length ? (
-          <MenuButton label={title} items={hidden.map(({ label, icon, onPress }) => ({ label, icon, onPress }))} />
+          <MenuButton label={title} items={hidden.map(toMenuItem)} />
         ) : null}
         {shown.map((action) => (
           <BarAction key={action.label} {...action} />
@@ -92,7 +93,7 @@ function BarAction({ label, icon, kind = "outline", hasIcon, busyLabel, onPress,
   if (kind === "icon") return <IconButton icon={icon} label={label} onPress={onPress} isOn={isOn} />;
   const button = (
     <Button
-      kind={kind}
+      kind={kind === "menu" ? "outline" : kind}
       label={label}
       busyLabel={busyLabel}
       icon={lockedReason ? "lock-outline" : hasIcon ? icon : undefined}

@@ -28,7 +28,7 @@ export function SignedInFrame({ children }: { children: ReactNode }) {
   });
 
   const value: FrameValue = {
-    person: { name: me.fullName, facility: me.facility ?? undefined, color: me.color, imageUrl: me.imageUrl },
+    person: { name: me.fullName, facility: me.facilities[0]?.name, color: me.color, imageUrl: me.imageUrl },
     nav,
     unreadChats: 0,
     notices: {

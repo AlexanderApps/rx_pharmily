@@ -22,10 +22,12 @@ export interface Me {
   /** When a suspension ends, if there is one. */
   suspendedUntil: string | null;
   restrictionReason: string | null;
-  /** The facility they belong to, or the first one by name, and how many there are. */
-  facility: string | null;
-  facilityCount: number;
+  /** The facilities they belong to, by name. */
+  facilities: { id: string; name: string }[];
+  /** Which sections they see. */
   features: Feature[];
+  /** What they may do in them. */
+  permissions: Permission[];
 }
 
 interface ProfileRow {
@@ -44,13 +46,21 @@ interface ProfileRow {
   moderation_reason: string | null;
 }
 
+/** The permissions this app asks about. The database has more, and checks them itself. */
+export type Permission = "rxrfq.create" | "rxrfq.respond" | "print.export";
+
 interface FeatureRow {
   feature: string;
   granted: boolean;
 }
 
+interface PermissionRow {
+  permission_key: string;
+  granted: boolean;
+}
+
 interface MembershipRow {
-  facilities: { name: string } | null;
+  facilities: { id: string; name: string } | null;
 }
 
 const COLUMNS =
@@ -59,9 +69,12 @@ const COLUMNS =
 export function toMe(
   row: ProfileRow,
   features: FeatureRow[],
+  permissions: PermissionRow[],
   memberships: MembershipRow[],
 ): Me {
-  const facilities = memberships.flatMap((membership) => membership.facilities?.name ?? []).sort();
+  const facilities = memberships
+    .flatMap((membership) => membership.facilities ?? [])
+    .sort((a, b) => a.name.localeCompare(b.name));
   return {
     id: row.id,
     fullName: row.full_name,
@@ -75,9 +88,9 @@ export function toMe(
     isBanned: !!row.is_banned,
     suspendedUntil: row.is_suspended ? row.suspended_until : null,
     restrictionReason: row.moderation_reason,
-    facility: facilities[0] ?? null,
-    facilityCount: facilities.length,
+    facilities,
     features: features.filter((entry) => entry.granted).map((entry) => entry.feature as Feature),
+    permissions: permissions.filter((entry) => entry.granted).map((entry) => entry.permission_key as Permission),
   };
 }
 
@@ -87,7 +100,7 @@ export function useMeQuery() {
   return useQuery({
     queryKey: ["me", userId],
     queryFn: async ({ signal }) => {
-      const [profile, features, memberships] = await Promise.all([
+      const [profile, features, permissions, memberships] = await Promise.all([
         run<ProfileRow>(
           "my profile",
           supabase
@@ -98,17 +111,21 @@ export function useMeQuery() {
             .overrideTypes<ProfileRow, { merge: false }>(),
         ),
         run<FeatureRow[]>("my features", supabase.rpc("get_user_features", { p_user_id: userId }).abortSignal(signal)),
+        run<PermissionRow[]>(
+          "my permissions",
+          supabase.rpc("get_user_permissions", { p_user_id: userId }).abortSignal(signal),
+        ),
         run<MembershipRow[]>(
           "my facilities",
           supabase
             .from("facility_memberships")
-            .select("facilities(name)")
+            .select("facilities(id, name)")
             .eq("user_id", userId)
             .abortSignal(signal)
             .overrideTypes<MembershipRow[], { merge: false }>(),
         ),
       ]);
-      return toMe(profile, features ?? [], memberships ?? []);
+      return toMe(profile, features ?? [], permissions ?? [], memberships ?? []);
     },
     // Coming back to the app looks again, so a lifted suspension or a verification shows.
     refetchOnWindowFocus: "always",
@@ -124,6 +141,11 @@ export function useMe(): Me {
   const me = useContext(MeContext);
   if (!me) throw new Error("This page needs to be behind the sign-in gate.");
   return me;
+}
+
+/** Whether this person may do something. Buttons ask this; the database has the last word. */
+export function can(me: Pick<Me, "permissions">, permission: Permission): boolean {
+  return me.permissions.includes(permission);
 }
 
 /** A suspension that has ended doesn't count, even before the server has cleared it. */

@@ -26,9 +26,18 @@ describe("the signed-in person", () => {
         { feature: "RxRFQ", granted: true },
         { feature: "Ads", granted: false },
       ],
-      [{ facilities: { name: "Tema Clinic" } }, { facilities: null }, { facilities: { name: "Aburi Pharmacy" } }],
+      [
+        { permission_key: "rxrfq.create", granted: true },
+        { permission_key: "rxrfq.respond", granted: false },
+      ],
+      [
+        { facilities: { id: "f2", name: "Tema Clinic" } },
+        { facilities: null },
+        { facilities: { id: "f1", name: "Aburi Pharmacy" } },
+      ],
     );
-    expect(me).toMatchObject({ isAdmin: true, facility: "Aburi Pharmacy", facilityCount: 2, features: ["RxRFQ"] });
+    expect(me).toMatchObject({ isAdmin: true, features: ["RxRFQ"], permissions: ["rxrfq.create"] });
+    expect(me.facilities.map((facility) => facility.name)).toEqual(["Aburi Pharmacy", "Tema Clinic"]);
     // An old end date without a suspension means nothing.
     expect(me.suspendedUntil).toBeNull();
   });
