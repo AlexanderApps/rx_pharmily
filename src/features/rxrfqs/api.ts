@@ -234,7 +234,7 @@ export async function fetchMyRequests(
     .from("rxrfqs")
     .select(`${LIST_COLUMNS}, quotes:rxrfq_responses!rxrfq_id(count)`)
     .or(mineFilter(mine, "facility_id"))
-    .neq("quotes.status", "draft")
+    .not("quotes.submitted_at", "is", null)
     .is("deleted_at", null)
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
@@ -280,13 +280,20 @@ interface QuoteRow {
 const QUOTE_COLUMNS =
   "id, rxrfq_id, created_by, vendor_facility_id, status, currency, grand_total, created_at, submitted_at, estimated_delivery_date, quote_valid_until, is_removed, vendor:facilities!vendor_facility_id(name), items:rxrfq_response_items(count)";
 
+/**
+ * The previous app stores every quote as a draft, also the ones it sent. What tells them
+ * apart is the time of sending, so that decides everywhere.
+ */
+const quoteStatus = ({ status, submitted_at }: QuoteRow): RxRfqResponseStatusType =>
+  status === "draft" && submitted_at ? "submitted" : status;
+
 export function toQuote(row: QuoteRow): QuoteListItem {
   return {
     id: row.id,
     requestId: row.rxrfq_id,
     createdBy: row.created_by,
     vendorId: row.vendor_facility_id,
-    status: row.status,
+    status: quoteStatus(row),
     vendorName: row.vendor?.name ?? "Facility not available",
     currency: row.currency,
     total: Number(row.grand_total),
@@ -320,13 +327,14 @@ export async function fetchMyQuotes(
     // Searching looks at the request, so quotes whose request isn't shown any more drop out.
     .select(`${QUOTE_COLUMNS}, request:rxrfqs!rxrfq_id${pattern ? "!inner" : ""}(code, description, facility:facilities!facility_id(name))`)
     .or(mineFilter(mine, "vendor_facility_id"))
+    .not("submitted_at", "is", null)
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .limit(PAGE_SIZE + 1);
   if (pattern) {
     query = query.or(`code.ilike."${pattern}",description.ilike."${pattern}"`, { referencedTable: "request" });
   }
-  if (statuses.length) query = query.in("status", statuses);
+  if (statuses.length) query = query.in("status", statuses.includes("submitted") ? [...statuses, "draft"] : statuses);
   if (cursor) query = query.or(olderThan(cursor));
   const rows = await run<QuoteRow[]>("my quotes", query.abortSignal(signal).overrideTypes<QuoteRow[], { merge: false }>());
   return toPage(rows, toQuote);
@@ -432,7 +440,7 @@ export async function fetchQuotes(requestId: string, signal: AbortSignal): Promi
       .from("rxrfq_responses")
       .select(QUOTE_COLUMNS)
       .eq("rxrfq_id", requestId)
-      .neq("status", "draft")
+      .not("submitted_at", "is", null)
       .eq("is_removed", false)
       .order("grand_total")
       .abortSignal(signal)
@@ -514,6 +522,7 @@ export async function saveDraft(draft: Draft, userId: string, isNew: boolean): P
 
   await replaceRows(
     "rxrfq_items",
+    "rxrfq_id",
     draft.id,
     draft.items.map((item) => ({
       id: item.id,
@@ -527,6 +536,7 @@ export async function saveDraft(draft: Draft, userId: string, isNew: boolean): P
   );
   await replaceRows(
     "rxrfq_visibility_rules",
+    "rxrfq_id",
     draft.id,
     (draft.scope === "Restricted" ? draft.rules : []).map((rule) => ({
       id: rule.id,
@@ -539,9 +549,10 @@ export async function saveDraft(draft: Draft, userId: string, isNew: boolean): P
   );
 }
 
-async function replaceRows(table: "rxrfq_items" | "rxrfq_visibility_rules", requestId: string, rows: { id: string }[]) {
+/** The rows that belong to one record, as they are now. New ones go in before old ones come out. */
+export async function replaceRows(table: string, parentColumn: string, parentId: string, rows: { id: string }[]) {
   if (rows.length) await run(`save ${table}`, supabase.from(table).upsert(rows));
-  let old = supabase.from(table).delete().eq("rxrfq_id", requestId);
+  let old = supabase.from(table).delete().eq(parentColumn, parentId);
   if (rows.length) old = old.not("id", "in", `(${rows.map((row) => row.id).join(",")})`);
   await run(`clean up ${table}`, old);
 }

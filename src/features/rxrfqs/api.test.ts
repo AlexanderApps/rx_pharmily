@@ -128,6 +128,12 @@ it("reads the whole record", () => {
   expect(record.items[0]).toMatchObject({ name: "Medicine not in the catalog", quantity: 120 });
 });
 
+it("shows a quote of the previous app as sent, although it is stored as a draft", () => {
+  const quote = { status: "draft", items: [], vendor: null } as unknown as Parameters<typeof toQuote>[0];
+  expect(toQuote({ ...quote, submitted_at: "2026-12-26T10:00:00Z" }).status).toBe("submitted");
+  expect(toQuote({ ...quote, submitted_at: null }).status).toBe("draft");
+});
+
 it("keeps quotes off a supplier's print, and never prints what someone typed as code", () => {
   const quote = toQuote({
     id: "q1",
@@ -138,7 +144,7 @@ it("keeps quotes off a supplier's print, and never prints what someone typed as 
     currency: "GHS",
     grand_total: "1820.5",
     created_at: "2026-12-26",
-    submitted_at: null,
+    submitted_at: "2026-12-26T10:00:00Z",
     estimated_delivery_date: "2027-01-03",
     quote_valid_until: "2027-01-30",
     is_removed: null,
