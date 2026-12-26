@@ -82,7 +82,7 @@ Steps 1–2 can be done on both platforms with low risk. Step 4 is the highest-v
 3. **Routing change** for the side panel (`?selected=`) and master-detail. Needs approval; keep deep-link routes working.
 4. **Duplicated home screens** (`index.tsx` and `index.web.tsx`) have drifted before. Redesign both or merge first.
 5. **Gorhom `BottomSheetModal` imported directly in 56 files**; web behaviour of those unverified.
-6. **Dependency drift:** `babel-preset-expo ^57` on SDK 56, TypeScript 6 tool compatibility, unstable `NativeTabs`.
+6. **Dependencies:** TypeScript 6 tool compatibility, unstable `NativeTabs`.
 7. **Web bundle weight and SSR build** unknown until measured.
 8. **Accessibility on react-native-web** (focus management in custom modals) unverified.
 9. **Security gap** on `profiles.roles` and moderation columns (verify live DB; requires an approved migration, outside the redesign).

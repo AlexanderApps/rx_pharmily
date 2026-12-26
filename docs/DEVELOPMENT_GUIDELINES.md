@@ -11,7 +11,7 @@ The authoritative short version is `CLAUDE.md`. This file expands on it.
 - TypeScript (strict), kebab-case file names, `use-*` hooks, `*.types.ts` type files, `@/` import alias to `src/`.
 - Feature folders: `components`, `hooks`, `types`, `utils`. Route files in `src/app` stay thin.
 - Platform variants via `.web.tsx` / `.web.ts` siblings: change both when behaviour should match.
-- Expo v56 docs differ from older versions: <https://docs.expo.dev/versions/v56.0.0/>.
+- Expo v57 docs differ from older versions: <https://docs.expo.dev/versions/v57.0.0/>.
 - Code comments in this repo are long and explain *why*, including past bugs. Read them before changing the code they describe, and match that style when adding non-obvious logic.
 
 ## Patterns to reuse

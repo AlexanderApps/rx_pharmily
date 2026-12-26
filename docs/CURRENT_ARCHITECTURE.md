@@ -4,10 +4,9 @@ Verified from the repository on the `reddesign/ui-overhaul` branch (codebase aud
 
 ## Stack (package.json)
 
-Expo SDK 56 (`expo` ~56.0.5), React Native 0.85.3, React 19.2.3, TypeScript ~6.0.3 (strict), Expo Router ~56.2.7, NativeWind 4 / Tailwind 3.4 (`preflight: false`, empty `theme.extend`), Zustand 5, `@supabase/supabase-js` 2, `react-native-web` ~0.21, `@gorhom/bottom-sheet`, Reanimated 4, `expo-notifications`, `expo-print` / `expo-sharing` (PDF), `expo-image`, `expo-video`, `libphonenumber-js`, `dayjs`, `timeago.js`. `app.json` enables `typedRoutes` and the React Compiler, and sets `web.output: "static"`.
+Expo SDK 57 (`expo` ~57.0.34), React Native 0.86.3, React 19.2.3, TypeScript ~6.0.3 (strict), Expo Router ~57.0.32, NativeWind 4 / Tailwind 3.4 (`preflight: false`, empty `theme.extend`), Zustand 5, `@supabase/supabase-js` 2, `react-native-web` ~0.21, `@gorhom/bottom-sheet`, Reanimated 4, `expo-notifications`, `expo-print` / `expo-sharing` (PDF), `expo-image`, `expo-video`, `libphonenumber-js`, `dayjs`, `timeago.js`. `app.json` enables `typedRoutes` and the React Compiler, and sets `web.output: "static"`.
 
 **Dependency flags**
-- `babel-preset-expo ^57.0.5` on an SDK 56 app (package.json:12). Verified mismatch; impact Unknown. Run `npx expo-doctor` and `npx expo install --check`.
 - No direct imports found in `src` for `react-native-maps`, `expo-glass-effect`, `expo-symbols`, `@expo/ui`, `expo-clipboard`, `expo-web-browser`, `base64-arraybuffer` (candidates for removal after a repo-wide search and native build check). `prettier-plugin-tailwindcss` sits in `dependencies`. Both `dayjs` and `timeago.js` are used.
 
 ## Code layout

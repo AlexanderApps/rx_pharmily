@@ -10,12 +10,12 @@ RxPharmily is a pharmaceutical professional networking and business interaction 
 
 ## 2. Technology (from package.json and node_modules)
 
-- Expo SDK 56 (`expo` 56.0.5), React Native 0.85.3, React 19.2.3, TypeScript 6 (strict), Expo Router 56.2.7 (file-based routing in `src/app`).
+- Expo SDK 57 (`expo` 57.0.34), React Native 0.86.3, React 19.2.3, TypeScript 6 (strict), Expo Router 57 (file-based routing in `src/app`).
 - Styling: NativeWind 4 with Tailwind 3.4 (`preflight: false`). Colour tokens are in `src/shared/constants/theme.ts`, and `src/global.css` holds the global styles.
 - State: Zustand 5, one store per feature.
 - Backend: `@supabase/supabase-js` 2, with AsyncStorage for the session.
 - UI libraries: `@gorhom/bottom-sheet`, `react-native-reanimated` 4, `react-native-gesture-handler`, `react-native-svg`, `react-native-maps`, `expo-image`, `expo-glass-effect`, `@expo/ui`. Web support comes from `react-native-web`.
-- The Expo docs for v56 differ from older versions. Read <https://docs.expo.dev/versions/v56.0.0/> before writing Expo code.
+- The Expo docs for v57 differ from older versions. Read <https://docs.expo.dev/versions/v57.0.0/> before writing Expo code.
 
 ## 3. Architecture
 
@@ -39,6 +39,7 @@ RxPharmily is a pharmaceutical professional networking and business interaction 
 ## 5. Development standards
 
 - TypeScript throughout (strict). Follow the existing naming (kebab-case files, `use-*` hooks, `*.types.ts`) and the feature folder layout.
+- Import `Alert` from `@/shared/utils/alert`, never from `react-native`: React Native Web's version does nothing in a browser.
 - Prefer reusable components in `shared/components`, and check there before creating a new one.
 - Avoid new dependencies unless clearly justified, and avoid duplicating business logic.
 - Reuse the existing stores and hooks. Keep UI, business logic and data access separate: screens compose, stores and hooks hold logic and data.
