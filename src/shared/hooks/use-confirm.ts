@@ -6,6 +6,8 @@ interface ConfirmOptions {
   confirmLabel?: string;
   cancelLabel?: string;
   destructive?: boolean;
+  /** Shows a single button, for a message that needs no answer. */
+  messageOnly?: boolean;
 }
 
 interface PendingConfirm extends ConfirmOptions {
@@ -32,7 +34,12 @@ export const useConfirmStore = create<ConfirmState>((set) => ({
   pending: null,
   request: (options) =>
     new Promise<boolean>((resolve) => {
-      set({ pending: { ...options, resolve } });
+      // Only one dialog shows at a time, so a replaced one counts as cancelled
+      // instead of leaving its caller waiting forever.
+      set((state) => {
+        state.pending?.resolve(false);
+        return { pending: { ...options, resolve } };
+      });
     }),
   resolve: (confirmed) =>
     set((state) => {

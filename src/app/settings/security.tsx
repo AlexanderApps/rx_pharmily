@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { View, Text, ScrollView, Pressable, Platform, TextInput, Modal, Alert} from "react-native";
+import { View, Text, ScrollView, Pressable, Platform, TextInput, Modal} from "react-native";
+import { Alert } from "@/shared/utils/alert";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useTheme } from "@/shared/hooks/use-theme";
 import DesktopHeader from "@/shared/components/desktop-header";

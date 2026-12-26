@@ -2,11 +2,11 @@ import React, { useState, useCallback, useRef, useEffect } from "react";
 import {
   View,
   ScrollView,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   TouchableOpacity,
 } from "react-native";
+import { Alert } from "@/shared/utils/alert";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import TermsOfServiceInput from "@/shared/components/tos-input";

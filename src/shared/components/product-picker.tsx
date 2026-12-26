@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
-import { View, Text, TextInput, Pressable, Modal, FlatList, Alert } from "react-native";
+import { View, Text, TextInput, Pressable, Modal, FlatList } from "react-native";
+import { Alert } from "@/shared/utils/alert";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useTheme } from "@/shared/hooks/use-theme";
 import { useCatalogStore } from "@/features/catalog/hooks/use-catalog-data";

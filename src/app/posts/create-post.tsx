@@ -7,8 +7,8 @@ import {
   ScrollView,
   KeyboardAvoidingView,
   Platform,
-  Alert,
 } from "react-native";
+import { Alert } from "@/shared/utils/alert";
 import { useProfileStore } from "@/features/profile/hooks/use-profile-data";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";

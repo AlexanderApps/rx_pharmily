@@ -7,8 +7,8 @@ import {
   ScrollView,
   KeyboardAvoidingView,
   Platform,
-  Alert,
 } from "react-native";
+import { Alert } from "@/shared/utils/alert";
 import HeaderIconButton from "@/shared/components/header-icon-button";
 import ModernSwitch from "@/shared/components/switch";
 import { router, useLocalSearchParams } from "expo-router";

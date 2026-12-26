@@ -7,9 +7,9 @@ import {
   Pressable,
   KeyboardAvoidingView,
   Platform,
-  Alert,
   StyleSheet,
 } from "react-native";
+import { Alert } from "@/shared/utils/alert";
 import * as ImagePicker from "expo-image-picker";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import BottomSheet from "@/shared/components/bottom-sheet";

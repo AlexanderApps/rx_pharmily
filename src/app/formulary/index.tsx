@@ -5,12 +5,12 @@ import {
   TextInput,
   FlatList,
   Pressable,
-  Alert,
   Modal,
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
 } from "react-native";
+import { Alert } from "@/shared/utils/alert";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";

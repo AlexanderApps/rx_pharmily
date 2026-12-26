@@ -5,11 +5,11 @@ import {
   TextInput,
   FlatList,
   Pressable,
-  Alert,
   Modal,
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
+import { Alert } from "@/shared/utils/alert";
 import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
