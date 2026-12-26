@@ -44,7 +44,7 @@ export function Page({ isTab = false, phoneHeader, children, ...info }: PageProp
           {children}
           {floating ? <PhoneFloatingButton action={floating} /> : null}
         </View>
-        <PhoneBar actions={actions.filter((action) => phonePlace(action) === "bar")} />
+        <PhoneBar actions={actions.filter((action) => phonePlace(action) === "bar")} total={info.total} />
       </KeyboardAvoidingView>
       {isTab ? <PhoneTabs /> : null}
     </SafeAreaView>

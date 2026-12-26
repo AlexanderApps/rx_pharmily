@@ -37,6 +37,8 @@ export interface PageInfo {
   /** A tag after the title, on a PC. */
   status?: ReactNode;
   actions?: PageAction[];
+  /** Over the buttons at the bottom of a phone, such as what a quote adds up to. */
+  total?: { label: string; value: string };
 }
 
 export const toMenuItem = ({ label, icon, onPress, isDanger }: PageAction) => ({ label, icon, onPress, isDanger });

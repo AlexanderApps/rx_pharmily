@@ -12,7 +12,11 @@ interface SuggestCellProps {
   label: string;
   value: string;
   onChange: (value: string) => void;
-  suggestions: string[];
+  /** What fits the text that is typed now. */
+  options: Option[];
+  onChoose: (option: Option) => void;
+  /** Also shows them before anything is typed. */
+  opensOnFocus?: boolean;
   row: number;
   column: string;
   enterTo?: string;
@@ -21,7 +25,19 @@ interface SuggestCellProps {
 }
 
 /** A cell with usual answers to pick from, where any other text is fine too: "Box of 14". */
-export function SuggestCell({ label, value, onChange, suggestions, row, column, enterTo, placeholder, hasError }: SuggestCellProps) {
+export function SuggestCell({
+  label,
+  value,
+  onChange,
+  options,
+  onChoose,
+  opensOnFocus = false,
+  row,
+  column,
+  enterTo,
+  placeholder,
+  hasError,
+}: SuggestCellProps) {
   const { colors } = useTheme();
   const id = useId();
   const anchor = useRef<View>(null);
@@ -29,14 +45,13 @@ export function SuggestCell({ label, value, onChange, suggestions, row, column, 
   const [isOpen, setIsOpen] = useState(false);
   const [active, setActive] = useState(-1);
 
-  const options = suggestionsFor(value, suggestions).map((name): Option => ({ value: name, label: name }));
   const isShown = isOpen && options.length > 0;
   const close = () => {
     setIsOpen(false);
     setActive(-1);
   };
   const choose = (option: Option) => {
-    onChange(option.value);
+    onChoose(option);
     close();
   };
 
@@ -50,7 +65,10 @@ export function SuggestCell({ label, value, onChange, suggestions, row, column, 
             setActive(-1);
             setIsOpen(true);
           }}
-          onFocus={() => setIsFocused(true)}
+          onFocus={() => {
+            setIsFocused(true);
+            if (opensOnFocus && !value) setIsOpen(true);
+          }}
           onBlur={() => {
             setIsFocused(false);
             close();
@@ -83,7 +101,7 @@ export function SuggestCell({ label, value, onChange, suggestions, row, column, 
           })}
         />
       </FieldBox>
-      <DropPanel title={label} isOpen={isShown} onClose={close} anchor={anchor} minWidth={160} id={`${id}-panel`}>
+      <DropPanel title={label} isOpen={isShown} onClose={close} anchor={anchor} minWidth={opensOnFocus ? 300 : 160} id={`${id}-panel`}>
         <OptionList id={id} label={label} options={options} value={value} active={active} onChoose={choose} />
       </DropPanel>
     </View>
@@ -91,8 +109,10 @@ export function SuggestCell({ label, value, onChange, suggestions, row, column, 
 }
 
 /** The ones that start with what is typed. None once it is one of them. */
-export function suggestionsFor(typed: string, all: string[]): string[] {
+export function startingWith(typed: string, all: string[]): string[] {
   const text = typed.trim().toLowerCase();
   if (all.some((one) => one.toLowerCase() === text)) return [];
   return all.filter((one) => one.toLowerCase().startsWith(text));
 }
+
+export const toOptions = (names: string[]): Option[] => names.map((name) => ({ value: name, label: name }));

@@ -6,7 +6,7 @@ import { Button } from "@/shared/ui/button";
 import { NumberField } from "@/shared/ui/number-field";
 import { SearchPicker } from "@/shared/ui/search-picker";
 import { Sheet } from "@/shared/ui/sheet";
-import { suggestionsFor } from "@/shared/ui/suggest-cell";
+import { startingWith } from "@/shared/ui/suggest-cell";
 import { SwitchRow } from "@/shared/ui/switch-row";
 import { TextField } from "@/shared/ui/text-field";
 import { newItem, type DraftItem } from "../draft";
@@ -87,7 +87,7 @@ export function ItemSheet({ item, onSave, onSaveAndNext, onRemove, onClose }: It
                 error={isTried && !draft.unit.trim() ? "Say what you count, such as boxes." : undefined}
               />
               <View className="flex-row flex-wrap gap-2">
-                {suggestionsFor(draft.unit, units)
+                {startingWith(draft.unit, units)
                   .slice(0, MOST_UNITS)
                   .map((unit) => (
                     <Button key={unit} kind="tint" label={unit} onPress={() => change({ unit })} />

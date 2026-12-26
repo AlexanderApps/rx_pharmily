@@ -4,8 +4,9 @@ import { useArrowKeys } from "./use-arrow-keys";
 
 interface RadioCardsProps<T extends string> {
   label: string;
-  options: { value: T; label: string; help?: string }[];
-  value: T;
+  options: { value: T; label: string; help?: string; end?: string }[];
+  /** Null while nothing is chosen. */
+  value: T | null;
   onChange: (value: T) => void;
   /** Side by side on a PC. Phones always stack them. */
   isRow?: boolean;
@@ -27,7 +28,7 @@ export function RadioCards<T extends string>({ label, options, value, onChange, 
             key={option.value}
             role="radio"
             aria-checked={isChosen}
-            aria-label={option.help ? `${option.label}. ${option.help}` : option.label}
+            aria-label={[option.label, option.help, option.end].filter(Boolean).join(". ")}
             onPress={() => onChange(option.value)}
             className={`min-h-12 flex-row gap-2.5 rounded-xl border p-3 web:md:rounded-lg ${isRow ? "web:md:flex-1" : ""} ${isChosen ? "border-primary bg-tint" : "border-line hover:bg-sunken active:bg-sunken"}`}
             {...item(index)}
@@ -47,6 +48,11 @@ export function RadioCards<T extends string>({ label, options, value, onChange, 
                 </Text>
               ) : null}
             </View>
+            {option.end ? (
+              <Text kind="strong" className="tabular-nums">
+                {option.end}
+              </Text>
+            ) : null}
           </Pressable>
         );
       })}

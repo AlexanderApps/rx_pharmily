@@ -6,7 +6,7 @@ import { CellInput } from "@/shared/ui/cell-input";
 import { Icon } from "@/shared/ui/icon";
 import { IconButton } from "@/shared/ui/icon-button";
 import { SearchPicker } from "@/shared/ui/search-picker";
-import { SuggestCell } from "@/shared/ui/suggest-cell";
+import { startingWith, SuggestCell, toOptions } from "@/shared/ui/suggest-cell";
 import { Cell, HeadCell, TableHead } from "@/shared/ui/table";
 import { Text } from "@/shared/ui/text";
 import { pressOnSpace } from "@/shared/ui/web-props";
@@ -96,7 +96,8 @@ export function ItemsTable({ items, onChange, showsErrors }: ItemsTableProps) {
                 label={`Unit for ${item.name}`}
                 value={item.unit}
                 onChange={(unit) => update(item.id, { unit })}
-                suggestions={units}
+                options={toOptions(startingWith(item.unit, units))}
+                onChoose={(unit) => update(item.id, { unit: unit.value })}
                 row={row}
                 column="unit"
                 enterTo="medicine"

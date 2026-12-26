@@ -6,9 +6,9 @@ import { webProps } from "./web-props";
  * For a group where one is chosen, as browsers do it: Tab reaches the group once, then
  * the arrow keys move and choose. Give each item the props for its place.
  */
-export function useArrowKeys<T>(values: readonly T[], value: T, onChange: (value: T) => void) {
+export function useArrowKeys<T>(values: readonly T[], value: T | null, onChange: (value: T) => void) {
   const items = useRef<(View | null)[]>([]);
-  const chosen = Math.max(values.indexOf(value), 0);
+  const chosen = value === null ? 0 : Math.max(values.indexOf(value), 0);
 
   return (index: number) => ({
     ref: (node: View | null) => {

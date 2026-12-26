@@ -4,10 +4,10 @@ import { Button, FloatingButton } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon";
 import { IconButton } from "@/shared/ui/icon-button";
 import { Text } from "@/shared/ui/text";
-import type { PageAction } from "./page-info";
+import type { PageAction, PageInfo } from "./page-info";
 
 /** The page's main buttons, within reach of a thumb. Nothing at all when there are none. */
-export function PhoneBar({ actions }: { actions: PageAction[] }) {
+export function PhoneBar({ actions, total }: { actions: PageAction[]; total?: PageInfo["total"] }) {
   const insets = useSafeAreaInsets();
   if (!actions.length) return null;
   const locked = actions.find((action) => action.lockedReason)?.lockedReason;
@@ -16,6 +16,16 @@ export function PhoneBar({ actions }: { actions: PageAction[] }) {
       style={{ paddingBottom: Math.max(insets.bottom, 12) }}
       className="gap-2.5 border-t border-line bg-page px-4 pt-3"
     >
+      {total ? (
+        <View className="flex-row items-baseline justify-between gap-3">
+          <Text tone="quiet" className="shrink">
+            {total.label}
+          </Text>
+          <Text aria-live="polite" className="!text-[18px] font-bold !leading-6 tabular-nums">
+            {total.value}
+          </Text>
+        </View>
+      ) : null}
       {locked ? (
         <View className="flex-row items-center gap-1.5">
           <Icon name="lock-outline" size={16} />
