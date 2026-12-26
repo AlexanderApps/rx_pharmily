@@ -96,11 +96,21 @@ export function itemKey(line: PriceTemplateItem): string {
   return line.itemCode || norm(line.product);
 }
 
+/** 14 in "Box of 14". */
+const packOf = (unit: string): number | undefined => Number(/\bof\s+(\d{1,4})\b/i.exec(unit)?.[1]) || undefined;
+const baseUnit = (unit: string) => unit.replace(/\s+of\s+\d+.*$/i, "").replace(/(?<=x|s)es$|s$/, "");
+
 /** Unit conversion from the line's unit to the RFQ's unit. */
-function convert(line: PriceTemplateItem, rfqUom: string): Pick<PriceSuggestion, "unitsPerPack" | "ratePerRfqUnit" | "unitNote"> {
+export function convert(line: PriceTemplateItem, rfqUom: string): Pick<PriceSuggestion, "unitsPerPack" | "ratePerRfqUnit" | "unitNote"> {
   const unit = norm(line.unit);
   const want = norm(rfqUom);
-  const pack = line.packSize ?? parsePack(line.product);
+  const pack = line.packSize ?? parsePack(line.product) ?? packOf(unit);
+  // "Box of 14" is the line's own box when that holds 14 too.
+  const wantPack = packOf(want);
+  if (wantPack && unit && baseUnit(unit) === baseUnit(want)) {
+    if (pack === wantPack) return { ratePerRfqUnit: line.rate };
+    return { ratePerRfqUnit: line.rate, unitNote: pack ? `${line.unit} of ${pack}: check the unit` : `Is it a ${want}?` };
+  }
   if (!unit || unit === want || (SINGLE_UNITS.test(unit) && SINGLE_UNITS.test(want))) {
     return { ratePerRfqUnit: line.rate };
   }

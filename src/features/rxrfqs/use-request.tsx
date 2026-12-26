@@ -194,7 +194,16 @@ function useSupplierActions(request: RxRfqRecord | undefined, quotes: QuoteListI
     ],
     note: (
       <>
-        {sent ? (
+        {sent && !sent.itemCount ? (
+          <Banner
+            tone="amber"
+            icon="alert-circle-outline"
+            title="Your quote has no items yet"
+            text="Sending it stopped halfway."
+            action={{ label: "Finish it", onPress: () => router.push(`/rfqs/send?id=${request.id}` as Href) }}
+            isTall
+          />
+        ) : sent ? (
           <Banner
             tone="green"
             icon="check-circle-outline"

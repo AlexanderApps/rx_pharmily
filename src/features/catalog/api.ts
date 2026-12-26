@@ -1,6 +1,7 @@
 import { run } from "@/lib/run";
 import { supabase } from "@/lib/supabase";
 import type { Option } from "@/shared/ui/options";
+import type { Product } from "./types/catalog.types";
 import { searchPattern } from "@/shared/utils/search-text";
 
 /** A medicine in a picker. The note is its active ingredient, when the name doesn't say it. */
@@ -42,4 +43,40 @@ export async function searchMedicines(text: string, signal?: AbortSignal, limit 
           : undefined,
     }))
     .sort((a, b) => isLater(a) - isLater(b));
+}
+
+interface ProductRow {
+  id: string;
+  name: string;
+  generic_name: string | null;
+  strength: string | null;
+  dosage_form: string | null;
+  atc_code: string | null;
+  pack_size: number | null;
+}
+
+/** What a medicine is made of, to find the same one in a facility's own price list. */
+export async function fetchProducts(ids: string[], signal: AbortSignal): Promise<Map<string, Product>> {
+  const rows = await run<ProductRow[]>(
+    "medicines on a request",
+    supabase
+      .from("products")
+      .select("id, name, generic_name, strength, dosage_form, atc_code, pack_size")
+      .in("id", ids)
+      .abortSignal(signal),
+  );
+  return new Map(
+    rows.map((row) => [
+      row.id,
+      {
+        id: row.id,
+        name: row.name,
+        genericName: row.generic_name ?? undefined,
+        strength: row.strength ?? undefined,
+        dosageForm: row.dosage_form ?? undefined,
+        atcCode: row.atc_code ?? undefined,
+        packSize: row.pack_size ?? undefined,
+      },
+    ]),
+  );
 }
