@@ -1,7 +1,4 @@
-// Requires these packages (run in your actual project, not this sandbox):
-//   npx expo install @supabase/supabase-js @react-native-async-storage/async-storage react-native-url-polyfill
-//
-// Also requires two env vars, read via Expo's built-in EXPO_PUBLIC_ support
+// Needs two env vars, read via Expo's built-in EXPO_PUBLIC_ support
 // (no extra config needed — any .env var prefixed EXPO_PUBLIC_ is inlined
 // at build time). Create a .env file at the project root (and make sure
 // it's gitignored — this holds your anon key) with:
@@ -39,6 +36,9 @@ if (!supabaseUrl || !supabaseAnonKey) {
 const isBrowserOrNative = Platform.OS !== "web" || typeof window !== "undefined";
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  // React Query already tries a failed load again (query-client.ts). With both on,
+  // someone without a connection would wait half a minute to be told so.
+  db: { retry: false },
   auth: {
     // AsyncStorage persists the session across app restarts — without
     // this, every cold start would require signing in again.
