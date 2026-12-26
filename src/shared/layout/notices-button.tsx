@@ -34,8 +34,15 @@ export function NoticesButton() {
           </Text>
           {notices.newCount ? <Button kind="plain" label="Mark all read" onPress={notices.onReadAll} /> : null}
         </View>
-        {notices.items.slice(0, SHOWN).map(({ id, ...notice }) => (
-          <NoticeRow key={id} {...notice} onPress={close} />
+        {notices.items.slice(0, SHOWN).map(({ id, onOpen, ...notice }) => (
+          <NoticeRow
+            key={id}
+            {...notice}
+            onPress={() => {
+              onOpen?.();
+              close();
+            }}
+          />
         ))}
         {notices.items.length ? (
           <Link href={links.notices} asChild>

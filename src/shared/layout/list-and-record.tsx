@@ -47,7 +47,7 @@ export function ListAndRecord(props: ListAndRecordProps) {
     if (!isOnRecord) {
       return (
         <Page {...page}>
-          {listHeader ? <View className="gap-3 px-4 py-3">{listHeader}</View> : null}
+          {listHeader ? <View className="gap-3 px-4 py-3">{listHeader}</View> : <View className="h-3" />}
           {list}
         </Page>
       );

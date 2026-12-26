@@ -18,7 +18,7 @@ self.addEventListener("push", (event) => {
   const title = payload.title || "New notification";
   const options = {
     body: payload.body || "",
-    icon: "/icon.png", // adjust to wherever this project's actual app icon lives in public/
+    icon: "/icon.png",
     badge: "/icon.png",
     data: payload.data || {}, // carries link.pathname/params through to the click handler below
     tag: payload.category, // same category replaces an unread, still-showing notification instead of stacking a duplicate
@@ -27,27 +27,22 @@ self.addEventListener("push", (event) => {
   event.waitUntil(self.registration.showNotification(title, options));
 });
 
-// Tapping the system notification focuses an already-open tab if one
-// exists, or opens a new one — and navigates to whatever link the
-// notification carried, matching the same in-app navigation every
-// notification already supports when tapped from the notifications
-// screen itself.
+// Clicking the notification brings the open app to the front and tells it what to open
+// (see push.web.ts). With no tab open it starts one: the app turns the address into the
+// record's page.
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-
-  const pathname = event.notification.data?.link_pathname || "/notifications";
+  const { link_pathname: pathname = "/notifications", link_params: params } = event.notification.data || {};
 
   event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
-      for (const client of clientList) {
-        if ("focus" in client) {
-          client.postMessage({ type: "notification-click", pathname, params: event.notification.data?.link_params });
-          return client.focus();
-        }
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((tabs) => {
+      const tab = tabs[0];
+      if (tab) {
+        tab.postMessage({ type: "notification-click", pathname, params });
+        return tab.focus();
       }
-      if (self.clients.openWindow) {
-        return self.clients.openWindow(pathname);
-      }
+      const query = params ? `?${new URLSearchParams(params)}` : "";
+      return self.clients.openWindow((pathname || "/notifications") + query);
     }),
   );
 });

@@ -22,3 +22,14 @@ export async function run<T>(label: string, request: PromiseLike<Result<T>>): Pr
     throw failure;
   }
 }
+
+/** The same for a request that only counts. */
+export async function runCount(label: string, request: PromiseLike<Result<unknown> & { count: number | null }>): Promise<number> {
+  let count = 0;
+  const counted = Promise.resolve(request).then((result) => {
+    count = result.count ?? 0;
+    return result;
+  });
+  await run(label, counted);
+  return count;
+}

@@ -14,6 +14,8 @@ export interface Notice {
   note: string;
   isNew: boolean;
   href: Href;
+  /** Marks it read. */
+  onOpen?: () => void;
 }
 
 /** What stands around every page: who is signed in, where they can go, what is new. */
