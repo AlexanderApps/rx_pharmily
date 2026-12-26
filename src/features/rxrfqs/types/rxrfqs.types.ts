@@ -87,10 +87,7 @@ export interface RxRfqCardData {
   isRemoved: boolean;
 }
 
-export interface RxRfqMarketPlaceData extends Omit<
-  RxRfqsData,
-  "justificationNotes"
-> {}
+export type RxRfqMarketPlaceData = Omit<RxRfqsData, "justificationNotes">;
 
 export type RxRfqResponseStatusType =
   | "draft"

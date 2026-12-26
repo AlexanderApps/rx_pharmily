@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase";
-import { requireUserId } from "@/lib/supabase-store-helpers";
+import { requireUserId } from "@/lib/require-user-id";
 import { readLocalFileBytes } from "@/lib/read-local-file";
 
 const BUCKET = "ad-media";

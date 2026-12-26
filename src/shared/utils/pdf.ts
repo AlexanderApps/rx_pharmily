@@ -1,6 +1,7 @@
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
-import { Alert, Platform } from "react-native";
+import { Platform } from "react-native";
+import { Alert } from "@/shared/utils/alert";
 import { wrapPdfDocument } from "@/shared/utils/pdf-template";
 
 // Shared print/export-to-PDF plumbing used across RxRFQs, Donations, and
@@ -14,7 +15,7 @@ export { wrapPdfDocument };
 export async function printPdf(html: string) {
   try {
     await Print.printAsync({ html });
-  } catch (error) {
+  } catch {
     Alert.alert("Couldn't print", "Something went wrong opening the print dialog. Try again.");
   }
 }
@@ -40,7 +41,7 @@ export async function exportPdf(html: string, fileName: string) {
       dialogTitle: fileName,
       UTI: "com.adobe.pdf",
     });
-  } catch (error) {
+  } catch {
     Alert.alert("Couldn't export PDF", "Something went wrong generating the file. Try again.");
   }
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { Platform } from "react-native";
 import { useNavigation, router } from "expo-router";
 import { confirm } from "@/shared/hooks/use-confirm";
@@ -45,16 +45,21 @@ export function useUnsavedChangesGuard({
 }: UseUnsavedChangesGuardOptions) {
   const navigation = useNavigation();
   const hasUnsavedChangesRef = useRef(hasUnsavedChanges);
-  hasUnsavedChangesRef.current = hasUnsavedChanges;
+  useEffect(() => {
+    hasUnsavedChangesRef.current = hasUnsavedChanges;
+  }, [hasUnsavedChanges]);
 
-  const promptDiscard = () => confirm({ title, message, confirmLabel: "Discard", cancelLabel: "Stay Here", destructive: true });
+  const promptDiscard = useCallback(
+    () => confirm({ title, message, confirmLabel: "Discard", cancelLabel: "Stay Here", destructive: true }),
+    [title, message],
+  );
 
   // First line of defense — React Navigation's own in-app navigation
   // interception (tapping a different tab/sidebar item, swipe-back on
   // iOS, hardware back on Android). Known gaps are exactly what the
   // other two guards below cover.
   useEffect(() => {
-    const unsubscribe = navigation.addListener("beforeRemove", (e: any) => {
+    const unsubscribe = navigation.addListener("beforeRemove", (e) => {
       if (!hasUnsavedChangesRef.current) return;
       e.preventDefault();
       (async () => {
@@ -63,7 +68,7 @@ export function useUnsavedChangesGuard({
       })();
     });
     return unsubscribe;
-  }, [navigation, title, message]);
+  }, [navigation, promptDiscard]);
 
   // Web only: the browser's own back button and tab close/refresh
   // bypass React Navigation's event system entirely — they go through
@@ -121,7 +126,7 @@ export function useUnsavedChangesGuard({
 
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
-  }, [title, message]);
+  }, [promptDiscard]);
 
   const guardedBack = async () => {
     if (!hasUnsavedChangesRef.current) {

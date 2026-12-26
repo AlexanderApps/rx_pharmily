@@ -1,5 +1,4 @@
-import { SupportingDocument } from "@/features/profile-updates/types/profile-update.types";
-import { ProfileUpdateEntityType } from "@/features/profile-updates/types/profile-update.types";
+import type { ProfileUpdateEntityType, SupportingDocument } from "@/features/profile-updates/types/profile-update.types";
 
 // Narrower than ProfileUpdateEntityType by construction — a person
 // can't be "owned", so this flow only ever covers the other two. Kept
