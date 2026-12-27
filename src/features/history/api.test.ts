@@ -1,6 +1,6 @@
 import { queryClient } from "@/lib/query-client";
-import type { Page } from "@/lib/pages";
-import { byMonth, fetchHistory, fromApplication, fromQuote, mergePages, type HistoryEntry } from "./api";
+import { mergePages, type Page } from "@/lib/pages";
+import { byMonth, fetchHistory, fromApplication, fromQuote, type HistoryEntry } from "./api";
 
 let mockRows: Record<string, unknown[]> = {};
 let mockFail = "";

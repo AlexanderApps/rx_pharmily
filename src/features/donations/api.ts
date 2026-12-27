@@ -46,8 +46,11 @@ export interface AvailableItem {
   quantity: number;
   unit: string | null;
   expires: string;
+  facilityId: string;
   facilityName: string;
   facilityLocation: string;
+  /** When the donation was posted. */
+  createdAt: string;
 }
 
 interface Summary {
@@ -210,6 +213,7 @@ interface AvailableRow {
   id: string;
   code: string;
   created_at: string;
+  facility_id: string;
   facility: { name: string; location: string | null } | null;
   items: Pick<ItemRow, "id" | "product" | "quantity" | "uom" | "expiry_date">[];
 }
@@ -228,8 +232,10 @@ export function toAvailable(row: AvailableRow, words?: string): AvailableItem[] 
       quantity: Number(item.quantity),
       unit: item.uom,
       expires: item.expiry_date,
+      facilityId: row.facility_id,
       facilityName: row.facility?.name ?? NO_FACILITY,
       facilityLocation: row.facility?.location ?? "",
+      createdAt: row.created_at,
     }));
 }
 
@@ -237,7 +243,7 @@ function availableQuery({ months, regions, categories }: AvailableFilters, found
   let query = supabase
     .from("donations")
     .select(
-      `id, code, created_at, facility:facilities!facility_id${regions.length ? "!inner" : ""}(name, location), items:donation_items!inner(id, product, quantity, uom, expiry_date)`,
+      `id, code, created_at, facility_id, facility:facilities!facility_id${regions.length ? "!inner" : ""}(name, location), items:donation_items!inner(id, product, quantity, uom, expiry_date)`,
     )
     .eq("status", "opened")
     .eq("is_active", true)

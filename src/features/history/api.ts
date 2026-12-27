@@ -27,7 +27,7 @@ import {
   type MyJob,
 } from "@/features/rxjobs/api";
 import { fetchMyQuotes, fetchMyRequests, type QuoteListItem, type RxRfqListItem } from "@/features/rxrfqs/api";
-import { PAGE_SIZE, type Cursor, type Page } from "@/lib/pages";
+import { mergePages, type Cursor, type Page } from "@/lib/pages";
 import { run } from "@/lib/run";
 import { supabase } from "@/lib/supabase";
 import type { Feature } from "@/shared/layout/nav";
@@ -235,21 +235,6 @@ const SOURCES: Source[] = [
   { app: "job", show: "answered", load: (userId, cursor, signal) => as(fetchMyApplications(userId, "", [], cursor, signal), fromApplication) },
   { app: "ad", show: "posted", load: (userId, cursor, signal) => as(fetchMyAds(userId, "", "all", cursor, signal), fromAd) },
 ];
-
-const newestFirst = (a: HistoryEntry, b: HistoryEntry) =>
-  a.createdAt === b.createdAt ? (a.id < b.id ? 1 : -1) : a.createdAt < b.createdAt ? 1 : -1;
-
-/**
- * One page out of several lists. Each list gives its newest ones, so together they hold the
- * newest of all. What doesn't fit is asked for again by the next page.
- */
-export function mergePages(pages: Page<HistoryEntry>[]): Page<HistoryEntry> {
-  const all = pages.flatMap((page) => page.items).sort(newestFirst);
-  const items = all.slice(0, PAGE_SIZE);
-  const last = items.at(-1);
-  const hasMore = all.length > items.length || pages.some((page) => page.next);
-  return { items, next: hasMore && last ? { createdAt: last.createdAt, id: last.id } : null };
-}
 
 /** What the awarded requests came to. The request itself only says which quote won. */
 async function fetchAwardedAmounts(ids: string[], signal: AbortSignal): Promise<Map<string, string>> {

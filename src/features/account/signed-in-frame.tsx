@@ -3,6 +3,7 @@ import { canSee, hasProfessionalPages, useMe } from "@/features/auth/me";
 import { signOut } from "@/features/auth/session-store";
 import { SendInChatSheet } from "@/features/chat/send-in-chat-sheet";
 import { useChats, useLiveChats } from "@/features/chat/use-chats";
+import { countsOf, useWaitingForMe } from "@/features/home/waiting";
 import { addPushDevice, useOpenedPush } from "@/features/notifications/push";
 import { useLiveNotices, useNotices } from "@/features/notifications/use-notices";
 import { AppFrame } from "@/shared/layout/app-frame";
@@ -16,6 +17,7 @@ import { useWaitingCounts } from "./waiting-counts";
 export function SignedInFrame({ children }: { children: ReactNode }) {
   const me = useMe();
   const counts = useWaitingCounts(me.isAdmin);
+  const waiting = useWaitingForMe();
   const { list, newCount, readOne, readAll } = useNotices();
   const { newCount: unreadChats } = useChats();
   const [text, setText] = useState("");
@@ -28,7 +30,7 @@ export function SignedInFrame({ children }: { children: ReactNode }) {
     hasFeature: (feature) => canSee(me, feature),
     hasCommunity: hasProfessionalPages(me),
     isAdmin: me.isAdmin,
-    counts,
+    counts: { ...counts, ...countsOf(waiting) },
   });
 
   const value: FrameValue = {

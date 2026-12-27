@@ -33,3 +33,18 @@ export function toPage<Row extends { id: string; created_at: string }, T>(
     next: rows.length > PAGE_SIZE && last ? { createdAt: last.created_at, id: last.id } : null,
   };
 }
+
+const newestFirst = (a: Cursor, b: Cursor) =>
+  a.createdAt === b.createdAt ? (a.id < b.id ? 1 : -1) : a.createdAt < b.createdAt ? 1 : -1;
+
+/**
+ * One page out of several lists. Each list gives its newest ones, so together they hold the
+ * newest of all. What doesn't fit is asked for again by the next page.
+ */
+export function mergePages<T extends Cursor>(pages: Page<T>[]): Page<T> {
+  const all = pages.flatMap((page) => page.items).sort(newestFirst);
+  const items = all.slice(0, PAGE_SIZE);
+  const last = items.at(-1);
+  const hasMore = all.length > items.length || pages.some((page) => page.next);
+  return { items, next: hasMore && last ? { createdAt: last.createdAt, id: last.id } : null };
+}

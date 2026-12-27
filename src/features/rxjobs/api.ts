@@ -33,6 +33,7 @@ export interface JobListItem {
   status: ShownJobStatus;
   createdAt: string;
   isRemoved: boolean;
+  postedBy: string;
 }
 
 /** One of my own, with who applied. */
@@ -44,7 +45,6 @@ export interface MyJob extends JobListItem {
 }
 
 export interface Job extends JobListItem {
-  postedBy: string;
   isVerified: boolean;
   about: string;
   requirements: string[];
@@ -116,10 +116,11 @@ interface ListRow extends CompanyRow {
   status: JobStatus;
   created_at: string;
   is_removed: boolean | null;
+  posted_by: string;
 }
 
 const COMPANY = "company_name, facility:facilities!facility_id(name, kyc_status), organization:organizations!organization_id(name, kyc_status)";
-const LIST_COLUMNS = `id, title, job_type, location, salary_range, urgency, application_deadline, status, created_at, is_removed, ${COMPANY}`;
+const LIST_COLUMNS = `id, title, job_type, location, salary_range, urgency, application_deadline, status, created_at, is_removed, posted_by, ${COMPANY}`;
 
 const companyOf = (row: CompanyRow) =>
   row.facility?.name ?? row.organization?.name ?? row.company_name?.trim() ?? "Employer not available";
@@ -136,6 +137,7 @@ export const toListItem = (row: ListRow): JobListItem => ({
   status: shownStatus(row.status, row.application_deadline),
   createdAt: row.created_at,
   isRemoved: !!row.is_removed,
+  postedBy: row.posted_by,
 });
 
 /** Looks at the role, the place and who is hiring. Those last are other tables, so they go first. */
@@ -237,7 +239,6 @@ export async function fetchMyJobs(
 }
 
 interface JobRow extends ListRow {
-  posted_by: string;
   description: string;
   requirements: string[] | null;
   categories: string[] | null;
@@ -247,7 +248,7 @@ interface JobRow extends ListRow {
   removed_reason: string | null;
 }
 
-const JOB_COLUMNS = `${LIST_COLUMNS}, posted_by, description, requirements, categories, is_custom, facility_id, organization_id, removed_reason`;
+const JOB_COLUMNS = `${LIST_COLUMNS}, description, requirements, categories, is_custom, facility_id, organization_id, removed_reason`;
 
 function employerOf(row: JobRow): Employer {
   if (row.facility_id) return { kind: "facility", id: row.facility_id };
@@ -257,7 +258,6 @@ function employerOf(row: JobRow): Employer {
 
 export const toJob = (row: JobRow): Job => ({
   ...toListItem(row),
-  postedBy: row.posted_by,
   isVerified: (row.facility ?? row.organization)?.kyc_status === "verified",
   about: row.description.trim(),
   requirements: row.requirements ?? [],
