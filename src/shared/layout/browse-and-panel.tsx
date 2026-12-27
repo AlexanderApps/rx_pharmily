@@ -52,6 +52,10 @@ export function BrowseAndPanel({ page, filters, search, tools, views, children, 
   const hasColumn = !!filters && (layout === "pc" || layout === "large");
 
   const main = actionsFor("pc", panel?.actions).filter((action) => !isSmall(action));
+  const tabs =
+    views && !hasColumn ? (
+      <ViewTabs label="Show" views={views.options} value={views.value} onChange={views.onChange} />
+    ) : null;
 
   if (isPhone && panel) {
     return (
@@ -78,15 +82,17 @@ export function BrowseAndPanel({ page, filters, search, tools, views, children, 
           </ScrollView>
         ) : null}
         <View className={`min-w-0 flex-1 ${hasColumn ? "" : "web:md:pl-6"}`}>
-          <View className="gap-3 px-4 py-3 web:md:px-0 web:md:pb-3 web:md:pr-5 web:md:pt-5">
+          <View className={`gap-3 px-4 web:md:px-0 web:md:pr-5 web:md:pt-5 ${search || tabs ? "py-3 web:md:pb-3" : ""}`}>
             <View className="flex-row items-center gap-2.5">
-              <View className="min-w-0 flex-1 web:md:max-w-[360px]">{search}</View>
+              {search ? (
+                <View className="min-w-0 flex-1 web:md:max-w-[360px]">{search}</View>
+              ) : (
+                <View className="min-w-0 flex-1">{tabs}</View>
+              )}
               {filters && !hasColumn ? <FilterButton {...filters} /> : null}
               {tools ? <View className="hidden web:md:ml-auto web:md:flex web:md:flex-row web:md:items-center web:md:gap-3">{tools}</View> : null}
             </View>
-            {views && !hasColumn ? (
-              <ViewTabs label="Show" views={views.options} value={views.value} onChange={views.onChange} />
-            ) : null}
+            {search ? tabs : null}
           </View>
           <View className="min-h-0 flex-1 web:md:pr-5">{children}</View>
         </View>

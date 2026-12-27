@@ -25,12 +25,14 @@ interface PagedListViewProps<T> {
   isGrid?: boolean;
   /** Rows from edge to edge on phones too, such as notifications. */
   isFlat?: boolean;
+  /** How many there are, when an item stands for several, such as a month. */
+  count?: number;
   /** Room at the bottom for a floating button. */
   hasFloatingButton?: boolean;
 }
 
 /** A list that takes care of loading, empty, failed, refreshing and loading more. */
-export function PagedListView<T>({ list, keyOf, renderItem, empty, header, isGrid = false, isFlat = false, hasFloatingButton }: PagedListViewProps<T>) {
+export function PagedListView<T>({ list, keyOf, renderItem, empty, header, isGrid = false, isFlat = false, count, hasFloatingButton }: PagedListViewProps<T>) {
   const { colors } = useTheme();
   const { items, isLoading, error } = list;
   // The cards are laid out by the browser, which has to know them all. They come 30 at a time.
@@ -86,7 +88,7 @@ export function PagedListView<T>({ list, keyOf, renderItem, empty, header, isGri
       }
       ListFooterComponentStyle={isGrid ? FULL_ROW : undefined}
       ListHeaderComponentStyle={isGrid ? FULL_ROW : undefined}
-      ListFooterComponent={items.length ? <ListEnd list={list} /> : null}
+      ListFooterComponent={items.length ? <ListEnd list={list} count={count ?? items.length} /> : null}
     />
   );
 }

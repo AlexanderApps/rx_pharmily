@@ -28,7 +28,8 @@ interface DataTableProps<T> {
   columns: Column<T>[];
   /** The same row on a phone, where tables turn into cards. */
   card: (row: T) => ReactNode;
-  hrefOf?: (row: T) => Href;
+  /** Nothing for a row that can't be opened. */
+  hrefOf?: (row: T) => Href | undefined;
   menuOf?: (row: T) => MenuItem[];
   /** Ticking rows, for doing one thing to several. Large screens only. */
   selected?: string[];
@@ -126,7 +127,7 @@ function Table<T>({
         return (
           <View key={key} role="row" aria-label={nameOf(row)} className={box}>
             {/* The whole row opens the record. The tick box and the menu lie above it. */}
-            {hrefOf ? (
+            {hrefOf?.(row) ? (
               <Tappable
                 href={hrefOf(row)}
                 label={`Open ${nameOf(row)}`}

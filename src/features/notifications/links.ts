@@ -40,6 +40,9 @@ const MOVED: Record<string, string> = {
   "/help/privacy-policy": "/privacy",
   "/utilities/price-checker": "/price-checker",
   "/ads/ad-market-details": "/ads/record",
+  "/history/rfq-history": "/history",
+  "/history/donation-history": "/history",
+  "/history/job-history": "/history",
 };
 
 function withId(page: string, params: OldLink["params"]): Href {

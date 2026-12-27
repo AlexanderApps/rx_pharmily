@@ -4,8 +4,14 @@ import { useTheme } from "@/shared/theme/use-theme";
 import { Button } from "./button";
 import { Text } from "./text";
 
+interface ListEndProps {
+  list: Pick<PagedList<unknown>, "hasMore" | "isLoadingMore" | "moreError" | "retryMore">;
+  /** How many are shown. */
+  count: number;
+}
+
 /** What stands under the last row: more is coming, it failed, or that was all. */
-export function ListEnd({ list }: { list: Pick<PagedList<unknown>, "items" | "hasMore" | "isLoadingMore" | "moreError" | "retryMore"> }) {
+export function ListEnd({ list, count }: ListEndProps) {
   const { colors } = useTheme();
   if (list.moreError) {
     return (
@@ -33,7 +39,7 @@ export function ListEnd({ list }: { list: Pick<PagedList<unknown>, "items" | "ha
   }
   return (
     <Text kind="help" tone="faint" className="py-4 text-center">
-      {list.items.length === 1 ? "1 in all" : `${list.items.length} in all`}
+      {count === 1 ? "1 in all" : `${count} in all`}
     </Text>
   );
 }

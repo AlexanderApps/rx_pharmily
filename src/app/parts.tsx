@@ -592,7 +592,7 @@ function Tables() {
           />
         )}
       />
-      <ListEnd list={{ items: REQUESTS, hasMore: false, isLoadingMore: false, moreError: null, retryMore: nothing }} />
+      <ListEnd count={REQUESTS.length} list={{ hasMore: false, isLoadingMore: false, moreError: null, retryMore: nothing }} />
       <PriceTable />
     </Section>
   );

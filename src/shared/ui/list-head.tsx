@@ -52,9 +52,9 @@ export function StatusFilter<T extends string>({ statuses, words, chosen, onChan
 }
 
 /** For a list that is empty because of its search or filters. */
-export const noMatch = (what: string, onClear: () => void): StateViewProps => ({
+export const noMatch = (what: string, onClear: () => void, text = "Try fewer words, or other filters."): StateViewProps => ({
   icon: "filter-remove-outline",
   title: `No ${what} match`,
-  text: "Try fewer words, or other filters.",
+  text,
   action: { label: "Clear all", kind: "outline", onPress: onClear },
 });
