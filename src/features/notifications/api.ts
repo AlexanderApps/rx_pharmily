@@ -4,6 +4,7 @@ import { run, runCount } from "@/lib/run";
 import { supabase } from "@/lib/supabase";
 import type { AppName } from "@/shared/ui/app-label";
 import type { IconName } from "@/shared/ui/icon";
+import { kindOf, kindsIn } from "./kinds";
 import { noticeHref } from "./links";
 import type { NotificationCategory } from "./types/notifications.types";
 
@@ -14,7 +15,7 @@ export interface NoticeItem {
   createdAt: string;
   isNew: boolean;
   app?: AppName;
-  icon: IconName;
+  icon?: IconName;
   href: Href;
 }
 
@@ -31,16 +32,6 @@ interface NoticeRow {
 
 const COLUMNS = "id, category, title, body, read, created_at, link_pathname, link_params";
 
-const APP_OF: [prefix: string, app: AppName][] = [
-  ["rxrfq_", "rfq"],
-  ["donation_", "donation"],
-  ["mediscope_", "mediscope"],
-  ["jobs_", "job"],
-  ["ads_", "ad"],
-  ["rxlink_", "link"],
-  ["chat_", "chat"],
-];
-
 export function toNotice(row: NoticeRow): NoticeItem {
   return {
     id: row.id,
@@ -48,14 +39,7 @@ export function toNotice(row: NoticeRow): NoticeItem {
     body: row.body,
     createdAt: row.created_at,
     isNew: !row.read,
-    app: APP_OF.find(([prefix]) => row.category.startsWith(prefix))?.[1],
-    icon: /^(consult|pharmacist)_/.test(row.category)
-      ? "lifebuoy"
-      : row.category === "formulary_request_decision"
-        ? "clipboard-plus-outline"
-        : row.category === "kyc_decision"
-          ? "shield-check-outline"
-          : "domain",
+    ...kindOf(row.category),
     href: noticeHref({ pathname: row.link_pathname, params: row.link_params }),
   };
 }
@@ -90,12 +74,23 @@ export function hiddenKinds(rows: { category: string; enabled: boolean }[]): str
 
 const list = (kinds: string[]) => `(${kinds.join(",")})`;
 
+export interface NoticeFilter {
+  isNew: boolean;
+  /** Ids of NOTICE_SECTIONS. */
+  sections: string[];
+}
+
+export const EVERYTHING: NoticeFilter = { isNew: false, sections: [] };
+
 export async function fetchNotices(
   userId: string,
   hidden: string[],
+  { isNew, sections }: NoticeFilter,
   cursor: Cursor | null,
   signal: AbortSignal,
 ): Promise<Page<NoticeItem>> {
+  const wanted = kindsIn(sections).filter((kind) => !hidden.includes(kind));
+  if (sections.length && !wanted.length) return { items: [], next: null };
   let query = supabase
     .from("notifications")
     .select(COLUMNS)
@@ -103,7 +98,9 @@ export async function fetchNotices(
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .limit(PAGE_SIZE + 1);
-  if (hidden.length) query = query.not("category", "in", list(hidden));
+  if (isNew) query = query.eq("read", false);
+  if (wanted.length) query = query.in("category", wanted);
+  else if (hidden.length) query = query.not("category", "in", list(hidden));
   if (cursor) query = query.or(olderThan(cursor));
   const rows = await run<NoticeRow[]>("notifications", query.abortSignal(signal).overrideTypes<NoticeRow[], { merge: false }>());
   return toPage(rows, toNotice);

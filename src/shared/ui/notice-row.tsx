@@ -12,31 +12,47 @@ interface NoticeRowProps extends TapProps {
   /** "RFQ-0241 · 5 min" */
   note: string;
   isNew?: boolean;
+  /** At the end of the first line, where the note has no room for it. */
+  time?: string;
+  /** Without the line under it, for the last one in a card. */
+  isLast?: boolean;
 }
 
 /** One notification. It opens the record it is about. */
-export function NoticeRow({ app, icon = "shield-check-outline", title, note, isNew = false, ...tap }: NoticeRowProps) {
+export function NoticeRow({ app, icon, title, note, isNew = false, time, isLast = false, ...tap }: NoticeRowProps) {
   return (
     <Tappable
       {...tap}
-      label={`${isNew ? "New. " : ""}${title}. ${note}`}
-      className="min-h-[62px] flex-row items-start gap-3 border-b border-line px-4 py-2.5"
+      label={`${isNew ? "New. " : ""}${title}. ${note}${time ? `. ${time}` : ""}`}
+      className={`min-h-[62px] flex-row items-start gap-3 px-4 py-2.5 ${isLast ? "" : "border-b border-line"}`}
       tapClassName="hover:bg-sunken active:bg-sunken"
     >
       {app ? (
-        <AppTile app={app} size={36} />
+        <AppTile app={app} icon={icon} size={36} />
       ) : (
         <View className="h-9 w-9 items-center justify-center rounded-xl bg-greenTint">
-          <Icon name={icon} size={18} tone="green" />
+          <Icon name={icon ?? "shield-check-outline"} size={18} tone="green" />
         </View>
       )}
       <View className="min-w-0 flex-1">
-        <Text className={isNew ? "font-semibold" : "font-medium"}>{title}</Text>
-        <Text kind="help" tone="faint">
+        <View className="flex-row gap-2.5">
+          <Text className={`flex-1 ${isNew ? "font-semibold" : "font-medium"}`}>{title}</Text>
+          {time ? (
+            <Text kind="help" tone="faint" className="shrink-0 pt-px">
+              {time}
+            </Text>
+          ) : null}
+        </View>
+        <Text kind="help" tone={time ? "quiet" : "faint"}>
           {note}
         </Text>
       </View>
-      {isNew ? <View className="mt-3.5 h-2 w-2 rounded-full bg-primary" /> : null}
+      {isNew ? (
+        <View className="mt-3.5 h-2 w-2 rounded-full bg-primary" />
+      ) : time ? (
+        // The times stay in one line with those of the new ones.
+        <View className="w-2" />
+      ) : null}
     </Tappable>
   );
 }

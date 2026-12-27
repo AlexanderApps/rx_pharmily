@@ -5,12 +5,12 @@ import { toAppError } from "@/lib/app-error";
 import { supabase } from "@/lib/supabase";
 import { toast } from "@/shared/hooks/use-toast";
 import { usePagedList } from "@/shared/hooks/use-paged-list";
-import { countNewNotices, fetchHiddenKinds, fetchNotices, markAllRead, markRead } from "./api";
+import { countNewNotices, EVERYTHING, fetchHiddenKinds, fetchNotices, markAllRead, markRead, type NoticeFilter } from "./api";
 
 const KEY = ["notices"] as const;
 
 /** The list, how many are new, and marking them read. The bell and the page share it. */
-export function useNotices() {
+export function useNotices(filter: NoticeFilter = EVERYTHING) {
   const { id: userId } = useMe();
   const client = useQueryClient();
   const hidden = useQuery({
@@ -19,8 +19,8 @@ export function useNotices() {
   });
   const kinds = hidden.data;
   const list = usePagedList(
-    [...KEY, "list", userId, kinds],
-    (cursor, signal) => fetchNotices(userId, kinds ?? [], cursor, signal),
+    [...KEY, "list", userId, kinds, filter],
+    (cursor, signal) => fetchNotices(userId, kinds ?? [], filter, cursor, signal),
     { enabled: !!kinds },
   );
   const count = useQuery({
