@@ -35,7 +35,7 @@ it("gives each one its app and its page", () => {
 it("knows every kind there is, each in one section", () => {
   const kinds = NOTICE_SECTIONS.flatMap((section) => Object.keys(section.kinds));
   expect(new Set(kinds).size).toBe(kinds.length);
-  expect(kinds).toHaveLength(30);
+  expect(kinds).toHaveLength(31);
   expect(kindsIn(["ad"])).toEqual(["ads_status_decision", "ads_new_comment"]);
   expect(kindsIn([])).toEqual([]);
   expect(kindOf("something_new")).toEqual({ icon: "bell-outline" });

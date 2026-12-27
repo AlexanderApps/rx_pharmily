@@ -355,6 +355,42 @@ async function handleAdComments(payload: WebhookPayload) {
 }
 
 // ============================================================================
+// Posts — single recipient, whoever wrote the post. insertNotification skips
+// someone commenting on their own. Needs supabase/pending/authors_hear_about_comments.sql,
+// which adds the category and the trigger.
+// ============================================================================
+
+async function handlePostComments(payload: WebhookPayload) {
+  if (payload.type !== "INSERT") return;
+  const record = payload.record!;
+
+  const { data: post, error: postError } = await supabaseAdmin
+    .from("posts")
+    .select("id, author_id")
+    .eq("id", record.post_id)
+    .single();
+  if (postError || !post) {
+    console.error("[notify-dispatch] handlePostComments: post lookup failed", postError);
+    return;
+  }
+
+  const { data: author } = await supabaseAdmin
+    .from("profiles")
+    .select("full_name")
+    .eq("id", record.author_id)
+    .single();
+
+  await insertNotification(
+    post.author_id,
+    record.author_id,
+    "posts_new_comment",
+    "New comment on your post",
+    `${author?.full_name ?? "Someone"} commented on your post.`,
+    { pathname: "/posts/post-details", params: { id: post.id } },
+  );
+}
+
+// ============================================================================
 // RxHelp — consult and pharmacist-question responses, both single
 // recipient via a parent-table lookup. Neither response table tracks
 // who responded beyond a name string (consultant_name/pharmacist_name),
@@ -709,6 +745,8 @@ export async function dispatch(payload: WebhookPayload): Promise<void> {
       return handleAds(payload);
     case "ad_comments":
       return handleAdComments(payload);
+    case "comments":
+      return handlePostComments(payload);
     case "consult_responses":
       return handleConsultResponses(payload);
     case "pharmacist_answers":

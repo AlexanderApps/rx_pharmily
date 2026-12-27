@@ -22,6 +22,8 @@ export type NotificationCategory =
   // RxAds
   | "ads_status_decision"
   | "ads_new_comment"
+  // Community
+  | "posts_new_comment"
   // RxHelp — Consult
   | "consult_response_received"
   // RxHelp — Ask Your Pharmacist

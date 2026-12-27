@@ -62,6 +62,7 @@ Content-Type: application/json
 | `job_applications` | Insert, Update | One handler, both events |
 | `ads` | Update | Fires only on pending→approved/rejected — not suspend/ban |
 | `ad_comments` | Insert | |
+| `comments` | Insert | On posts. Its trigger comes with `authors_hear_about_comments.sql` |
 | `consult_responses` | Insert | |
 | `pharmacist_answers` | Insert | |
 | `rxlink_requests` | Insert | |

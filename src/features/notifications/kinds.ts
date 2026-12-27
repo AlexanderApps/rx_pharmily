@@ -47,6 +47,7 @@ export const NOTICE_SECTIONS: { id: string; label: string; kinds: Partial<Record
     label: "RxAds",
     kinds: { ads_status_decision: { app: "ad" }, ads_new_comment: { app: "ad", icon: "comment-outline" } },
   },
+  { id: "community", label: "Community", kinds: { posts_new_comment: { icon: "comment-outline" } } },
   { id: "chat", label: "RxChat", kinds: { chat_new_message: { app: "chat" } } },
   {
     id: "help",
