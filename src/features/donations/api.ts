@@ -10,7 +10,7 @@ import {
 } from "@/features/audience/audience";
 import { mineFilter, type Mine } from "@/features/auth/mine";
 import { AppError } from "@/lib/app-error";
-import { addRow, changeRow, replaceRows } from "@/lib/change-rows";
+import { addRow, changeRow, PartlySent, replaceRows } from "@/lib/change-rows";
 import { olderThan, PAGE_SIZE, toPage, type Cursor, type Page } from "@/lib/pages";
 import { run } from "@/lib/run";
 import { softDeleteContent } from "@/lib/soft-delete";
@@ -639,9 +639,6 @@ async function saveContents(draft: Draft, saved: Draft | null): Promise<void> {
 }
 
 // --- Claiming --------------------------------------------------------------------------
-
-/** It arrived without everything that belongs to it. Sending it again finishes it. */
-export class PartlySent extends Error {}
 
 /** Less is left than was asked for. */
 export class NotEnough extends Error {

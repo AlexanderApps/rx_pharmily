@@ -18,3 +18,9 @@ export function timeAgoInText(value: Date | string, now?: Date): string {
   if (/^\d+ (min|h)$/.test(words)) return `${words} ago`;
   return /^[A-Z]/.test(words) ? words[0].toLowerCase() + words.slice(1) : words;
 }
+
+/** The same on its own, such as under a title: "5 min ago", "Yesterday", "20 Dec". */
+export function timeAgoLabel(value: Date | string, now?: Date): string {
+  const words = timeAgoInText(value, now);
+  return words[0].toUpperCase() + words.slice(1);
+}

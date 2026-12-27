@@ -38,3 +38,6 @@ export async function replaceRows(table: string, parentColumn: string, parentId:
   if (rows.length) old = old.not("id", "in", `(${rows.map((row) => row.id).join(",")})`);
   await run(`clean up ${table}`, old);
 }
+
+/** It arrived without everything that belongs to it. Sending the same again finishes it. */
+export class PartlySent extends Error {}

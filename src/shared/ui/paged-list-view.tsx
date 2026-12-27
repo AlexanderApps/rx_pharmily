@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import { FlatList, Platform, RefreshControl, View } from "react-native";
+import { FlatList, Platform, RefreshControl, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import type { PagedList } from "@/shared/hooks/use-paged-list";
 import { useTheme } from "@/shared/theme/use-theme";
 import { Banner } from "./banner";
@@ -9,6 +9,9 @@ import { ErrorView, StateView, type StateViewProps } from "./state-view";
 
 // Only a browser understands it.
 const FULL_ROW = { gridColumn: "1 / -1" } as object;
+
+// How close to the end the next rows are asked for, in screens.
+const AHEAD = 0.6;
 
 interface PagedListViewProps<T> {
   list: PagedList<T>;
@@ -30,6 +33,15 @@ interface PagedListViewProps<T> {
 export function PagedListView<T>({ list, keyOf, renderItem, empty, header, isGrid = false, isFlat = false, hasFloatingButton }: PagedListViewProps<T>) {
   const { colors } = useTheme();
   const { items, isLoading, error } = list;
+  // The cards are laid out by the browser, which has to know them all. They come 30 at a time.
+  const isWebGrid = isGrid && Platform.OS === "web";
+
+  // With every card there from the start, the list itself doesn't notice that the end is near.
+  const watchEnd = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { contentOffset, contentSize, layoutMeasurement } = nativeEvent;
+    const left = contentSize.height - contentOffset.y - layoutMeasurement.height;
+    if (left < layoutMeasurement.height * AHEAD) list.loadMore();
+  };
 
   return (
     <FlatList
@@ -37,13 +49,14 @@ export function PagedListView<T>({ list, keyOf, renderItem, empty, header, isGri
       keyExtractor={keyOf}
       renderItem={({ item }) => renderItem(item)}
       className="flex-1"
-      // The cards are laid out by the browser, which has to know them all. They come 30 at a time.
-      disableVirtualization={isGrid && Platform.OS === "web"}
-      initialNumToRender={isGrid && Platform.OS === "web" ? Math.max(items.length, 10) : undefined}
+      disableVirtualization={isWebGrid}
+      initialNumToRender={isWebGrid ? Math.max(items.length, 10) : undefined}
       contentContainerClassName={`${isFlat ? "" : "gap-2.5 px-4 web:md:px-0"} ${isGrid ? "web:md:grid web:md:grid-cols-[repeat(auto-fill,minmax(210px,1fr))] web:md:gap-3 web:md:p-px" : "web:md:gap-0"} ${hasFloatingButton ? "pb-24 web:md:pb-0" : "pb-4 web:md:pb-0"}`}
       keyboardShouldPersistTaps="handled"
-      onEndReached={list.loadMore}
-      onEndReachedThreshold={0.6}
+      onEndReached={isWebGrid ? undefined : list.loadMore}
+      onEndReachedThreshold={AHEAD}
+      onScroll={isWebGrid ? watchEnd : undefined}
+      scrollEventThrottle={100}
       refreshControl={
         <RefreshControl
           refreshing={list.isRefreshing}

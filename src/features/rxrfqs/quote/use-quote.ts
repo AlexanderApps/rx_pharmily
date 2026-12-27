@@ -3,6 +3,7 @@ import { router, type Href } from "expo-router";
 import { useEffect } from "react";
 import { useMe } from "@/features/auth/me";
 import { toAppError } from "@/lib/app-error";
+import { PartlySent } from "@/lib/change-rows";
 import { confirm } from "@/shared/hooks/use-confirm";
 import { toast } from "@/shared/hooks/use-toast";
 import { formatCurrency } from "@/shared/utils/format";
@@ -19,7 +20,7 @@ import {
   type QuoteLine,
   type QuoteTotals,
 } from "./quote-draft";
-import { PartlySent, sendQuote } from "./send-quote";
+import { sendQuote } from "./send-quote";
 import { useSuggestions, type Suggestions } from "./use-suggestions";
 
 export interface QuoteForm {

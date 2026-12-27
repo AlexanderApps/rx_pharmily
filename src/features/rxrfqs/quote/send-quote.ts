@@ -1,12 +1,9 @@
 import { AppError } from "@/lib/app-error";
-import { addRow, changeRow, replaceRows } from "@/lib/change-rows";
+import { addRow, changeRow, PartlySent, replaceRows } from "@/lib/change-rows";
 import { run } from "@/lib/run";
 import { supabase } from "@/lib/supabase";
 import { fetchRxRfq, type RxRfqRecord } from "../api";
 import { choicesOf, priceOf, stateOf, totalOf, totalsOf, type QuoteDraft } from "./quote-draft";
-
-/** The quote reached them without all of its items. Sending again finishes it. */
-export class PartlySent extends Error {}
 
 /** The database would take a late quote, so whether it is still open is asked right before. */
 async function checkOpen(requestId: string): Promise<void> {

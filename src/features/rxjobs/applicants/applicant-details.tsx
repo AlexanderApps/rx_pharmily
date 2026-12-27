@@ -4,10 +4,8 @@ import { DetailRows } from "@/shared/ui/detail-rows";
 import { StatusTag } from "@/shared/ui/status-tag";
 import { Text } from "@/shared/ui/text";
 import { Verified } from "@/shared/ui/verified";
-import { timeAgoInText } from "@/shared/utils/time-ago";
+import { timeAgoLabel } from "@/shared/utils/time-ago";
 import type { Application } from "../api";
-
-const sentence = (words: string) => words[0].toUpperCase() + words.slice(1);
 
 /** One person who applied: who they are, where it stands and what they wrote. */
 export function ApplicantDetails({ application }: { application: Application }) {
@@ -26,7 +24,7 @@ export function ApplicantDetails({ application }: { application: Application }) 
       {isVerified ? <Verified label="Verified" /> : null}
       <DetailRows
         details={[
-          { icon: "calendar-blank-outline", label: "Applied", value: sentence(timeAgoInText(appliedAt)) },
+          { icon: "calendar-blank-outline", label: "Applied", value: timeAgoLabel(appliedAt) },
           { icon: "map-marker-outline", label: "Region", value: region },
           { icon: "briefcase-outline", label: "Now", value: <StatusTag of="applicant" value={status} /> },
         ]}

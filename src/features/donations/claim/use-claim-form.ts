@@ -2,8 +2,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useMe } from "@/features/auth/me";
 import { toAppError } from "@/lib/app-error";
+import { PartlySent } from "@/lib/change-rows";
 import { toast } from "@/shared/hooks/use-toast";
-import { donationKeys, isAvailable, NotEnough, PartlySent, sendClaim, type Claim, type Donation, type Item } from "../api";
+import { donationKeys, isAvailable, NotEnough, sendClaim, type Claim, type Donation, type Item } from "../api";
 import { newClaim, toSend, togglePick, whatIsMissing, type ClaimErrors, type ClaimForm } from "./claim-draft";
 
 export interface ClaimFormState {

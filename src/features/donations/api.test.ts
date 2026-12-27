@@ -1,10 +1,10 @@
+import { PartlySent } from "@/lib/change-rows";
 import {
   approveClaim,
   donationTitle,
   isAvailable,
   LeftNotSaved,
   NotEnough,
-  PartlySent,
   saveDonation,
   sendClaim,
   toAvailable,

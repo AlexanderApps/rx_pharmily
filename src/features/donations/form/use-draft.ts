@@ -3,10 +3,11 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { useMe } from "@/features/auth/me";
 import { toAppError } from "@/lib/app-error";
+import { PartlySent } from "@/lib/change-rows";
 import { confirm } from "@/shared/hooks/use-confirm";
 import { toast } from "@/shared/hooks/use-toast";
 import { useUnsavedChangesGuard } from "@/shared/hooks/use-unsaved-changes-guard";
-import { donationKeys, PartlySent, saveDonation } from "../api";
+import { donationKeys, saveDonation } from "../api";
 import { recordHref } from "../donation-lists";
 import { whatIsMissing, type Draft, type Missing } from "../draft";
 
