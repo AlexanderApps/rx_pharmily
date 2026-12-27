@@ -1,13 +1,13 @@
-import { statusOf, titleOf, toRequest } from "./api";
+import { statusOf, titleOfRequest, toRequest } from "./api";
 
 it("names a request by what they look for", () => {
-  expect(titleOf("Metformin 850 mg, slow release. Any brand is fine.")).toBe("Metformin 850 mg, slow release");
-  expect(titleOf("Bisoprolol 2.5 mg please")).toBe("Bisoprolol 2.5 mg please");
-  expect(titleOf("Insulin pens\nFor my mother")).toBe("Insulin pens");
-  expect(titleOf("I am looking for the eye drops that my mother uses for her glaucoma every night")).toBe(
+  expect(titleOfRequest("Metformin 850 mg, slow release. Any brand is fine.")).toBe("Metformin 850 mg, slow release");
+  expect(titleOfRequest("Bisoprolol 2.5 mg please")).toBe("Bisoprolol 2.5 mg please");
+  expect(titleOfRequest("Insulin pens\nFor my mother")).toBe("Insulin pens");
+  expect(titleOfRequest("I am looking for the eye drops that my mother uses for her glaucoma every night")).toBe(
     "I am looking for the eye drops that my mother uses for her…",
   );
-  expect([titleOf(null), titleOf("  ")]).toEqual(["Photos only", "Photos only"]);
+  expect([titleOfRequest(null), titleOfRequest("  ")]).toEqual(["Photos only", "Photos only"]);
 });
 
 it("is closed for them as soon as they closed it", () => {

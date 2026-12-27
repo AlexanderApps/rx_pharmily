@@ -20,8 +20,8 @@ const PAGES: Record<string, string> = {
   "/ads/ad-details": "/ads/record",
   "/chat/thread": "/chat/record",
   "/posts/post-details": "/community/record",
-  "/help/consult-details": "/help/consult",
-  "/help/question-details": "/help/question",
+  "/help/consult-details": "/help/record?type=advice",
+  "/help/question-details": "/help/record?type=question",
   "/rxlink/request-details": "/rxlink/record",
   "/admin/rxlink-requests": "/admin/rxlink",
   // Only sent about something they suggested.
@@ -39,6 +39,15 @@ const MOVED: Record<string, string> = {
   "/services": "/apps",
   "/posts": "/community",
   "/help/eula": "/terms",
+  "/help/faq": "/help",
+  "/help/user-guide": "/help",
+  "/help/ask-pharmacist": "/help/asked",
+  "/help/consult-list": "/help/asked",
+  "/help/new-question": "/help/ask?type=question",
+  "/help/new-consult": "/help/ask?type=advice",
+  "/help/report": "/help/ask?type=report",
+  "/vitals/add-reading": "/vitals/add",
+  "/rxlink/new-request": "/rxlink/new",
   "/help/privacy-policy": "/privacy",
   "/utilities/price-checker": "/price-checker",
   "/ads/ad-market-details": "/ads/record",
@@ -49,7 +58,7 @@ const MOVED: Record<string, string> = {
 
 function withId(page: string, params: OldLink["params"]): Href {
   const id = params?.id;
-  return (typeof id === "string" || typeof id === "number" ? `${page}?id=${encodeURIComponent(id)}` : page) as Href;
+  return (typeof id === "string" || typeof id === "number" ? `${page}${page.includes("?") ? "&" : "?"}id=${encodeURIComponent(id)}` : page) as Href;
 }
 
 /** Where a notification goes. One without an address, or with an unknown one, opens the list. */

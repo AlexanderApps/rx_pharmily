@@ -7,6 +7,7 @@ import { olderThan, PAGE_SIZE, toPage, type Cursor, type Page } from "@/lib/page
 import { newPlaceIn, storeAt } from "@/lib/private-files";
 import { run } from "@/lib/run";
 import { supabase } from "@/lib/supabase";
+import { titleOf } from "@/shared/utils/search-text";
 import type { RxLinkImageType, RxLinkStatus } from "./types/rxlink.types";
 
 /** What a request looks like in the list. */
@@ -59,17 +60,8 @@ interface RequestRow extends BaseRow {
 
 const BASE = "id, code, comment, status, created_at, requester_closed_at";
 
-const LONGEST_TITLE = 60;
-
-/** What they look for: the first sentence, or as much of it as fits on a line. */
-export function titleOf(comment: string | null): string {
-  const [line = ""] = (comment ?? "").trim().split("\n");
-  // A dot inside "2.5 mg" isn't the end of a sentence.
-  const sentence = line.split(/[.!?]\s/)[0].replace(/[.!?]$/, "").trim();
-  if (!sentence) return "Photos only";
-  if (sentence.length <= LONGEST_TITLE) return sentence;
-  return `${sentence.slice(0, LONGEST_TITLE).replace(/\s+\S*$/, "")}…`;
-}
+/** What they look for, in a line. */
+export const titleOfRequest = (comment: string | null) => titleOf(comment, "Photos only");
 
 /** It is closed for them as soon as they close it. For the admins only when they have closed it as well. */
 export const statusOf = ({ status, requester_closed_at }: Pick<BaseRow, "status" | "requester_closed_at">): RxLinkStatus =>
@@ -78,7 +70,7 @@ export const statusOf = ({ status, requester_closed_at }: Pick<BaseRow, "status"
 const toBase = (row: BaseRow) => ({
   id: row.id,
   code: row.code,
-  title: titleOf(row.comment),
+  title: titleOfRequest(row.comment),
   createdAt: row.created_at,
   status: statusOf(row),
 });

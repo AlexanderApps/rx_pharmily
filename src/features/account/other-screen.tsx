@@ -4,11 +4,10 @@ import { useFrame } from "@/shared/layout/frame-context";
 import { currentHref } from "@/shared/layout/nav";
 import { Page } from "@/shared/layout/page";
 import { StateView } from "@/shared/ui/state-view";
-import { sectionTitle } from "./sections";
 
 /**
  * Every address without a page of its own: one of the previous app goes to its new page,
- * a section that isn't built yet says so, and anything else doesn't exist.
+ * the admin's part isn't built yet and says so, and anything else doesn't exist.
  */
 export function OtherScreen() {
   const pathname = usePathname();
@@ -18,15 +17,15 @@ export function OtherScreen() {
   if (moved) return <Redirect href={moved} />;
 
   const goHome = { label: "Go to Home", kind: "outline", onPress: () => router.replace(links.home) } as const;
-  const section = nav.flatMap((group) => group.items).find((item) => String(item.href) === currentHref(nav, pathname));
-  const title = section?.label ?? sectionTitle(pathname);
+  const items = nav.flatMap((group) => group.items);
+  const section = pathname.startsWith("/admin") ? items.find((item) => String(item.href) === currentHref(nav, pathname)) : undefined;
   return (
-    <Page title={title ?? "Page not found"} back={{ label: "Home", href: links.home }}>
-      {title ? (
+    <Page title={section?.label ?? "Page not found"} back={{ label: "Home", href: links.home }}>
+      {section ? (
         <StateView
-          icon={section?.icon ?? "hammer-wrench"}
+          icon={section.icon}
           tone="blue"
-          title={`${title} is still being built`}
+          title={`${section.label} is still being built`}
           text="Until it's ready, use it in the current app."
           action={goHome}
         />

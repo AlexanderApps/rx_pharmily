@@ -1,6 +1,7 @@
 import type { FormularyRequestStatus } from "@/features/catalog/types/catalog.types";
 import type { ShownAdStatus } from "@/features/ads/types/ads.types";
 import type { DonationStatus } from "@/features/donations/types/donation.types";
+import type { ConsultStatus, PharmacistQuestionStatus, ReportStatus } from "@/features/help/types/help.types";
 import type { MediscopeStatus } from "@/features/mediscope/types/mediscope.types";
 import type { KycStatus } from "@/features/profile/types/profile.types";
 import type { RxRfqResponseStatusType, RxRfqStatusType } from "@/features/rxrfqs/types/rxrfqs.types";
@@ -94,6 +95,24 @@ export const STATUS_WORDS = {
     rejected: bad("Not possible"),
     resolved: idle("Closed", "archive-check-outline"),
   } satisfies Record<RxLinkStatus, StatusWord>,
+  /** RxHelp: a question to a pharmacist, advice, and something that was reported. */
+  question: {
+    pending: waiting(),
+    answered: good("Answered"),
+    closed,
+  } satisfies Record<PharmacistQuestionStatus, StatusWord>,
+  advice: {
+    pending: waiting(),
+    accepted: word("Talking", "blue", "chat-outline"),
+    completed: good("Finished"),
+    cancelled,
+  } satisfies Record<ConsultStatus, StatusWord>,
+  report: {
+    submitted: sent(),
+    in_review: waiting("Being looked at"),
+    resolved: good("Solved"),
+    dismissed: closed,
+  } satisfies Record<ReportStatus, StatusWord>,
   /** A medicine that someone suggested for the formulary. */
   suggestion: {
     pending: waiting(),
