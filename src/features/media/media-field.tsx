@@ -3,26 +3,28 @@ import * as ImagePicker from "expo-image-picker";
 import { useId, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { AppError, toAppError } from "@/lib/app-error";
-import { uploadAdMedia } from "@/lib/ad-media-storage";
 import { toast } from "@/shared/hooks/use-toast";
 import { useTheme } from "@/shared/theme/use-theme";
 import { Field } from "@/shared/ui/field";
 import { Icon, type IconName } from "@/shared/ui/icon";
 import { Text } from "@/shared/ui/text";
 import { newId } from "@/shared/utils/new-id";
-import type { Media } from "../api";
-import { MOST_PHOTOS } from "../draft";
-import { MAX_AD_MEDIA_FILE_SIZE_BYTES, type AdMediaType } from "../types/ads.types";
+import { MOST_BYTES, MOST_PHOTOS, type Media, type MediaType } from "./media";
+
+/** Stores a file and gives its address. Each section has its own place for them. */
+export type StoreFile = (uri: string, fileName: string) => Promise<{ ok: true; url: string } | { ok: false; error: string }>;
 
 interface MediaFieldProps {
   value: Media[];
+  store: StoreFile;
+  help: string;
   /** Uploading takes a while, so this is given what to do with the newest list. */
   onChange: (change: (before: Media[]) => Media[]) => void;
 }
 
-async function store(asset: ImagePicker.ImagePickerAsset, type: AdMediaType): Promise<Media> {
+async function toStored(asset: ImagePicker.ImagePickerAsset, type: MediaType, store: StoreFile): Promise<Media> {
   const fileName = asset.fileName ?? (type === "video" ? "video.mp4" : "photo.jpg");
-  const result = await uploadAdMedia(asset.uri, fileName);
+  const result = await store(asset.uri, fileName);
   if (!result.ok) throw new AppError("other", result.error);
   return {
     id: newId(),
@@ -36,12 +38,12 @@ async function store(asset: ImagePicker.ImagePickerAsset, type: AdMediaType): Pr
 }
 
 /** Up to six photos, or one video. They are stored as soon as they are chosen. */
-export function MediaField({ value, onChange }: MediaFieldProps) {
+export function MediaField({ value, store, help, onChange }: MediaFieldProps) {
   const messageId = useId();
   const { colors } = useTheme();
-  const [uploading, setUploading] = useState<AdMediaType | null>(null);
+  const [uploading, setUploading] = useState<MediaType | null>(null);
 
-  const choose = async (type: AdMediaType) => {
+  const choose = async (type: MediaType) => {
     const isPhotos = type === "image";
     const room = isPhotos ? MOST_PHOTOS - value.length : 1;
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -53,13 +55,13 @@ export function MediaField({ value, onChange }: MediaFieldProps) {
     if (result.canceled || !result.assets?.length) return;
     // A browser doesn't keep to the limit.
     const chosen = result.assets.slice(0, room);
-    const small = chosen.filter((asset) => (asset.fileSize ?? 0) <= MAX_AD_MEDIA_FILE_SIZE_BYTES);
+    const small = chosen.filter((asset) => (asset.fileSize ?? 0) <= MOST_BYTES);
     if (small.length < chosen.length) toast.error("Not added. Each one can be up to 20 MB.");
     if (!small.length) return;
     setUploading(type);
     try {
       for (const asset of small) {
-        const media = await store(asset, type);
+        const media = await toStored(asset, type, store);
         onChange((before) => [...before, media]);
       }
     } catch (error) {
@@ -74,7 +76,7 @@ export function MediaField({ value, onChange }: MediaFieldProps) {
     <Field
       label="Photos or a video"
       isOptional
-      help={`Up to ${MOST_PHOTOS} photos, or one video. The first one shows in the list.`}
+      help={help}
       messageId={messageId}
     >
       <View className="flex-row flex-wrap gap-2.5">

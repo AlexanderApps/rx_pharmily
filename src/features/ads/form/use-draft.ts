@@ -2,11 +2,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { useMe } from "@/features/auth/me";
+import type { Media } from "@/features/media/media";
 import { toAppError } from "@/lib/app-error";
 import { PartlySent } from "@/lib/change-rows";
 import { toast } from "@/shared/hooks/use-toast";
 import { useUnsavedChangesGuard } from "@/shared/hooks/use-unsaved-changes-guard";
-import { adKeys, saveAd, type Media } from "../api";
+import { adKeys, saveAd } from "../api";
 import { whatIsMissing, type Draft, type Missing } from "../draft";
 
 export interface DraftForm {

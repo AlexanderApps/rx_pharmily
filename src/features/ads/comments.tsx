@@ -2,56 +2,26 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { View } from "react-native";
 import { useMe } from "@/features/auth/me";
+import { LONGEST_COMMENT } from "@/features/comments/comment";
+import { CommentList } from "@/features/comments/comment-list";
 import { toAppError } from "@/lib/app-error";
 import { toast } from "@/shared/hooks/use-toast";
-import { Avatar } from "@/shared/ui/avatar";
-import { Banner } from "@/shared/ui/banner";
 import { Button } from "@/shared/ui/button";
-import { Text } from "@/shared/ui/text";
 import { TextField } from "@/shared/ui/text-field";
 import { newId } from "@/shared/utils/new-id";
-import { timeAgoInText } from "@/shared/utils/time-ago";
-import { addComment, adKeys, MOST_COMMENTS, useComments, type Ad } from "./api";
+import { addComment, adKeys, useComments, type Ad } from "./api";
 
 /** What people wrote, newest first, and a field to add to it while the ad is live. */
 export function Comments({ ad }: { ad: Ad }) {
   const comments = useComments(ad.id);
-  const count = ad.comments;
   return (
     <View className="gap-3.5">
-      <Text kind="strong" role="heading" aria-level={3}>
-        {count ? `Comments (${count})` : "Comments"}
-      </Text>
-      {comments.error && !comments.data ? (
-        <Banner
-          tone="red"
-          icon="alert-circle-outline"
-          title="The comments didn't load."
-          action={{ label: "Try again", onPress: () => void comments.refetch() }}
-        />
-      ) : null}
-      {comments.data?.map(({ id, name, color, imageUrl, text, createdAt }) => (
-        <View key={id} className="flex-row gap-2.5">
-          <Avatar name={name} color={color} imageUrl={imageUrl} />
-          <View className="min-w-0 flex-1">
-            <Text kind="help" tone="faint">
-              <Text kind="help" className="font-semibold">
-                {name}
-              </Text>
-              {` ${timeAgoInText(createdAt)}`}
-            </Text>
-            <Text tone="quiet" selectable>
-              {text}
-            </Text>
-          </View>
-        </View>
-      ))}
-      {count > MOST_COMMENTS ? (
-        <Text kind="help" tone="faint">
-          These are the last {MOST_COMMENTS}.
-        </Text>
-      ) : null}
-      {comments.data && !comments.data.length ? <Text tone="faint">No comments yet.</Text> : null}
+      <CommentList
+        count={ad.comments}
+        comments={comments.data}
+        hasFailed={!!comments.error}
+        onRetry={() => void comments.refetch()}
+      />
       {ad.status === "approved" ? <NewComment key={ad.id} ad={ad} /> : null}
     </View>
   );
@@ -86,7 +56,7 @@ function NewComment({ ad }: { ad: Ad }) {
         placeholder="Write a comment"
         value={draft.text}
         onChange={(text) => setDraft((before) => ({ ...before, text }))}
-        maxLength={1000}
+        maxLength={LONGEST_COMMENT}
         isOptional
       />
       {draft.text.trim() ? (

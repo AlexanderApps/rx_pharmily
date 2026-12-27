@@ -4,7 +4,7 @@ import { Card } from "@/shared/ui/card";
 import type { TapProps } from "@/shared/ui/tappable";
 import { Text } from "@/shared/ui/text";
 import type { AdListItem } from "./api";
-import { Cover } from "./media-view";
+import { Cover } from "./cover";
 import { AD_CATEGORIES } from "./plans";
 
 interface AdCardProps extends TapProps {

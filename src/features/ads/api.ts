@@ -1,4 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import { COMMENT_COLUMNS, MOST_COMMENTS, toComment, type CommentRow } from "@/features/comments/comment";
+import { MEDIA_COLUMNS, toMedia, toMediaRows, type Media, type MediaRow } from "@/features/media/media";
 import { AppError } from "@/lib/app-error";
 import { addRow, changeRow, PartlySent, replaceRows } from "@/lib/change-rows";
 import { olderThan, PAGE_SIZE, toPage, type Cursor, type Page } from "@/lib/pages";
@@ -7,20 +9,11 @@ import { softDeleteContent } from "@/lib/soft-delete";
 import { supabase } from "@/lib/supabase";
 import { newId } from "@/shared/utils/new-id";
 import { searchPattern } from "@/shared/utils/search-text";
+import { websiteOf } from "@/shared/utils/website";
 import type { TransactionStatus } from "@/features/payments/types/payments.types";
-import { needsFda, websiteOf, type Draft } from "./draft";
+import { needsFda, type Draft } from "./draft";
 import { FEATURED_DAYS, type Plan } from "./plans";
-import type { AdCategory, AdMediaType, AdStatus, ReactionType, ShownAdStatus } from "./types/ads.types";
-
-export interface Media {
-  id: string;
-  type: AdMediaType;
-  url: string;
-  sizeBytes: number;
-  width: number | null;
-  height: number | null;
-  durationMs: number | null;
-}
+import type { AdCategory, AdStatus, ReactionType, ShownAdStatus } from "./types/ads.types";
 
 /** One ad in a list. */
 export interface AdListItem {
@@ -65,15 +58,6 @@ export interface Ad extends MyAd {
   payment: Payment | null;
 }
 
-export interface Comment {
-  id: string;
-  name: string;
-  color: string | null;
-  imageUrl: string | null;
-  text: string;
-  createdAt: string;
-}
-
 /** Nothing in the database ends an ad when its days are over, so the date decides. */
 export function shownStatus(
   status: AdStatus,
@@ -88,16 +72,6 @@ export function shownStatus(
 }
 
 // --- Reading ---------------------------------------------------------------------------
-
-interface MediaRow {
-  id: string;
-  type: AdMediaType;
-  uri: string;
-  size_bytes: number | string;
-  width: number | null;
-  height: number | null;
-  duration_ms: number | null;
-}
 
 interface PlanRow {
   plan_id: string;
@@ -115,22 +89,7 @@ interface ListRow extends PlanRow {
   media: MediaRow[];
 }
 
-const MEDIA_COLUMNS = "id, type, uri, size_bytes, width, height, duration_ms";
 const LIST_COLUMNS = `id, title, category, created_at, plan_id, plan_name, plan_duration_days, plan_price, media:ad_media(${MEDIA_COLUMNS})`;
-
-/** The table has no order of its own, so saving gives them ids that go up. */
-const toMedia = (rows: MediaRow[]): Media[] =>
-  rows
-    .map((row) => ({
-      id: row.id,
-      type: row.type,
-      url: row.uri,
-      sizeBytes: Number(row.size_bytes),
-      width: row.width,
-      height: row.height,
-      durationMs: row.duration_ms,
-    }))
-    .sort((a, b) => a.id.localeCompare(b.id));
 
 export const toListItem = (row: ListRow): AdListItem => ({
   id: row.id,
@@ -274,25 +233,6 @@ export const toAd = (row: AdRow): Ad => ({
     : null,
 });
 
-interface CommentRow {
-  id: string;
-  text: string;
-  created_at: string;
-  author: { full_name: string; avatar_color: string | null; avatar_url: string | null } | null;
-}
-
-export const toComment = (row: CommentRow): Comment => ({
-  id: row.id,
-  name: row.author?.full_name ?? "Person not available",
-  color: row.author?.avatar_color ?? null,
-  imageUrl: row.author?.avatar_url ?? null,
-  text: row.text.trim(),
-  createdAt: row.created_at,
-});
-
-/** Only the last ones are loaded. The ad itself says how many there are. */
-export const MOST_COMMENTS = 50;
-
 export const adKeys = {
   all: ["ads"] as const,
   browse: (text: string, categories: string[]) => [...adKeys.all, "browse", text, categories] as const,
@@ -331,7 +271,7 @@ export const useComments = (adId: string) =>
         "ad comments",
         supabase
           .from("ad_comments")
-          .select("id, text, created_at, author:profiles!author_id(full_name, avatar_color, avatar_url)")
+          .select(COMMENT_COLUMNS)
           .eq("ad_id", adId)
           .order("created_at", { ascending: false })
           .limit(MOST_COMMENTS)
@@ -403,17 +343,7 @@ export async function saveAd(draft: Draft, userId: string, isNew: boolean): Prom
     const review = { status: "pending", status_reason: null, reviewed_by: null, reviewed_at: null };
     await changeRow("ads", "change ad", id, { ...values, ...review }, ["pending", "rejected"]);
   }
-  const ids = draft.media.map((one) => one.id).sort((a, b) => a.localeCompare(b));
-  const media = draft.media.map((one, index) => ({
-    id: ids[index],
-    ad_id: id,
-    type: one.type,
-    uri: one.url,
-    size_bytes: one.sizeBytes,
-    width: one.width,
-    height: one.height,
-    duration_ms: one.durationMs,
-  }));
+  const media = toMediaRows(draft.media).map((row) => ({ ...row, ad_id: id }));
   if (isNew && !media.length && isAdded) return;
   try {
     await replaceRows("ad_media", "ad_id", id, media);

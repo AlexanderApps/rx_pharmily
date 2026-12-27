@@ -1,5 +1,7 @@
 import { newId } from "@/shared/utils/new-id";
-import type { Ad, Media } from "./api";
+import { websiteOf } from "@/shared/utils/website";
+import type { Media } from "@/features/media/media";
+import type { Ad } from "./api";
 import { PLANS, type Plan } from "./plans";
 import { FDA_ID_REQUIRED_CATEGORIES, type AdCategory } from "./types/ads.types";
 
@@ -17,8 +19,6 @@ export interface Draft {
   /** Made with the ad. It is for one amount, so another plan gets another one. */
   payment: { id: string; reference: string };
 }
-
-export const MOST_PHOTOS = 6;
 
 const newPayment = () => ({ id: newId(), reference: `AD${Date.now()}` });
 
@@ -53,14 +53,6 @@ export const draftOf = (ad: Ad): Draft => ({
 
 export const needsFda = (category: AdCategory | null): boolean =>
   !!category && FDA_ID_REQUIRED_CATEGORIES.includes(category);
-
-/** The address as it can be opened, null when it isn't one. People leave out the "https://". */
-export function websiteOf(text: string): string | null {
-  const typed = text.trim();
-  if (!typed || /\s/.test(typed)) return null;
-  const address = /^[a-z][a-z\d+.-]*:/i.test(typed) && !/^[^/]+:\d+/.test(typed) ? typed : `https://${typed}`;
-  return /^https?:\/\/[^/\s.]+(\.[^/\s.]+)+([/:?#]\S*)?$/i.test(address) ? address : null;
-}
 
 export type DraftField = "title" | "text" | "category" | "fdaNumber" | "website";
 export type Missing = Partial<Record<DraftField, string>>;

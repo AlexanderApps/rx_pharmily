@@ -2,7 +2,8 @@ import { toAdPayment } from "@/features/auth/app-settings";
 import { PartlySent } from "@/lib/change-rows";
 import { queryClient } from "@/lib/query-client";
 import { afterReaction, fetchAds, saveAd, shownStatus, toAd, toMyAd } from "./api";
-import { draftOf, needsFda, newDraft, websiteOf, whatIsMissing, withPlan, type Draft } from "./draft";
+import { websiteOf } from "@/shared/utils/website";
+import { draftOf, needsFda, newDraft, whatIsMissing, withPlan, type Draft } from "./draft";
 import { footOf } from "./my-ad-foot";
 
 type Row = Record<string, unknown>;

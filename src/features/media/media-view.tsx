@@ -2,33 +2,11 @@ import { Image } from "expo-image";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
-import { AppTile } from "@/shared/ui/app-label";
-import { Icon } from "@/shared/ui/icon";
 import { Sheet } from "@/shared/ui/sheet";
 import { Text } from "@/shared/ui/text";
-import type { Media } from "./api";
+import type { Media } from "./media";
 
-/** The picture on top of an ad's card. An ad without one gets the app's own mark. */
-export function Cover({ media }: { media: Media | null }) {
-  return (
-    <View className="h-[150px] items-center justify-center bg-sunken web:md:h-[118px]">
-      {media?.type === "image" ? (
-        <Image source={media.url} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={120} />
-      ) : media ? (
-        <>
-          <Icon name="play-circle-outline" size={40} />
-          <Text kind="small" tone="quiet">
-            Video
-          </Text>
-        </>
-      ) : (
-        <AppTile app="ad" />
-      )}
-    </View>
-  );
-}
-
-/** Everything that came with the ad. The first photo is large, and a tap shows one whole. */
+/** All of it. The first photo is large, and a tap shows one whole. */
 export function MediaView({ media, title }: { media: Media[]; title: string }) {
   const [shown, setShown] = useState(0);
   const [isOpen, setIsOpen] = useState(false);

@@ -1,4 +1,6 @@
 import type { Href } from "expo-router";
+import { MediaField } from "@/features/media/media-field";
+import { uploadAdMedia } from "@/lib/ad-media-storage";
 import { FieldRow, FormPage, FormSection } from "@/shared/layout/form-page";
 import { DetailRows } from "@/shared/ui/detail-rows";
 import { RadioCards } from "@/shared/ui/radio-cards";
@@ -8,7 +10,6 @@ import { needsFda, withPlan, type Draft } from "../draft";
 import { NextSteps, type Step } from "../next-steps";
 import { AD_CATEGORIES, FEATURED_DAYS, moneyText, PLANS } from "../plans";
 import type { AdCategory, ShownAdStatus } from "../types/ads.types";
-import { MediaField } from "./media-field";
 import { useDraft } from "./use-draft";
 
 interface AdFormProps {
@@ -76,7 +77,12 @@ export function AdForm({ start, status, isPaid = false }: AdFormProps) {
           isLong
           error={errors.text}
         />
-        <MediaField value={draft.media} onChange={changeMedia} />
+        <MediaField
+          value={draft.media}
+          store={uploadAdMedia}
+          help="Up to 6 photos, or one video. The first one shows in the list."
+          onChange={changeMedia}
+        />
       </FormSection>
       <FormSection title="Details">
         <FieldRow>
