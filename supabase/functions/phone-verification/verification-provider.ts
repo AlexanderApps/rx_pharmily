@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { checkWithPrelude, startWithPrelude } from "./prelude.ts";
 import type { OtpCodeRow, PhoneVerificationEntityType } from "./types.ts";
 
 // The abstraction this function is built around changed shape once
@@ -24,6 +25,8 @@ import type { OtpCodeRow, PhoneVerificationEntityType } from "./types.ts";
 export interface StartVerificationResult {
   ok: boolean;
   error?: string;
+  // What to tell the person, when there is something they can do about it.
+  message?: string;
   // Only ever populated by the dummy provider — see its own comment.
   devCode?: string;
 }
@@ -116,72 +119,30 @@ export class DummyVerificationProvider implements VerificationProvider {
   }
 }
 
-// https://docs.prelude.so/verify/v2 — Prelude owns the entire OTP
-// lifecycle: it generates the code, sends it, and validates it against
-// its own record. This class is a thin wrapper over their v2 REST API,
-// not a reimplementation of anything — there is deliberately no local
-// OTP storage here, since Prelude's /verification/check endpoint is the
-// actual source of truth for "was this code correct."
+// Prelude makes, sends and checks the code itself. See prelude.ts.
 export class PreludeVerificationProvider implements VerificationProvider {
-  private readonly baseUrl = "https://api.prelude.dev/v2";
-
   constructor(private apiToken: string) {}
 
-  private headers() {
-    return {
-      Authorization: `Bearer ${this.apiToken}`,
-      "Content-Type": "application/json",
-    };
+  start(phone: string): Promise<StartVerificationResult> {
+    return startWithPrelude(this.apiToken, phone);
   }
 
-  async start(phone: string): Promise<StartVerificationResult> {
-    // Prelude requires E.164 (e.g. +233241234567) — this function
-    // trusts the caller to have already normalized it (see this app's
-    // own README note on phone number format validation being an
-    // existing, separate gap); Prelude's own API returns a clear
-    // invalid_phone_number error otherwise, surfaced below rather than
-    // silently mishandled.
-    const response = await fetch(`${this.baseUrl}/verification`, {
-      method: "POST",
-      headers: this.headers(),
-      body: JSON.stringify({ target: { type: "phone_number", value: phone } }),
-    });
-    if (!response.ok) {
-      const body = await response.text();
-      return { ok: false, error: `Prelude verification create failed: ${response.status} ${body}` };
-    }
-    return { ok: true };
-  }
-
-  async check(phone: string, code: string): Promise<CheckVerificationResult> {
-    const response = await fetch(`${this.baseUrl}/verification/check`, {
-      method: "POST",
-      headers: this.headers(),
-      body: JSON.stringify({ target: { type: "phone_number", value: phone }, code }),
-    });
-    if (!response.ok) {
-      const body = await response.text();
-      return { ok: false, valid: false, error: `Prelude verification check failed: ${response.status} ${body}` };
-    }
-    const data = await response.json();
-    // Per Prelude's own CheckVerificationResponse schema: status is one
-    // of success | failure | expired_or_not_found | transaction_missing
-    // | transaction_mismatch. Only "success" means the code was
-    // actually correct — everything else is a valid HTTP response
-    // reporting an invalid/expired code, not a request failure.
-    if (data.status === "success") return { ok: true, valid: true };
-    return { ok: true, valid: false, error: preludeStatusToMessage(data.status) };
+  check(phone: string, code: string): Promise<CheckVerificationResult> {
+    return checkWithPrelude(this.apiToken, phone, code);
   }
 }
 
-function preludeStatusToMessage(status: string): string {
-  switch (status) {
-    case "expired_or_not_found":
-      return "That code has expired — request a new one";
-    case "failure":
-      return "Incorrect code";
-    default:
-      return "Couldn't verify that code";
+// A real provider was asked for but isn't set up. It must not fall back to the dummy one: that
+// gives the code to whoever asks, so anyone could confirm any number.
+class MissingProvider implements VerificationProvider {
+  constructor(private reason: string) {}
+
+  async start(): Promise<StartVerificationResult> {
+    return { ok: false, error: this.reason };
+  }
+
+  async check(): Promise<CheckVerificationResult> {
+    return { ok: false, valid: false, error: this.reason };
   }
 }
 
@@ -210,15 +171,13 @@ export function getVerificationProvider(
     case "prelude": {
       const apiToken = Deno.env.get("PRELUDE_API_TOKEN");
       if (!apiToken) {
-        console.warn("[verification-provider] PRELUDE_API_TOKEN not set, falling back to dummy");
-        return { provider: new DummyVerificationProvider(supabaseAdmin, entityType, entityId), isDummy: true };
+        return { provider: new MissingProvider("PRELUDE_API_TOKEN is not set"), isDummy: false };
       }
       return { provider: new PreludeVerificationProvider(apiToken), isDummy: false };
     }
     case "dummy":
       return { provider: new DummyVerificationProvider(supabaseAdmin, entityType, entityId), isDummy: true };
     default:
-      console.warn(`[verification-provider] unknown VERIFICATION_PROVIDER "${providerName}", falling back to dummy`);
-      return { provider: new DummyVerificationProvider(supabaseAdmin, entityType, entityId), isDummy: true };
+      return { provider: new MissingProvider(`unknown VERIFICATION_PROVIDER "${providerName}"`), isDummy: false };
   }
 }

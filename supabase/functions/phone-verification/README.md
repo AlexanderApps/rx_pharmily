@@ -68,10 +68,9 @@ supabase secrets set PRELUDE_API_TOKEN=...
 ```
 
 Get the API token from the [Prelude dashboard](https://app.prelude.so/).
-If `VERIFICATION_PROVIDER=prelude` is set but `PRELUDE_API_TOKEN` isn't,
-this function logs a warning and falls back to the dummy provider
-rather than failing outright — see `getVerificationProvider` in
-`verification-provider.ts`.
+If `VERIFICATION_PROVIDER=prelude` is set but `PRELUDE_API_TOKEN` isn't, no code
+is sent and the log says why. It doesn't fall back to the dummy provider, which
+gives the code to whoever asks for it.
 
 ## Phone number format
 

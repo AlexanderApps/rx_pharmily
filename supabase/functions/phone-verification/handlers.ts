@@ -179,7 +179,7 @@ export async function handleStart(
   const result = await provider.start(phone);
   if (!result.ok) {
     console.error("[phone-verification] provider start failed:", result.error);
-    return fail(502, "Couldn't send the verification code. Please try again.");
+    return fail(502, result.message ?? "The code wasn't sent. Try again later.");
   }
 
   // devCode is only ever populated by the dummy provider (there's no
