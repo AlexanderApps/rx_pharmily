@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { useMe } from "@/features/auth/me";
+import { professionName } from "@/features/profile/words";
 import { confirm } from "@/shared/hooks/use-confirm";
 import { Avatar } from "@/shared/ui/avatar";
 import { Card } from "@/shared/ui/card";
@@ -42,7 +43,7 @@ export function ApplyFields({ form }: { form: ApplyForm }) {
         <View className="min-w-0 flex-1">
           <Text kind="strong">{me.fullName}</Text>
           <Text kind="help" tone="quiet">
-            {[me.profession, me.verification === "verified" ? "verified" : null].filter(Boolean).join(", ")}
+            {[professionName(me.profession), me.verification === "verified" ? "verified" : null].filter(Boolean).join(", ")}
           </Text>
         </View>
       </Card>

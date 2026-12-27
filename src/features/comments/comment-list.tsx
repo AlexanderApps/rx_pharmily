@@ -1,4 +1,5 @@
 import { View } from "react-native";
+import { PersonLink } from "@/features/people/person-link";
 import { Avatar } from "@/shared/ui/avatar";
 import { Banner } from "@/shared/ui/banner";
 import { IconButton } from "@/shared/ui/icon-button";
@@ -41,7 +42,9 @@ export function CommentList({ count, comments, hasFailed, onRetry, own }: Commen
         const isOwn = authorId === own?.userId;
         return (
           <View key={id} className="flex-row gap-2.5">
-            <Avatar name={name} color={color} imageUrl={imageUrl} />
+            <PersonLink id={authorId} name={isOwn ? "you" : name} className="self-start !rounded-full">
+              <Avatar name={name} color={color} imageUrl={imageUrl} />
+            </PersonLink>
             <View className="min-w-0 flex-1">
               <Text kind="help" tone="faint">
                 <Text kind="help" className="font-semibold">

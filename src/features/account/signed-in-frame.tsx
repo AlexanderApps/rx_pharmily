@@ -4,6 +4,7 @@ import { signOut } from "@/features/auth/session-store";
 import { SendInChatSheet } from "@/features/chat/send-in-chat-sheet";
 import { useChats, useLiveChats } from "@/features/chat/use-chats";
 import { countsOf, useWaitingForMe } from "@/features/home/waiting";
+import { PersonSheet } from "@/features/people/person-sheet";
 import { addPushDevice, useOpenedPush } from "@/features/notifications/push";
 import { useLiveNotices, useNotices } from "@/features/notifications/use-notices";
 import { AppFrame } from "@/shared/layout/app-frame";
@@ -54,6 +55,7 @@ export function SignedInFrame({ children }: { children: ReactNode }) {
     <AppFrame value={value}>
       {children}
       <SendInChatSheet />
+      <PersonSheet />
     </AppFrame>
   );
 }

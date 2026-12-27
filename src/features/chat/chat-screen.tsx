@@ -4,6 +4,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { FeatureGate } from "@/features/auth/feature-gate";
 import { useMe } from "@/features/auth/me";
+import { openPerson } from "@/features/people/open-person";
 import { toAppError } from "@/lib/app-error";
 import { confirm } from "@/shared/hooks/use-confirm";
 import { useDebounced } from "@/shared/hooks/use-debounced";
@@ -163,6 +164,10 @@ function useDeleteChat(id: string, at: string | undefined): PageAction {
   };
 }
 
+/** For a conversation with one person. */
+const seeProfile = ({ personId }: Pick<Chat, "personId">): PageAction[] =>
+  personId ? [{ label: "See profile", icon: "account-outline", kind: "menu", onPress: () => openPerson(personId) }] : [];
+
 function PhoneChat({ id }: { id: string }) {
   const { data: chat, error, refetch } = useChat(id);
   const list = useMessages(id);
@@ -172,7 +177,7 @@ function PhoneChat({ id }: { id: string }) {
       title={chat?.name ?? "Chat"}
       subtitle={chat?.note || undefined}
       back={{ label: "Chats", href: LIST }}
-      actions={chat ? [remove] : undefined}
+      actions={chat ? [...seeProfile(chat), remove] : undefined}
     >
       {chat ? (
         <>
@@ -241,7 +246,7 @@ function ChatHead({ chat, lastAt }: { chat: Chat; lastAt: string }) {
           </Text>
         ) : null}
       </View>
-      <MenuButton label={chat.name} items={[toMenuItem(remove)]} />
+      <MenuButton label={chat.name} items={[...seeProfile(chat), remove].map(toMenuItem)} />
     </View>
   );
 }

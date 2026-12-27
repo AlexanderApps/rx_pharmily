@@ -103,7 +103,7 @@ export function usePostPanel(id: string | undefined): PanelView | null {
     code: "Post",
     title: `Post by ${data.author}`,
     isTitleInBody: true,
-    head: <PostAuthor post={data} isHeading />,
+    head: <PostAuthor post={data} isHeading isLink />,
     followKey: sent,
     actions: [share(data), ...(isOwn ? [remove] : [])],
     foot:
@@ -113,7 +113,7 @@ export function usePostPanel(id: string | undefined): PanelView | null {
     body: (
       <>
         <OnPhone>
-          <PostAuthor post={data} size={44} />
+          <PostAuthor post={data} size={44} isLink />
         </OnPhone>
         {data.isTakenDown ? (
           <Banner

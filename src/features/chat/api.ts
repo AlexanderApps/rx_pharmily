@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { Media, MediaType } from "@/features/media/media";
 import type { Me } from "@/features/auth/me";
+import { professionName } from "@/features/profile/words";
 import { addRow, changeRow } from "@/lib/change-rows";
 import { olderThan, PAGE_SIZE, toPage, type Cursor, type Page } from "@/lib/pages";
 import { run } from "@/lib/run";
@@ -18,6 +19,8 @@ export interface Chat {
   note: string;
   color: string | null;
   imageUrl: string | null;
+  /** Whose picture it shows, to see their profile. Null for a facility or organization. */
+  personId: string | null;
   /** The record it was started about. */
   about: Linked | null;
   last: LastMessage | null;
@@ -118,16 +121,17 @@ const CHAT_COLUMNS = `id, facility_id, organization_id, created_at, last_message
 const GONE = "Person not available";
 
 /** Who it is with. For the staff of a facility that someone wrote to, that is whoever wrote. */
-function withWhom(row: ChatRow, me: Reader): Pick<Chat, "kind" | "name" | "note" | "color" | "imageUrl"> {
+function withWhom(row: ChatRow, me: Reader): Pick<Chat, "kind" | "name" | "note" | "color" | "imageUrl" | "personId"> {
   const others = row.people.filter((one) => one.user_id !== me.id);
   const asPerson = (one: ParticipantRow | undefined) => ({
     name: one?.person?.full_name ?? GONE,
     color: one?.person?.avatar_color ?? null,
     imageUrl: one?.person?.avatar_url ?? null,
+    personId: one?.person ? one.user_id : null,
   });
   if (row.facility_id) {
     const name = row.facility?.name ?? "Facility not available";
-    const group = { kind: "group", name, color: null, imageUrl: null } as const;
+    const group = { kind: "group", name, color: null, imageUrl: null, personId: null } as const;
     if (!me.facilities.some((facility) => facility.id === row.facility_id)) {
       return { ...group, note: "Everyone who works there" };
     }
@@ -138,9 +142,9 @@ function withWhom(row: ChatRow, me: Reader): Pick<Chat, "kind" | "name" | "note"
   }
   if (row.organization_id) {
     const name = row.organization?.name ?? "Organization not available";
-    return { kind: "group", name, note: "Everyone in the organization", color: null, imageUrl: null };
+    return { kind: "group", name, note: "Everyone in the organization", color: null, imageUrl: null, personId: null };
   }
-  return { ...asPerson(others[0]), kind: "person", note: others[0]?.person?.profession ?? "" };
+  return { ...asPerson(others[0]), kind: "person", note: professionName(others[0]?.person?.profession ?? null) };
 }
 
 export function toChat(row: ChatRow, me: Reader): Chat {
@@ -334,7 +338,7 @@ export async function findPeople(userId: string, text: string, signal: AbortSign
   return rows.map((row) => ({
     id: row.id,
     name: row.full_name,
-    profession: row.profession ?? "",
+    profession: professionName(row.profession),
     color: row.avatar_color,
     imageUrl: row.avatar_url,
     isVerified: row.kyc_status === "verified",

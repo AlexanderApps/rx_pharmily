@@ -26,3 +26,10 @@ export function checkPhoneNumber(raw: string): PhoneCheckResult {
 
   return { ok: true, e164: parsed.number };
 }
+
+/** "024 412 3456", and with its country's code when it isn't from Ghana. As it was typed when it isn't a number we know. */
+export function phoneText(phone: string): string {
+  const parsed = parsePhoneNumberFromString(phone, DEFAULT_COUNTRY);
+  if (!parsed) return phone;
+  return parsed.country === DEFAULT_COUNTRY ? parsed.formatNational() : parsed.formatInternational();
+}

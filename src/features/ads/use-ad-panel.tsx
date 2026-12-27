@@ -3,6 +3,8 @@ import { router, type Href } from "expo-router";
 import { Linking, View } from "react-native";
 import { useMe } from "@/features/auth/me";
 import { MediaView } from "@/features/media/media-view";
+import { PersonLink } from "@/features/people/person-link";
+import { professionName } from "@/features/profile/words";
 import { isGone, toAppError } from "@/lib/app-error";
 import { confirm } from "@/shared/hooks/use-confirm";
 import { toast } from "@/shared/hooks/use-toast";
@@ -126,15 +128,15 @@ function useOthersAd(ad: Ad | undefined): Part | null {
         {ad.status === "ended" ? <Banner tone="grey" icon="clock-check-outline" title="This ad has ended." /> : null}
         <MediaView key={ad.id} media={ad.media} title={ad.title} />
         <TitleOnPhone ad={ad} />
-        <View className="flex-row items-center gap-2.5">
+        <PersonLink id={ad.advertiserId} name={ad.advertiser} className="flex-row items-center gap-2.5">
           <Avatar name={ad.advertiser} color={ad.advertiserColor} imageUrl={ad.advertiserImage} />
           <View className="min-w-0 flex-1">
             <Text kind="strong">{ad.advertiser}</Text>
             <Text kind="help" tone="faint">
-              {ad.profession ? `Advertiser, ${ad.profession}` : "Advertiser"}
+              {ad.profession ? `Advertiser, ${professionName(ad.profession).toLowerCase()}` : "Advertiser"}
             </Text>
           </View>
-        </View>
+        </PersonLink>
         <AdText ad={ad} />
         <Reactions ad={ad} isLocked={ad.status !== "approved"} />
         <Comments ad={ad} />

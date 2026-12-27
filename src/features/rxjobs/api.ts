@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { professionName } from "@/features/profile/words";
 import { AppError } from "@/lib/app-error";
 import { addRow, changeRow } from "@/lib/change-rows";
 import { olderThan, PAGE_SIZE, toPage, type Cursor, type Page } from "@/lib/pages";
@@ -299,7 +300,7 @@ export const toApplication = (row: ApplicationRow): Application => ({
   jobId: row.job_id,
   applicantId: row.applicant_id,
   name: row.applicant?.full_name ?? "Person not available",
-  profession: row.applicant?.profession ?? "",
+  profession: professionName(row.applicant?.profession ?? null),
   region: row.applicant?.region ?? "",
   about: row.applicant?.bio?.trim() ?? "",
   color: row.applicant?.avatar_color ?? null,

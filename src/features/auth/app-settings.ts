@@ -36,6 +36,8 @@ export function useAppSettings(enabled = true) {
     enabled,
     select: (settings) => ({
       adPayment: toAdPayment(settings.ad_payment),
+      /** Off hides the stars everywhere. */
+      hasRatings: settings.show_ratings !== false,
       minimumVersion: typeof settings.minimum_app_version === "string" ? settings.minimum_app_version : "0.0.0",
     }),
   });
