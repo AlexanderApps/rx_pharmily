@@ -14,12 +14,13 @@ import { Button } from "@/shared/ui/button";
 import { DetailRows } from "@/shared/ui/detail-rows";
 import { Sheet } from "@/shared/ui/sheet";
 import { RecordSkeleton } from "@/shared/ui/skeleton";
-import { ErrorView } from "@/shared/ui/state-view";
+import { ErrorView, StateView } from "@/shared/ui/state-view";
 import { Stars } from "@/shared/ui/stars";
 import { Tag } from "@/shared/ui/tag";
 import { Text } from "@/shared/ui/text";
 import { phoneText } from "@/shared/utils/phone-number";
 import { usePersonCard, personKey, type Person } from "./api";
+import { DELETED_NAME } from "./deleted";
 import { closePerson, usePerson } from "./open-person";
 
 /** Someone's profile, opened from their picture or name. Once, in the frame. */
@@ -35,8 +36,9 @@ function Opened({ id }: { id: string }) {
   const [isRating, setIsRating] = useState(false);
   const hasRatings = settings?.hasRatings ?? false;
   const isMe = id === me.id;
-  const canChat = me.features.includes("RxChat") && !isMe;
-  const canRate = hasRatings && !isMe;
+  const isGone = person?.name === DELETED_NAME;
+  const canChat = me.features.includes("RxChat") && !isMe && !isGone;
+  const canRate = hasRatings && !isMe && !isGone;
 
   if (person && isRating) {
     return (
@@ -74,7 +76,9 @@ function Opened({ id }: { id: string }) {
         ) : undefined
       }
     >
-      {person ? (
+      {isGone ? (
+        <StateView icon="account-off-outline" title="Deleted account" text="This person deleted their account. What they sent for their facility stays." />
+      ) : person ? (
         <About person={person} hasRatings={hasRatings} />
       ) : error ? (
         <ErrorView error={toAppError(error)} onRetry={() => void refetch()} />

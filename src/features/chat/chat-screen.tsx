@@ -4,6 +4,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { FeatureGate } from "@/features/auth/feature-gate";
 import { useMe } from "@/features/auth/me";
+import { DELETED_NAME } from "@/features/people/deleted";
 import { openPerson } from "@/features/people/open-person";
 import { toAppError } from "@/lib/app-error";
 import { confirm } from "@/shared/hooks/use-confirm";
@@ -165,8 +166,8 @@ function useDeleteChat(id: string, at: string | undefined): PageAction {
 }
 
 /** For a conversation with one person. */
-const seeProfile = ({ personId }: Pick<Chat, "personId">): PageAction[] =>
-  personId ? [{ label: "See profile", icon: "account-outline", kind: "menu", onPress: () => openPerson(personId) }] : [];
+const seeProfile = ({ personId, name }: Pick<Chat, "personId" | "name">): PageAction[] =>
+  personId && name !== DELETED_NAME ? [{ label: "See profile", icon: "account-outline", kind: "menu", onPress: () => openPerson(personId) }] : [];
 
 function PhoneChat({ id }: { id: string }) {
   const { data: chat, error, refetch } = useChat(id);
@@ -183,7 +184,7 @@ function PhoneChat({ id }: { id: string }) {
         <>
           <Thread chat={chat} list={list} />
           <PhoneFoot>
-            <Composer chatId={id} />
+            <Answer chat={chat} />
           </PhoneFoot>
         </>
       ) : (
@@ -192,6 +193,16 @@ function PhoneChat({ id }: { id: string }) {
     </Page>
   );
 }
+
+/** Where the next message is written. Not to someone who can't read it any more. */
+const Answer = ({ chat }: { chat: Chat }) =>
+  chat.personId && chat.name === DELETED_NAME ? (
+    <Text tone="faint" className="py-2 text-center">
+      This account was deleted, so you can&apos;t write to it.
+    </Text>
+  ) : (
+    <Composer chatId={chat.id} />
+  );
 
 const NoChat = ({ error, onRetry }: { error: Error | null; onRetry: () => void }) =>
   error ? <ErrorView error={toAppError(error)} onRetry={onRetry} /> : <RecordSkeleton />;
@@ -222,7 +233,7 @@ function PcChat({ id }: { id: string }) {
         <View className="border-t border-line px-5 py-3">
           {/* As wide as the messages above it. */}
           <View className="w-full max-w-[920px] self-center">
-            <Composer chatId={id} />
+            <Answer chat={chat} />
           </View>
         </View>
       </View>

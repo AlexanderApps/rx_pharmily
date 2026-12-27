@@ -9,7 +9,7 @@ import { MenuGroup, MenuRow } from "@/shared/ui/menu-group";
 import { STATUS_WORDS } from "@/shared/ui/status-words";
 import { SETTINGS, type SettingsPlace } from "./places";
 
-const THEMES = { light: "Light", dark: "Dark", system: "System" } as const;
+const THEMES = { light: "Light", dark: "Dark", system: "Same as my phone" } as const;
 
 /** The list of them, on a phone. A PC has it beside every one of them. */
 export function SettingsScreen() {

@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { Media, MediaType } from "@/features/media/media";
 import type { Me } from "@/features/auth/me";
+import { DELETED_NAME } from "@/features/people/deleted";
 import { professionName } from "@/features/profile/words";
 import { addRow, changeRow } from "@/lib/change-rows";
 import { olderThan, PAGE_SIZE, toPage, type Cursor, type Page } from "@/lib/pages";
@@ -330,6 +331,7 @@ export async function findPeople(userId: string, text: string, signal: AbortSign
       .ilike("full_name", pattern)
       // The accounts that ERP systems use aren't people.
       .eq("is_connector", false)
+      .neq("full_name", DELETED_NAME)
       .neq("id", userId)
       .order("full_name")
       .limit(20)

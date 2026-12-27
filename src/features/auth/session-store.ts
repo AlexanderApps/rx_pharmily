@@ -1,7 +1,7 @@
 import type { AuthError, Session } from "@supabase/supabase-js";
 import { create } from "zustand";
 import { clearOutbox } from "@/features/chat/outbox";
-import { removePushDevice } from "@/features/notifications/push";
+import { removeOtherPushDevices, removePushDevice } from "@/features/notifications/push";
 import { toAppError } from "@/lib/app-error";
 import { queryClient } from "@/lib/query-client";
 import { supabase } from "@/lib/supabase";
@@ -111,6 +111,34 @@ export async function resetPassword(email: string, code: string, password: strin
 
 export function stopResetting(): void {
   useSessionStore.setState({ isResetting: false });
+}
+
+/** Asks for the password they have now first, so that an open phone isn't enough to lock someone out. */
+export async function changePassword(email: string, now: string, next: string): Promise<{ field: "now" | "next"; message: string } | null> {
+  const check = await supabase.auth.signInWithPassword({ email, password: now });
+  if (check.error) {
+    const isWrong = check.error.code === "invalid_credentials";
+    return { field: "now", message: isWrong ? "That isn't your password." : authMessage(check.error) };
+  }
+  const { error } = await supabase.auth.updateUser({ password: next });
+  return error && { field: "next", message: authMessage(error) };
+}
+
+export async function signOutOthers(userId: string): Promise<string | null> {
+  const { error } = await supabase.auth.signOut({ scope: "others" });
+  if (error) return authMessage(error);
+  try {
+    await removeOtherPushDevices(userId);
+    return null;
+  } catch (failure) {
+    return toAppError(failure).message;
+  }
+}
+
+/** After the account is deleted there is nothing left to tell the server. */
+export async function forgetSession(): Promise<void> {
+  useSessionStore.setState({ didLogOut: true, isResetting: false });
+  await supabase.auth.signOut({ scope: "local" });
 }
 
 export async function signOut(): Promise<void> {

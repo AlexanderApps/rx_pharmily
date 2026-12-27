@@ -112,7 +112,7 @@ export const TERMS: LegalText = {
   ],
 };
 
-const PRIVACY_EMAIL = "[privacy@rxpharmily.com]";
+export const PRIVACY_EMAIL = "[privacy@rxpharmily.com]";
 
 export const PRIVACY: LegalText = {
   title: "Privacy Policy",
