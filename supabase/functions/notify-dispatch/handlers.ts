@@ -582,6 +582,29 @@ async function handleRxlinkResponses(payload: WebhookPayload) {
     return;
   }
 
+  // They wrote again. Whoever answered before goes on with it, and until then it is for every
+  // admin who asked to hear about new requests.
+  if (record.sender_id === request.created_by) {
+    const { data: earlier, error: earlierError } = await supabaseAdmin
+      .from("rxlink_responses")
+      .select("sender_id")
+      .eq("request_id", request.id)
+      .neq("sender_id", request.created_by);
+    if (earlierError) console.error("[notify-dispatch] handleRxlinkResponses: earlier answers lookup failed", earlierError);
+    const answeredBy = [...new Set((earlier ?? []).map((row: any) => row.sender_id as string))];
+    const title = "New message on an RxLink request";
+    const body = `There is a new message about request ${request.code}.`;
+    const link = { pathname: "/admin/rxlink-requests", params: { id: request.id } };
+    if (!answeredBy.length) {
+      await insertBroadcastNotification(record.sender_id, "rxlink_new_entry", title, body, link, { adminOnly: true });
+      return;
+    }
+    for (const adminId of answeredBy) {
+      await insertNotification(adminId, record.sender_id, "rxlink_new_entry", title, body, link);
+    }
+    return;
+  }
+
   await insertNotification(
     request.created_by,
     record.sender_id,
