@@ -6,7 +6,7 @@ import { audienceText } from "@/features/audience/audience";
 import { can, useMe, type Me } from "@/features/auth/me";
 import { isMine, useMine } from "@/features/auth/mine";
 import { useBookmark } from "@/features/bookmarks/use-bookmark";
-import { toAppError } from "@/lib/app-error";
+import { isGone, toAppError } from "@/lib/app-error";
 import { confirm } from "@/shared/hooks/use-confirm";
 import { toast } from "@/shared/hooks/use-toast";
 import type { PanelView } from "@/shared/layout/browse-and-panel";
@@ -68,7 +68,7 @@ export function useDonationPanel(id: string | undefined, itemId: string | undefi
   const own = useOwnDonation(donation.data, claims.data);
 
   if (!id) return null;
-  if (!donation.data) return donation.error ? failed(donation.error, "donation", () => void donation.refetch()) : LOADING;
+  if (!donation.data || isGone(donation.error)) return donation.error ? failed(donation.error, "donation", () => void donation.refetch()) : LOADING;
   const { data } = donation;
   const panel = isMine(mine, data.createdBy, data.facilityId) ? own : theirs;
   if (!panel) return LOADING;
@@ -370,7 +370,7 @@ function useOwnDonation(donation: Donation | undefined, claims: Claim[] | undefi
 export function useClaimPanel(id: string | undefined): PanelView | null {
   const claim = useClaim(id ?? "");
   if (!id) return null;
-  if (!claim.data) return claim.error ? failed(claim.error, "claim", () => void claim.refetch()) : { ...LOADING, title: "Your claim" };
+  if (!claim.data || isGone(claim.error)) return claim.error ? failed(claim.error, "claim", () => void claim.refetch()) : { ...LOADING, title: "Your claim" };
   const { data } = claim;
   const { donation } = data;
   const isUnfinished = data.status === "pending" && !data.items.length;

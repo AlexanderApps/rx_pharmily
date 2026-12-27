@@ -6,7 +6,7 @@ import { audienceText } from "@/features/audience/audience";
 import { can, useMe } from "@/features/auth/me";
 import { isMine, useMine } from "@/features/auth/mine";
 import { useBookmark } from "@/features/bookmarks/use-bookmark";
-import { toAppError } from "@/lib/app-error";
+import { isGone, toAppError } from "@/lib/app-error";
 import { confirm } from "@/shared/hooks/use-confirm";
 import { toast } from "@/shared/hooks/use-toast";
 import type { RecordView } from "@/shared/layout/list-and-record";
@@ -64,7 +64,7 @@ export function useSearchRecord(id: string | undefined): OpenSearch {
   const own = useOwnSearch(search.data, answers.data);
 
   if (!id) return { record: null, isMarkable: false };
-  if (!search.data) {
+  if (!search.data || isGone(search.error)) {
     if (!search.error) return { record: null, state: <RecordSkeleton />, isMarkable: false };
     const error = toAppError(search.error);
     return {

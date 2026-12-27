@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { can, useMe } from "@/features/auth/me";
 import { isMine, useMine } from "@/features/auth/mine";
 import { useBookmark } from "@/features/bookmarks/use-bookmark";
-import { toAppError } from "@/lib/app-error";
+import { isGone, toAppError } from "@/lib/app-error";
 import { confirm } from "@/shared/hooks/use-confirm";
 import { toast } from "@/shared/hooks/use-toast";
 import type { RecordView } from "@/shared/layout/list-and-record";
@@ -58,7 +58,7 @@ export function useRequest(id: string | undefined): OpenRequest {
   const own = useOwnerActions(request.data, quotes.data ?? []);
 
   if (!id) return { record: null };
-  if (!request.data) {
+  if (!request.data || isGone(request.error)) {
     if (!request.error) return { record: null, state: <RecordSkeleton /> };
     const error = toAppError(request.error);
     return {

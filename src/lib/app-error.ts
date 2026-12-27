@@ -45,3 +45,6 @@ export function toAppError(error: unknown): AppError {
   const source: ServerError = typeof error === "object" && error !== null ? error : { message: String(error) };
   return new AppError(kindOf(source), source.message ?? "Unknown error");
 }
+
+/** Closed, deleted or hidden since it was read. The older copy that is still at hand no longer counts. */
+export const isGone = (error: unknown): boolean => !!error && toAppError(error).kind === "not-found";

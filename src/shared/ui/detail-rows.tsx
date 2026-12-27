@@ -36,7 +36,7 @@ export function DetailRows({ details }: { details: Detail[] }) {
               {value || "Not given"}
             </Text>
           ) : (
-            value
+            <View className="shrink">{value}</View>
           )}
         </View>
       ))}
