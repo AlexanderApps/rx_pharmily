@@ -36,6 +36,7 @@ import { IconButton } from "@/shared/ui/icon-button";
 import { NumberField } from "@/shared/ui/number-field";
 import type { Option } from "@/shared/ui/options";
 import { MultiSelectField } from "@/shared/ui/multi-select-field";
+import { PhotoField } from "@/shared/ui/photo-field";
 import { RadioCards } from "@/shared/ui/radio-cards";
 import { SearchField } from "@/shared/ui/search-field";
 import { SearchPicker } from "@/shared/ui/search-picker";
@@ -221,6 +222,7 @@ function Fields() {
   const [boxes, setBoxes] = useState(15);
   const [unit, setUnit] = useState<string | null>("box");
   const [kinds, setKinds] = useState(["Medications"]);
+  const [photo, setPhoto] = useState<string | null>(null);
   const [medicine, setMedicine] = useState<Option | null>(null);
   const [delivery, setDelivery] = useState<Date | null>(null);
   const [due, setDue] = useState<Date | null>(null);
@@ -253,6 +255,7 @@ function Fields() {
         <NumberField label="Boxes you need" value={boxes} onChange={setBoxes} min={1} max={40} help="40 left to claim" />
         <SelectField label="Unit" value={unit} options={UNITS} onChange={setUnit} />
       </Pair>
+      <PhotoField label="Photo" prompt="Add a photo of the pack" value={photo} onChange={setPhoto} upload={async (uri) => uri} isOptional />
       <MultiSelectField label="Category" values={kinds} options={["Consumables", "Equipment", "Medications"]} onChange={setKinds} />
       <Pair>
         <TextField

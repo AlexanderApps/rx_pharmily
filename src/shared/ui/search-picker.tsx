@@ -192,7 +192,10 @@ function PcPicker<O extends Option>(props: SearchPickerProps<O>) {
     finish();
   };
   const acceptTyped = () => {
-    props.onUseTyped?.((typed ?? "").trim());
+    const words = (typed ?? "").trim();
+    const same = options.find((option) => option.label.toLowerCase() === words.toLowerCase());
+    if (same) props.onChange(same);
+    else props.onUseTyped?.(words);
     finish();
   };
 
@@ -212,7 +215,9 @@ function PcPicker<O extends Option>(props: SearchPickerProps<O>) {
             onFocus={() => setIsFocused(true)}
             onBlur={() => {
               setIsFocused(false);
-              finish();
+              // Going on to the next field keeps the words, where any words will do.
+              if (props.onUseTyped && typed?.trim()) acceptTyped();
+              else finish();
             }}
             role="combobox"
             aria-label={props.label}
