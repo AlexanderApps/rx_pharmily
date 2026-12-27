@@ -122,6 +122,17 @@ insert into public.payments (id, reference, status, amount_due, amount_paid, ini
 insert into public.ads (id, advertiser_id, title, text, category, status, plan_id, plan_name, plan_duration_days, plan_price, payment_id, starts_at, expires_at) values
   (pg_temp.id(610), pg_temp.id(4), 'Vaccine fridges in stock', 'Holds its cold for 30 hours without power.', 'equipment', 'pending', 'plan-30', '30-Day Featured', 30, 500, pg_temp.id(600), null, null),
   (pg_temp.id(611), pg_temp.id(4), 'Cough syrup, new pack', 'Now in 200 ml.', 'medication', 'pending', 'plan-7', '7-Day Basic', 7, 150, pg_temp.id(601), null, null);
+-- On air, so they take turns on Home.
+insert into public.payments (id, reference, status, amount_due, amount_paid, initiated_by, paid_at)
+  select pg_temp.id(600 + n), 'PAY-TEST-' || (n + 1), 'paid', price, price, pg_temp.id(person), now()
+  from (values (2, 500, 4), (3, 1200, 3), (4, 150, 4), (5, 150, 3), (6, 150, 4), (7, 150, 3)) as paid (n, price, person);
+insert into public.ads (id, advertiser_id, title, text, category, status, plan_id, plan_name, plan_duration_days, plan_price, payment_id, starts_at, expires_at) values
+  (pg_temp.id(612), pg_temp.id(4), 'Same-day delivery in Kumasi', 'Order before noon and we bring it the same day. Cold chain on request.', 'service', 'approved', 'plan-30', '30-Day Featured', 30, 500, pg_temp.id(602), now(), now() + interval '30 days'),
+  (pg_temp.id(613), pg_temp.id(3), 'Good storage practice course', 'Two Saturdays online, with a certificate at the end.', 'service', 'approved', 'plan-90', '90-Day Premium', 90, 1200, pg_temp.id(603), now(), now() + interval '90 days'),
+  (pg_temp.id(614), pg_temp.id(4), 'Dosette boxes in bulk', 'Seven days, four times a day. From 20 pieces.', 'equipment', 'approved', 'plan-7', '7-Day Basic', 7, 150, pg_temp.id(604), now(), now() + interval '60 days'),
+  (pg_temp.id(615), pg_temp.id(3), 'Digital blood pressure monitors', 'With a two year warranty and free batteries.', 'equipment', 'approved', 'plan-7', '7-Day Basic', 7, 150, pg_temp.id(605), now(), now() + interval '60 days'),
+  (pg_temp.id(616), pg_temp.id(4), 'Shelves, fitted in a day', 'We measure for free in Accra and Kumasi.', 'equipment', 'approved', 'plan-7', '7-Day Basic', 7, 150, pg_temp.id(606), now(), now() + interval '60 days'),
+  (pg_temp.id(617), pg_temp.id(3), 'Stock counting service', 'We count at night, so you stay open.', 'service', 'approved', 'plan-7', '7-Day Basic', 7, 150, pg_temp.id(607), now(), now() + interval '60 days');
 
 -- ---------------------------------------------------------------------------- Community, help and tools
 insert into public.posts (id, author_id, type, text, created_at) values
