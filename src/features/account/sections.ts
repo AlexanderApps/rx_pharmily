@@ -2,7 +2,6 @@
 const TITLES: Record<string, string> = {
   "cover-letters": "Cover letters",
   "price-lists": "Price lists",
-  facilities: "Facilities",
   organizations: "Organizations",
   history: "History",
   settings: "Settings",
