@@ -3,6 +3,8 @@ import { router, type Href } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { useMe } from "@/features/auth/me";
+import { linkJob } from "@/features/chat/linked";
+import { sendInChat } from "@/features/chat/send-in-chat";
 import { useBookmark } from "@/features/bookmarks/use-bookmark";
 import { isGone, toAppError } from "@/lib/app-error";
 import { confirm } from "@/shared/hooks/use-confirm";
@@ -192,6 +194,7 @@ function useOthersJob(job: Job | undefined, applications: Application[] | undefi
         onPress: bookmark.toggle,
       },
       share(job),
+      ...sendInChat(me, linkJob(job)),
       ...(canApply
         ? [
             {
@@ -256,6 +259,7 @@ function Sent({ application }: { application: Application }) {
 
 /** For whoever posted it: the people who applied, and what comes next by where the job stands. */
 function useOwnJob(job: Job | undefined, applications: Application[] | undefined): Part {
+  const me = useMe();
   const client = useQueryClient();
   const [pickedId, setPickedId] = useState<string>();
   const layout = useLayout();
@@ -346,7 +350,7 @@ function useOwnJob(job: Job | undefined, applications: Application[] | undefined
 
   return {
     hasMain: !!picked && ["submitted", "reviewing", "shortlisted"].includes(picked.status),
-    actions: [share(job), ...(job.isRemoved ? [] : [...steps[job.status], remove])],
+    actions: [share(job), ...(job.status === "open" ? sendInChat(me, linkJob(job)) : []), ...(job.isRemoved ? [] : [...steps[job.status], remove])],
     lead: applications ? (
       <Applicants
         job={job}

@@ -5,6 +5,8 @@ import { View } from "react-native";
 import { audienceText } from "@/features/audience/audience";
 import { can, useMe, type Me } from "@/features/auth/me";
 import { isMine, useMine } from "@/features/auth/mine";
+import { linkDonation } from "@/features/chat/linked";
+import { sendInChat } from "@/features/chat/send-in-chat";
 import { useBookmark } from "@/features/bookmarks/use-bookmark";
 import { isGone, toAppError } from "@/lib/app-error";
 import { confirm } from "@/shared/hooks/use-confirm";
@@ -126,6 +128,7 @@ function commonActions(donation: Donation, me: Me): PageAction[] {
           } satisfies PageAction,
         ]
       : []),
+    ...(donation.status === "opened" ? sendInChat(me, linkDonation(donation)) : []),
   ];
 }
 

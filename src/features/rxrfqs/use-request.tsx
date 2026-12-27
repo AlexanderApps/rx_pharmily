@@ -3,6 +3,8 @@ import { router, type Href } from "expo-router";
 import type { ReactNode } from "react";
 import { can, useMe } from "@/features/auth/me";
 import { isMine, useMine } from "@/features/auth/mine";
+import { linkRequest } from "@/features/chat/linked";
+import { messageFacility, sendInChat } from "@/features/chat/send-in-chat";
 import { useBookmark } from "@/features/bookmarks/use-bookmark";
 import { isGone, toAppError } from "@/lib/app-error";
 import { confirm } from "@/shared/hooks/use-confirm";
@@ -157,6 +159,7 @@ function useSupplierActions(request: RxRfqRecord | undefined, quotes: QuoteRecor
   });
   if (!request) return NOTHING;
 
+  const message = messageFacility(me, { id: request.facilityId, name: request.facilityName }, linkRequest(request));
   // An admin is given everyone's quotes. Only their own facility's count here.
   const sent = quotes.find((quote) => isMine(mine, quote.createdBy, quote.vendorId));
   const isOpen = request.status === "published" && !request.isRemoved;
@@ -171,6 +174,8 @@ function useSupplierActions(request: RxRfqRecord | undefined, quotes: QuoteRecor
   return {
     actions: [
       ...commonActions(request, can(me, "print.export")),
+      ...(message ? [message] : []),
+      ...sendInChat(me, linkRequest(request)),
       {
         label: bookmark.isOn ? "Remove bookmark" : "Bookmark",
         icon: bookmark.isOn ? "bookmark" : "bookmark-outline",
@@ -330,6 +335,7 @@ function useOwnerActions(request: RxRfqRecord | undefined, quotes: QuoteRecord[]
   return {
     actions: [
       ...commonActions(request, can(me, "print.export"), quotes),
+      ...(request.status === "published" ? sendInChat(me, linkRequest(request)) : []),
       ...(request.isRemoved ? [] : (steps[request.status] ?? [])),
     ],
     note: (

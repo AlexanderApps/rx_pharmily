@@ -5,6 +5,8 @@ import { View } from "react-native";
 import { audienceText } from "@/features/audience/audience";
 import { can, useMe } from "@/features/auth/me";
 import { isMine, useMine } from "@/features/auth/mine";
+import { linkSearch } from "@/features/chat/linked";
+import { messageFacility, sendInChat } from "@/features/chat/send-in-chat";
 import { useBookmark } from "@/features/bookmarks/use-bookmark";
 import { isGone, toAppError } from "@/lib/app-error";
 import { confirm } from "@/shared/hooks/use-confirm";
@@ -221,6 +223,7 @@ function useOtherSearch(search: SearchRecord | undefined, answers: Answer[] | un
   return {
     actions: [
       ...commonActions(search, can(me, "print.export")),
+      ...sendInChat(me, linkSearch(search)),
       {
         label: bookmark.isOn ? "Remove bookmark" : "Bookmark",
         icon: bookmark.isOn ? "bookmark" : "bookmark-outline",
@@ -289,6 +292,7 @@ function useOwnSearch(search: SearchRecord | undefined, answers: Answer[] | unde
   const isMarkable = !search.isRemoved && count > 0 && ["published", "expired", "closed"].includes(status);
   const chosen = answers?.find((answer) => answer.id === (isMarkable ? pickedId : search.foundAnswerId)) ??
     (isMarkable ? answers?.[0] : undefined);
+  const message = chosen && messageFacility(me, { id: chosen.facilityId, name: chosen.facilityName }, linkSearch(search));
 
   const mark = async () => {
     if (!chosen) return;
@@ -382,6 +386,8 @@ function useOwnSearch(search: SearchRecord | undefined, answers: Answer[] | unde
     isMarkable,
     actions: [
       ...commonActions(search, can(me, "print.export"), answers),
+      ...(status === "published" ? sendInChat(me, linkSearch(search)) : []),
+      ...(message ? [{ ...message, only: "phone" } satisfies PageAction] : []),
       ...(search.isRemoved
         ? []
         : [
@@ -422,7 +428,7 @@ function useOwnSearch(search: SearchRecord | undefined, answers: Answer[] | unde
     aside:
       isMarkable && chosen ? (
         <OnLarge>
-          <ChosenAnswer answer={chosen} onMark={mark} />
+          <ChosenAnswer answer={chosen} onMark={mark} onMessage={message?.onPress} />
         </OnLarge>
       ) : null,
     sheet: extending.sheet,
@@ -430,7 +436,7 @@ function useOwnSearch(search: SearchRecord | undefined, answers: Answer[] | unde
 }
 
 /** The answer that is picked in the list, with the last step. */
-function ChosenAnswer({ answer, onMark }: { answer: Answer; onMark: () => Promise<void> }) {
+function ChosenAnswer({ answer, onMark, onMessage }: { answer: Answer; onMark: () => Promise<void>; onMessage?: PageAction["onPress"] }) {
   return (
     <View className="gap-3.5 border-b border-line pb-5">
       <View className="gap-1">
@@ -454,6 +460,7 @@ function ChosenAnswer({ answer, onMark }: { answer: Answer; onMark: () => Promis
       <Text kind="help" tone="faint">
         This closes the search, so no more answers come in.
       </Text>
+      {onMessage ? <Button kind="outline" label="Message them" icon="chat-outline" onPress={onMessage} /> : null}
     </View>
   );
 }
