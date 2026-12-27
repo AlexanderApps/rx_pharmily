@@ -4,6 +4,7 @@ import type { FoundGroup } from "@/shared/ui/search-results";
 
 const ACCOUNT: FoundGroup["items"] = [
   { id: "profile", icon: "card-account-details-outline", title: "My profile", href: "/profile" as Href },
+  { id: "verification", icon: "shield-check-outline", title: "Verification", href: "/verification" as Href },
   { id: "facilities", icon: "domain", title: "My facilities", href: "/facilities" as Href },
   { id: "history", icon: "history", title: "History", href: "/history" as Href },
   { id: "settings", icon: "cog-outline", title: "Settings", href: "/settings" as Href },

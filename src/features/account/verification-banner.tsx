@@ -7,7 +7,7 @@ import { Banner } from "@/shared/ui/banner";
 export function VerificationBanner() {
   const { verification } = useMe();
   const { links } = useFrame();
-  const open = () => router.push(links.profile);
+  const open = () => router.push(links.verification);
   if (verification === "pending") {
     return (
       <Banner tone="amber" icon="clock-outline" title="Your documents are being checked" text="You can browse in the meantime." isTall />
@@ -19,7 +19,7 @@ export function VerificationBanner() {
         tone="red"
         icon="alert-circle-outline"
         title="Your documents were not accepted"
-        text="Your profile says why."
+        text="See why, and send them again."
         action={{ label: "Send again", onPress: open }}
         isTall
       />

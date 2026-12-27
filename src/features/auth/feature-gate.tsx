@@ -34,7 +34,7 @@ export function FeatureGate({ feature, permission, title, children }: FeatureGat
         tone="blue"
         title={me.verification === "verified" ? "Not available to you" : "Verification needed"}
         text={text}
-        action={label ? { label, onPress: () => router.push(links.profile) } : undefined}
+        action={label ? { label, onPress: () => router.push(links.verification) } : undefined}
       />
     </Page>
   );

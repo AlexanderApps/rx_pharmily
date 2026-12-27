@@ -1,6 +1,7 @@
 // Sections outside the sidebar, by the first part of their address.
 const TITLES: Record<string, string> = {
-  profile: "My profile",
+  "cover-letters": "Cover letters",
+  "price-lists": "Price lists",
   facilities: "Facilities",
   organizations: "Organizations",
   history: "History",

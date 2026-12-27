@@ -1,6 +1,7 @@
 import type { Href } from "expo-router";
 import { ScrollView, View } from "react-native";
 import { useMe } from "@/features/auth/me";
+import { professionName, verifiedName } from "@/features/profile/words";
 import { APP_VERSION } from "@/lib/app-version";
 import { useFrame } from "@/shared/layout/frame-context";
 import { Page } from "@/shared/layout/page";
@@ -14,7 +15,7 @@ import { VerificationBanner } from "./verification-banner";
 export function AccountScreen() {
   const me = useMe();
   const { person, links, onSignOut } = useFrame();
-  const about = [me.profession, me.facilities[0]?.name].filter(Boolean).join(", ") || me.email;
+  const about = [professionName(me.profession), me.facilities[0]?.name].filter(Boolean).join(", ") || me.email;
   return (
     <Page isTab title="Account" subtitle="Your profile, history and settings">
       <ScrollView contentContainerClassName="gap-5 p-4 pb-8 web:md:w-full web:md:max-w-[640px] web:md:self-center web:md:p-6">
@@ -29,7 +30,7 @@ export function AccountScreen() {
                 {about}
               </Text>
               {me.verification === "verified" ? (
-                <Verified label={me.profession ? `Verified ${me.profession.toLowerCase()}` : "Verified"} />
+                <Verified label={verifiedName(me.profession)} />
               ) : null}
             </View>
           </View>

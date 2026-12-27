@@ -104,10 +104,10 @@ export const STATUS_WORDS = {
     closed,
   } satisfies Record<ShownAdStatus, StatusWord>,
   kyc: {
-    unverified: idle("Not started", "circle-outline"),
-    pending: waiting(),
+    unverified: idle("Not verified", "circle-outline"),
+    pending: waiting("Being checked"),
     verified: good("Verified", "shield-check-outline"),
-    rejected: bad("Rejected"),
+    rejected: bad("Not accepted"),
   } satisfies Record<KycStatus, StatusWord>,
 };
 

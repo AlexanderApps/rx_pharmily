@@ -1,0 +1,81 @@
+import { PROFESSION_OPTIONS, ROLE_OPTIONS, TITLE_OPTIONS } from "@/features/profile/words";
+import { checkPhoneNumber } from "@/shared/utils/phone-number";
+import type { Option } from "@/shared/ui/options";
+import type { ProfileUpdateEntityType } from "./types/profile-update.types";
+
+/** What an admin checked, and has to look at again before it changes. The names are the ones the admins' screens know. */
+export interface CheckedField {
+  key: string;
+  label: string;
+  kind: "text" | "phone" | "email" | "choice" | "region" | "facilityTypes";
+  options?: Option[];
+}
+
+const options = (...names: string[]): Option[] => names.map((name) => ({ value: name, label: name }));
+
+const PLACE: CheckedField[] = [
+  { key: "location", label: "Ghana Post GPS", kind: "text" },
+  { key: "region", label: "Region", kind: "region" },
+  { key: "address", label: "Address", kind: "text" },
+  { key: "phone", label: "Phone", kind: "phone" },
+  { key: "email", label: "Email", kind: "email" },
+];
+
+export const CHECKED_FIELDS: Record<ProfileUpdateEntityType, CheckedField[]> = {
+  user: [
+    { key: "fullName", label: "Full name", kind: "text" },
+    { key: "title", label: "Title", kind: "choice", options: TITLE_OPTIONS },
+    { key: "profession", label: "Profession", kind: "choice", options: PROFESSION_OPTIONS },
+    { key: "licenseNumber", label: "Licence number", kind: "text" },
+    { key: "role", label: "Role", kind: "choice", options: ROLE_OPTIONS },
+    { key: "phone", label: "Phone", kind: "phone" },
+  ],
+  facility: [
+    { key: "name", label: "Name", kind: "text" },
+    { key: "type", label: "Type", kind: "facilityTypes" },
+    { key: "registrationNumber", label: "Registration number", kind: "text" },
+    ...PLACE,
+  ],
+  organization: [
+    { key: "name", label: "Name", kind: "text" },
+    {
+      key: "type",
+      label: "Type",
+      kind: "choice",
+      options: options("Pharmacy Chain", "Healthcare Group", "Distributor Network", "Other"),
+    },
+    ...PLACE,
+  ],
+};
+
+export type Values = Record<string, string>;
+
+/** The ones that are different now. */
+export function changesOf(now: Values, wanted: Values): Values {
+  return Object.fromEntries(
+    Object.entries(wanted)
+      .map(([key, value]) => [key, value.trim()])
+      .filter(([key, value]) => value !== (now[key] ?? "")),
+  );
+}
+
+/** A phone number is proved with a code afterwards. Everything else needs a document that shows it. */
+export const needsDocument = (changes: Values): boolean => Object.keys(changes).some((key) => key !== "phone");
+
+/** What is still wrong, by field. "document" and "all" are not fields. */
+export function problemsOf(fields: CheckedField[], changes: Values, documents: number): Values {
+  const problems: Values = {};
+  if (!Object.keys(changes).length) return { all: "Change something first." };
+  for (const { key, label, kind } of fields) {
+    const value = changes[key];
+    if (value === undefined) continue;
+    if ((key === "fullName" || key === "name") && !value) problems[key] = `${label} can't be empty.`;
+    if (kind === "phone" && value) {
+      const { error } = checkPhoneNumber(value);
+      if (error) problems[key] = error;
+    }
+    if (kind === "email" && value && !/^\S+@\S+\.\S+$/.test(value)) problems[key] = "Check the email address.";
+  }
+  if (needsDocument(changes) && !documents) problems.document = "Add a photo of something that shows it.";
+  return problems;
+}

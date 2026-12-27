@@ -26,7 +26,7 @@ export interface FrameValue {
   notices: { items: Notice[]; newCount: number; onReadAll: () => void };
   search: SearchState;
   onSignOut: () => void;
-  links: Record<"home" | "apps" | "account" | "chat" | "notices" | "search" | "profile" | "facilities" | "history" | "settings", Href>;
+  links: Record<"home" | "apps" | "account" | "chat" | "notices" | "search" | "profile" | "verification" | "facilities" | "history" | "settings", Href>;
 }
 
 export const FRAME_LINKS: FrameValue["links"] = Object.fromEntries(
@@ -38,6 +38,7 @@ export const FRAME_LINKS: FrameValue["links"] = Object.fromEntries(
     notices: "/notifications",
     search: "/search",
     profile: "/profile",
+    verification: "/verification",
     facilities: "/facilities",
     history: "/history",
     settings: "/settings",
