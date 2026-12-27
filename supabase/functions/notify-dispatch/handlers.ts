@@ -222,11 +222,26 @@ async function handleJobs(payload: WebhookPayload) {
   if (payload.type !== "INSERT") return;
   const record = payload.record!;
 
+  // company_name is only filled in for an employer that isn't registered here.
+  // The others are found through the facility or organization the job is for.
+  let company: string | null = record.company_name;
+  const [table, employerId] = record.facility_id
+    ? ["facilities", record.facility_id]
+    : ["organizations", record.organization_id];
+  if (!company && employerId) {
+    const { data: employer } = await supabaseAdmin
+      .from(table)
+      .select("name")
+      .eq("id", employerId)
+      .single();
+    company = employer?.name ?? null;
+  }
+
   await insertBroadcastNotification(
     record.posted_by,
     "jobs_new_entry",
     "New job posted",
-    `${record.company_name} posted "${record.title}".`,
+    `${company ?? "An employer"} posted "${record.title}".`,
     { pathname: "/jobs/job-market-details", params: { id: record.id } },
   );
 }
