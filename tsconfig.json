@@ -21,7 +21,6 @@
   ],
   "exclude": [
     "node_modules",
-    "supabase/functions",
-    "src/app/index_old.tsx"
+    "supabase/functions"
   ]
 }

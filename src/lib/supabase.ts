@@ -23,6 +23,9 @@ if (!supabaseUrl || !supabaseAnonKey) {
   );
 }
 
+// Said once, so nobody tries things out in the live database by mistake.
+if (__DEV__ && process.env.NODE_ENV !== "test") console.info(`[data] ${/127\.0\.0\.1|localhost/.test(supabaseUrl) ? "local test database" : "LIVE database"}`);
+
 // Expo Router's web build renders once on the server (Node.js — no
 // window, no localStorage, no real user session to speak of) before
 // hydrating in the actual browser. AsyncStorage's web implementation
