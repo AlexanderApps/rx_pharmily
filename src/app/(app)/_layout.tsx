@@ -13,6 +13,7 @@ export default function AppLayout() {
           <Stack.Screen name="mediscope/record" dangerouslySingular={() => "mediscope"} />
           <Stack.Screen name="donations/record" dangerouslySingular={() => "donations"} />
           <Stack.Screen name="jobs/record" dangerouslySingular={() => "jobs"} />
+          <Stack.Screen name="ads/record" dangerouslySingular={() => "ads"} />
         </Stack>
       </SignedInFrame>
     </SignedInGate>

@@ -1,4 +1,4 @@
-import type { AdStatus } from "@/features/ads/types/ads.types";
+import type { ShownAdStatus } from "@/features/ads/types/ads.types";
 import type { DonationStatus } from "@/features/donations/types/donation.types";
 import type { MediscopeStatus } from "@/features/mediscope/types/mediscope.types";
 import type { KycStatus } from "@/features/profile/types/profile.types";
@@ -92,14 +92,17 @@ export const STATUS_WORDS = {
     expired,
   } satisfies Record<ShownJobStatus, StatusWord>,
   ad: {
-    pending: waiting(),
+    unpaid: word("To pay", "amber", "cash-clock"),
+    unpayable: bad("Payment cancelled", "cash-remove"),
+    pending: waiting("In review"),
     approved: good("Live"),
     inactive: idle("Paused", "pause-circle-outline"),
     suspended: bad("Suspended", "alert-circle-outline"),
     banned: bad("Banned", "cancel"),
-    rejected: bad("Rejected"),
+    rejected: bad("Not approved"),
+    ended: idle("Ended", "clock-check-outline"),
     closed,
-  } satisfies Record<AdStatus, StatusWord>,
+  } satisfies Record<ShownAdStatus, StatusWord>,
   kyc: {
     unverified: idle("Not started", "circle-outline"),
     pending: waiting(),

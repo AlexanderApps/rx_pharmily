@@ -47,7 +47,7 @@ interface ProfileRow {
 }
 
 /** The permissions this app asks about. The database has more, and checks them itself. */
-export type Permission = "rxrfq.create" | "rxrfq.respond" | "mediscope.create" | "mediscope.respond" | "donations.create" | "donations.claim" | "jobs.post" | "jobs.apply" | "print.export";
+export type Permission = "rxrfq.create" | "rxrfq.respond" | "mediscope.create" | "mediscope.respond" | "donations.create" | "donations.claim" | "jobs.post" | "jobs.apply" | "ads.create" | "print.export";
 
 interface FeatureRow {
   feature: string;

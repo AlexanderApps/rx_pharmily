@@ -9,6 +9,20 @@ interface SettingRow {
   value: unknown;
 }
 
+/** Where people send the money for an ad. */
+export interface AdPayment {
+  number: string;
+  name: string;
+}
+
+// No real number starts like this, so nobody can pay to it by mistake.
+const NO_NUMBER_YET: AdPayment = { number: "000 000 0000", name: "RxPharmily" };
+
+export function toAdPayment(value: unknown): AdPayment {
+  const { number, name } = (typeof value === "object" && value !== null ? value : {}) as Partial<AdPayment>;
+  return number && name ? { number: String(number), name: String(name) } : NO_NUMBER_YET;
+}
+
 /** What a superadmin sets for everyone. A missing setting falls back to the same value the database starts with. */
 export function useAppSettings(enabled = true) {
   return useQuery({
@@ -21,6 +35,7 @@ export function useAppSettings(enabled = true) {
     refetchInterval: 60 * 60_000,
     enabled,
     select: (settings) => ({
+      adPayment: toAdPayment(settings.ad_payment),
       minimumVersion: typeof settings.minimum_app_version === "string" ? settings.minimum_app_version : "0.0.0",
     }),
   });

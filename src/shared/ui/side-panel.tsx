@@ -30,7 +30,7 @@ export function SidePanel({ code, title, onClose, tools, footer, children }: Sid
         {tools}
         <IconButton icon="close" label="Close" onPress={onClose} />
       </View>
-      <ScrollView key={code} className="flex-1" contentContainerClassName="gap-4 px-5 py-3">
+      <ScrollView key={`${code} ${title}`} className="flex-1" contentContainerClassName="gap-4 px-5 py-3">
         {children}
       </ScrollView>
       {footer ? <View className="border-t border-line px-5 py-3">{footer}</View> : null}

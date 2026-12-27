@@ -17,6 +17,8 @@ export interface PanelView {
   title: string;
   /** Under the code on a phone: "Posted 2 hours ago". */
   when?: string;
+  /** The title is a sentence that the body shows in full on a phone, so the code goes on top there. */
+  isTitleInBody?: boolean;
   /** The main button goes to the bottom, small ones beside the title. */
   actions: PageAction[];
   body: ReactNode;
@@ -54,8 +56,8 @@ export function BrowseAndPanel({ page, filters, search, tools, views, children, 
   if (isPhone && panel) {
     return (
       <Page
-        title={panel.title}
-        subtitle={panel.when ? `${panel.code} · ${panel.when}` : panel.code}
+        title={panel.isTitleInBody ? panel.code : panel.title}
+        subtitle={panel.isTitleInBody ? panel.when : panel.when ? `${panel.code} · ${panel.when}` : panel.code}
         back={{ label: page.title, href: page.back?.href ?? "/" }}
         actions={panel.actions}
       >
@@ -90,7 +92,7 @@ export function BrowseAndPanel({ page, filters, search, tools, views, children, 
         </View>
         {panel ? (
           <SidePanel
-            code={panel.code}
+            code={panel.isTitleInBody && panel.when ? `${panel.code} · ${panel.when}` : panel.code}
             title={panel.title}
             onClose={onClosePanel}
             tools={<PanelTools code={panel.code} actions={actionsFor("pc", panel.actions).filter(isSmall)} />}

@@ -27,6 +27,12 @@ export type AdStatus =
   | "inactive" // was live, temporarily paused by its own owner
   | "closed"; // permanently closed by its own owner
 
+/**
+ * What people see. One that waits is either still to be paid or with an admin, and a live
+ * one whose days are over has ended. The database has no word for those.
+ */
+export type ShownAdStatus = AdStatus | "unpaid" | "unpayable" | "ended";
+
 export type AdReportStatus = "open" | "dismissed";
 
 export interface AdReport {
