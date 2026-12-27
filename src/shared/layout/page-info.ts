@@ -24,6 +24,8 @@ export interface PageAction {
   onPhone?: "header" | "bar" | "floating";
   /** Why it can't be used yet: "Only a facility admin can award". */
   lockedReason?: string;
+  /** For one that has its own place on the other kind of screen. */
+  only?: "phone" | "pc";
   /** For one that stays on, such as a bookmark. */
   isOn?: boolean;
 }
@@ -42,6 +44,10 @@ export interface PageInfo {
 }
 
 export const toMenuItem = ({ label, icon, onPress, isDanger }: PageAction) => ({ label, icon, onPress, isDanger });
+
+/** The actions for this kind of screen. */
+export const actionsFor = (screen: "phone" | "pc", actions: PageAction[] = []) =>
+  actions.filter(({ only }) => !only || only === screen);
 
 export const phonePlace = ({ kind, onPhone }: PageAction) =>
   onPhone ?? (kind === "main" || kind === "danger" ? "bar" : "header");

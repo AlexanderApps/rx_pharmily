@@ -1,6 +1,8 @@
+import type { Mine } from "@/features/auth/mine";
+import { changeRow } from "@/lib/change-rows";
 import { run } from "@/lib/run";
 import { supabase } from "@/lib/supabase";
-import { change, OWN_QUOTE_COLUMNS, toQuote, type Mine, type QuoteListItem, type QuoteRow } from "../api";
+import { OWN_QUOTE_COLUMNS, toQuote, type QuoteListItem, type QuoteRow } from "../api";
 import type { RxRfqAdditionalCostType } from "../types/rxrfqs.types";
 
 export interface QuotedItem {
@@ -160,7 +162,8 @@ export async function fetchPastAwards({ facilityIds }: Mine, signal: AbortSignal
  * cancelled in the meantime, by a colleague for example.
  */
 export async function awardQuote(requestId: string, quoteId: string): Promise<void> {
-  await change(
+  await changeRow(
+    "rxrfqs",
     "award",
     requestId,
     { status: "awarded", awarded_vendor_id: quoteId, award_date: new Date().toISOString() },

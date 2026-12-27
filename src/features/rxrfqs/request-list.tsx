@@ -1,26 +1,25 @@
 import type { Href } from "expo-router";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { View } from "react-native";
+import { useMine } from "@/features/auth/mine";
 import { useNames } from "@/features/reference-data/api";
 import { useDebounced } from "@/shared/hooks/use-debounced";
 import { usePagedList } from "@/shared/hooks/use-paged-list";
 import { FilterButton } from "@/shared/ui/filter-button";
 import { FilterGroup } from "@/shared/ui/filter-group";
 import { FiltersInUse } from "@/shared/ui/filters-in-use";
+import { ListHead, noMatch, StatusFilter } from "@/shared/ui/list-head";
 import { ListRow } from "@/shared/ui/list-row";
 import { PagedListView } from "@/shared/ui/paged-list-view";
 import { SearchField } from "@/shared/ui/search-field";
-import type { StateViewProps } from "@/shared/ui/state-view";
 import { StatusTag } from "@/shared/ui/status-tag";
 import { STATUS_WORDS } from "@/shared/ui/status-words";
 import { Tag } from "@/shared/ui/tag";
-import { ViewTabs } from "@/shared/ui/view-tabs";
 import { formatCurrency } from "@/shared/utils/format";
-import { formatShortDate, formatTime } from "@/shared/utils/format-date";
-import { timeLeft } from "@/shared/utils/time-left";
-import { fetchMarket, fetchMyQuotes, fetchMyRequests, rxRfqKeys, type MarketFilters, type RxRfqListItem } from "./api";
+import { formatShortDate } from "@/shared/utils/format-date";
+import { closesIn } from "@/shared/utils/time-left";
+import { fetchMarket, fetchMyQuotes, fetchMyRequests, rxRfqKeys, type MarketFilters } from "./api";
 import type { RxRfqResponseStatusType, RxRfqStatusType } from "./types/rxrfqs.types";
-import { useMine } from "./use-mine";
 
 export type RequestView = "market" | "mine" | "quotes";
 
@@ -47,36 +46,10 @@ export function RequestList(props: ListProps) {
   return <Market {...props} />;
 }
 
-function Head({ view, onView, search, filters }: Pick<ListProps, "view" | "onView"> & { search: ReactNode; filters: ReactNode }) {
-  return (
-    <View className="gap-3 px-4 py-3 web:md:flex-col-reverse web:md:border-b web:md:border-line web:md:px-3">
-      <View className="flex-row items-center gap-2.5">
-        <View className="min-w-0 flex-1">{search}</View>
-        {filters}
-      </View>
-      <ViewTabs label="Show" views={REQUEST_VIEWS} value={view} onChange={onView} />
-    </View>
-  );
-}
-
 const hrefOf = (view: RequestView, id: string) =>
   `/rfqs/record?id=${id}${view === "market" ? "" : `&view=${view}`}` as Href;
 
 const items = (count: number) => `${count} ${count === 1 ? "item" : "items"}`;
-
-const noMatch = (onClear: () => void, what = "requests"): StateViewProps => ({
-  icon: "filter-remove-outline",
-  title: `No ${what} match`,
-  text: "Try fewer words, or other filters.",
-  action: { label: "Clear all", kind: "outline", onPress: onClear },
-});
-
-/** "Tomorrow, 5 pm" while it is close, then the date. */
-function closes({ deadline }: Pick<RxRfqListItem, "deadline">) {
-  const { state, title } = timeLeft(deadline);
-  const day = state === "soon" ? (title.includes("today") ? "Today" : "Tomorrow") : null;
-  return { end: day ? `${day}, ${formatTime(deadline)}` : formatShortDate(deadline), isSoon: state === "soon" };
-}
 
 function Market({ view, onView, openId }: ListProps) {
   const [text, setText] = useState("");
@@ -100,7 +73,8 @@ function Market({ view, onView, openId }: ListProps) {
 
   return (
     <>
-      <Head
+      <ListHead
+        views={REQUEST_VIEWS}
         view={view}
         onView={onView}
         search={<SearchField label="Search medicine or facility" value={text} onChange={setText} />}
@@ -142,7 +116,7 @@ function Market({ view, onView, openId }: ListProps) {
         hasFloatingButton
         empty={
           search || chosen.length
-            ? noMatch(clear)
+            ? noMatch("requests", clear)
             : { icon: "file-document-outline", title: "No open requests", text: "New ones show here as facilities post them." }
         }
         renderItem={(row) => (
@@ -150,7 +124,7 @@ function Market({ view, onView, openId }: ListProps) {
             top={row.code}
             title={row.title}
             note={`${row.facilityName} · ${items(row.itemCount)}`}
-            {...closes(row)}
+            {...closesIn(row.deadline)}
             isSelected={row.id === openId}
             href={hrefOf(view, row.id)}
           />
@@ -163,34 +137,6 @@ function Market({ view, onView, openId }: ListProps) {
 const REQUEST_STATUSES: RxRfqStatusType[] = ["draft", "published", "expired", "closed", "awarded", "cancelled"];
 const QUOTE_STATUSES: RxRfqResponseStatusType[] = ["submitted", "underReview", "accepted", "rejected"];
 
-/** People tick the word they see. The database gets its own name for it. */
-function StatusFilter<T extends string>({
-  statuses,
-  words,
-  chosen,
-  onChange,
-}: {
-  statuses: T[];
-  words: Record<T, { label: string }>;
-  chosen: T[];
-  onChange: (chosen: T[]) => void;
-}) {
-  return (
-    <FilterButton
-      count={chosen.length}
-      onClear={() => onChange([])}
-      body={
-        <FilterGroup
-          label="Status"
-          options={statuses.map((status) => words[status].label)}
-          chosen={chosen.map((status) => words[status].label)}
-          onChange={(labels) => onChange(statuses.filter((status) => labels.includes(words[status].label)))}
-        />
-      }
-    />
-  );
-}
-
 function MyRequests({ view, onView, openId, onNew }: ListProps) {
   const mine = useMine();
   const [text, setText] = useState("");
@@ -201,7 +147,8 @@ function MyRequests({ view, onView, openId, onNew }: ListProps) {
   );
   return (
     <>
-      <Head
+      <ListHead
+        views={REQUEST_VIEWS}
         view={view}
         onView={onView}
         search={<SearchField label="Search my requests" value={text} onChange={setText} />}
@@ -215,7 +162,7 @@ function MyRequests({ view, onView, openId, onNew }: ListProps) {
         hasFloatingButton
         empty={
           search || statuses.length
-            ? noMatch(() => {
+            ? noMatch("requests", () => {
                 setText("");
                 setStatuses([]);
               })
@@ -234,7 +181,7 @@ function MyRequests({ view, onView, openId, onNew }: ListProps) {
             note={[
               items(row.itemCount),
               row.status === "draft" ? null : `${row.quoteCount} ${row.quoteCount === 1 ? "quote" : "quotes"}`,
-              row.status === "published" && !row.isRemoved ? `closes ${closes(row).end.replace(/^T/, "t")}` : null,
+              row.status === "published" && !row.isRemoved ? `closes ${closesIn(row.deadline).end.replace(/^T/, "t")}` : null,
             ]
               .filter(Boolean)
               .join(" · ")}
@@ -264,7 +211,8 @@ function MyQuotes({ view, onView, openId }: ListProps) {
   );
   return (
     <>
-      <Head
+      <ListHead
+        views={REQUEST_VIEWS}
         view={view}
         onView={onView}
         search={<SearchField label="Search my quotes" value={text} onChange={setText} />}
@@ -275,12 +223,13 @@ function MyQuotes({ view, onView, openId }: ListProps) {
       <PagedListView
         list={list}
         keyOf={(row) => row.id}
+        hasFloatingButton
         empty={
           search || statuses.length
-            ? noMatch(() => {
+            ? noMatch("quotes", () => {
                 setText("");
                 setStatuses([]);
-              }, "quotes")
+              })
             : {
                 icon: "send-outline",
                 tone: "blue",

@@ -1,6 +1,6 @@
+import { isMine } from "@/features/auth/mine";
 import {
   extendDeadline,
-  isMine,
   setStatus,
   shownStatus,
   statusFilter,

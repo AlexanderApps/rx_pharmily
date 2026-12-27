@@ -1,8 +1,8 @@
 import dayjs from "dayjs";
+import type { AudienceRule, AudienceScope } from "@/features/audience/audience";
 import type { Medicine } from "@/features/catalog/api";
 import { newId } from "@/shared/utils/new-id";
 import type { RxRfqRecord } from "./api";
-import type { RxRfqVisibilityRuleType, RxRfqVisibilityScope } from "./types/rxrfqs.types";
 
 export interface DraftItem {
   id: string;
@@ -13,14 +13,6 @@ export interface DraftItem {
   unit: string;
   allowsAlternatives: boolean;
   note: string;
-}
-
-export interface DraftRule {
-  id: string;
-  type: RxRfqVisibilityRuleType;
-  /** The region, the kind of facility, or the name of the one facility. */
-  value: string;
-  facilityId: string | null;
 }
 
 /** An RxRFQ while it is being written. */
@@ -37,8 +29,8 @@ export interface Draft {
   incoterms: string;
   terms: string;
   note: string;
-  scope: RxRfqVisibilityScope;
-  rules: DraftRule[];
+  scope: AudienceScope;
+  rules: AudienceRule[];
   items: DraftItem[];
 }
 
@@ -84,7 +76,7 @@ export function draftOf(request: RxRfqRecord): Draft {
     terms: request.terms,
     note: request.note,
     scope: request.scope,
-    rules: request.rules.map(({ id, type, value, facilityId }) => ({ id, type, value, facilityId })),
+    rules: request.rules,
     items: request.items.map((item) => ({
       id: item.id,
       medicineId: item.medicineId,

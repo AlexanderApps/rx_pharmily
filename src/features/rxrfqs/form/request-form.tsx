@@ -27,7 +27,7 @@ const LIST = { label: "RxRFQs", href: "/rfqs" as Href };
 /** A new RxRFQ, or a draft to go on with. */
 export function RequestForm({ start, isFromServer }: { start: Draft; isFromServer: boolean }) {
   const form = useDraft(start, isFromServer);
-  const { draft, change, errors, isSaved, isChanged } = form;
+  const { draft, isSaved, isChanged } = form;
 
   return (
     <FormPage
@@ -49,7 +49,7 @@ export function RequestForm({ start, isFromServer }: { start: Draft; isFromServe
       }}
       aside={
         <>
-          <WhoSeesIt draft={draft} onChange={change} error={errors.rules} />
+          <WhoSeesIt {...form} />
           <BeforeYouPublish draft={draft} />
         </>
       }

@@ -3,13 +3,13 @@ import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { FeatureGate } from "@/features/auth/feature-gate";
 import { can, useMe } from "@/features/auth/me";
+import { isMine, useMine } from "@/features/auth/mine";
 import { toAppError } from "@/lib/app-error";
 import { Page } from "@/shared/layout/page";
 import { RecordSkeleton } from "@/shared/ui/skeleton";
 import { ErrorView, StateView } from "@/shared/ui/state-view";
-import { fetchRxRfq, isMine, rxRfqKeys } from "../api";
+import { fetchRxRfq, rxRfqKeys } from "../api";
 import { draftOf, newDraft } from "../draft";
-import { useMine } from "../use-mine";
 import { RequestForm } from "./request-form";
 
 /** /rfqs/new starts an RxRFQ, and /rfqs/new?id= goes on with a saved draft. */

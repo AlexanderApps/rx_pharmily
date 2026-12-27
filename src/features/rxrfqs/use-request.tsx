@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, type Href } from "expo-router";
 import type { ReactNode } from "react";
 import { can, useMe } from "@/features/auth/me";
+import { isMine, useMine } from "@/features/auth/mine";
 import { useBookmark } from "@/features/bookmarks/use-bookmark";
 import { toAppError } from "@/lib/app-error";
 import { confirm } from "@/shared/hooks/use-confirm";
@@ -21,7 +22,6 @@ import { timeAgoInText } from "@/shared/utils/time-ago";
 import { timeLeft } from "@/shared/utils/time-left";
 import {
   fetchRxRfq,
-  isMine,
   rxRfqKeys,
   setStatus,
   type QuoteListItem,
@@ -33,7 +33,6 @@ import { fetchQuotes, type QuoteRecord } from "./quotes/api";
 import { publishQuestion } from "./publish-question";
 import { QuotesReceived } from "./quotes-received";
 import { RequestBody, RequestFacts } from "./request-body";
-import { useMine } from "./use-mine";
 import { requestHtml } from "./utils/request-pdf";
 
 interface OpenRequest {

@@ -5,7 +5,7 @@ import { MenuButton } from "@/shared/ui/menu-button";
 import { StateView, type StateViewProps } from "@/shared/ui/state-view";
 import { Text } from "@/shared/ui/text";
 import { Page } from "./page";
-import { toMenuItem, type PageAction, type PageInfo } from "./page-info";
+import { actionsFor, toMenuItem, type PageAction, type PageInfo } from "./page-info";
 import { useLayout } from "./use-layout";
 
 export interface RecordView {
@@ -86,7 +86,7 @@ export function ListAndRecord(props: ListAndRecordProps) {
     );
   }
 
-  const main = record?.actions?.filter(isMain) ?? [];
+  const main = actionsFor("pc", record?.actions).filter(isMain);
   const own = (page.actions ?? []).map((action) =>
     // One blue button per page, and the open record's comes first.
     main.length && action.kind === "main" ? { ...action, kind: "outline" as const } : action,
@@ -135,8 +135,8 @@ const isMain = (action: PageAction) => action.kind === "main" || action.kind ===
 
 /** On a PC the small buttons stand with the record, and its main one in the top bar. */
 function RecordHead({ record }: { record: RecordView }) {
-  const { code, title, place, status, actions = [] } = record;
-  const small = actions.filter((action) => !isMain(action));
+  const { code, title, place, status } = record;
+  const small = actionsFor("pc", record.actions).filter((action) => !isMain(action));
   const menu = small.filter((action) => action.kind === "menu");
   return (
     <View className="flex-row items-start gap-2">

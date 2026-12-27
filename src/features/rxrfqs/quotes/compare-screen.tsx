@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { FeatureGate } from "@/features/auth/feature-gate";
 import { can, useMe } from "@/features/auth/me";
+import { isMine, useMine } from "@/features/auth/mine";
 import { toAppError } from "@/lib/app-error";
 import { OnLarge, OnPhone } from "@/shared/layout/on-size";
 import { Page } from "@/shared/layout/page";
@@ -15,9 +16,8 @@ import { Text } from "@/shared/ui/text";
 import { TimeLeftBanner } from "@/shared/ui/time-left-banner";
 import { ViewTabs } from "@/shared/ui/view-tabs";
 import { printOrExportPdf } from "@/shared/utils/pdf";
-import { fetchRxRfq, isMine, rxRfqKeys, type RxRfqRecord } from "../api";
+import { fetchRxRfq, rxRfqKeys, type RxRfqRecord } from "../api";
 import { useExtendDeadline } from "../extend-deadline";
-import { useMine } from "../use-mine";
 import { requestHtml } from "../utils/request-pdf";
 import { fetchQuotes, fetchPastAwards, type QuoteRecord } from "./api";
 import { CompareTable } from "./compare-table";
@@ -114,7 +114,7 @@ function Compare({ request, quotes }: { request: RxRfqRecord; quotes: QuoteRecor
         status: <StatusTag of="rxrfq" value={request.status} />,
         actions: [
           ...(isOpen && request.status !== "closed"
-            ? [{ label: "Extend deadline", icon: "clock-plus-outline", onPress: extending.ask } as const]
+            ? [{ label: "Extend deadline", icon: "clock-plus-outline", only: "pc", onPress: extending.ask } as const]
             : []),
           ...(can(me, "print.export")
             ? [

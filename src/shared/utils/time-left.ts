@@ -31,3 +31,10 @@ export function timeLeft(deadline: Date | string, now: Date = new Date()): TimeL
   }
   return { state: "open", title: `Closes ${formatShortDate(end.toDate(), now)}, ${at}.`, text: `${count(days, "day")} left` };
 }
+
+/** For the end of a row: "Tomorrow, 5 pm" while it is close, then the date. */
+export function closesIn(deadline: Date | string, now: Date = new Date()): { end: string; isSoon: boolean } {
+  const { state, title } = timeLeft(deadline, now);
+  if (state !== "soon") return { end: formatShortDate(deadline, now), isSoon: false };
+  return { end: `${title.includes("today") ? "Today" : "Tomorrow"}, ${formatTime(deadline)}`, isSoon: true };
+}

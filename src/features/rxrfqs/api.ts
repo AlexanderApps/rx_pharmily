@@ -1,10 +1,19 @@
-import { AppError } from "@/lib/app-error";
+import {
+  AUDIENCE_COLUMNS,
+  audienceRows,
+  toAudienceRule,
+  type AudienceRow,
+  type AudienceRule,
+  type AudienceScope,
+} from "@/features/audience/audience";
+import { mineFilter, type Mine } from "@/features/auth/mine";
+import { addRow, changeRow, replaceRows } from "@/lib/change-rows";
 import { olderThan, PAGE_SIZE, toPage, type Cursor, type Page } from "@/lib/pages";
 import { run } from "@/lib/run";
 import { supabase } from "@/lib/supabase";
 import { searchPattern } from "@/shared/utils/search-text";
 import type { Draft } from "./draft";
-import type { RxRfqResponseStatusType, RxRfqStatusType, RxRfqVisibilityRuleType, RxRfqVisibilityScope } from "./types/rxrfqs.types";
+import type { RxRfqResponseStatusType, RxRfqStatusType } from "./types/rxrfqs.types";
 
 /** One request in a list. */
 export interface RxRfqListItem {
@@ -33,14 +42,6 @@ export interface RxRfqItemLine {
   comment: string | null;
 }
 
-export interface RxRfqRule {
-  id: string;
-  type: RxRfqVisibilityRuleType;
-  /** The region, the kind of facility, or the name of the one facility. */
-  value: string;
-  facilityId: string | null;
-}
-
 export interface RxRfqRecord extends RxRfqListItem {
   createdBy: string;
   publishedAt: string | null;
@@ -54,8 +55,8 @@ export interface RxRfqRecord extends RxRfqListItem {
   minShelfLifeMonths: number;
   isShelfLifeStrict: boolean;
   deliveryDate: string;
-  scope: RxRfqVisibilityScope;
-  rules: RxRfqRule[];
+  scope: AudienceScope;
+  rules: AudienceRule[];
   items: RxRfqItemLine[];
   awardedQuoteId: string | null;
   awardedAt: string | null;
@@ -85,12 +86,6 @@ export interface QuoteListItem {
 export interface MarketFilters {
   regions: string[];
   categories: string[];
-}
-
-/** Whose requests and quotes count as "mine": this person's, and those of their facilities. */
-export interface Mine {
-  userId: string;
-  facilityIds: string[];
 }
 
 const LONGEST_TITLE = 90;
@@ -213,13 +208,6 @@ export async function fetchMarket(
   const rows = await run<ListRow[]>("open requests", query.abortSignal(signal).overrideTypes<ListRow[], { merge: false }>());
   return toPage(rows, toListItem);
 }
-
-/** Theirs to manage: they asked, or a colleague did. The database lets the same people change it. */
-export const isMine = ({ userId, facilityIds }: Mine, createdBy: string, facilityId: string): boolean =>
-  createdBy === userId || facilityIds.includes(facilityId);
-
-const mineFilter = ({ userId, facilityIds }: Mine, facilityColumn: string) =>
-  [`created_by.eq.${userId}`, ...(facilityIds.length ? [`${facilityColumn}.in.(${facilityIds.join(",")})`] : [])].join(",");
 
 /** What this person and their facilities asked for, whatever became of it. */
 export async function fetchMyRequests(
@@ -352,7 +340,7 @@ interface RecordRow extends Omit<ListRow, "items"> {
   min_shelf_life_months: number;
   strict_min_shelf_life: boolean;
   delivery_date: string;
-  visibility_scope: RxRfqVisibilityScope;
+  visibility_scope: AudienceScope;
   awarded_vendor_id: string | null;
   award_date: string | null;
   removed_reason: string | null;
@@ -365,17 +353,10 @@ interface RecordRow extends Omit<ListRow, "items"> {
     product_id: string;
     product: { name: string } | null;
   }[];
-  rules: {
-    id: string;
-    rule_type: RxRfqVisibilityRuleType;
-    region: string | null;
-    facility_type: string | null;
-    facility_id: string | null;
-    facility: { name: string } | null;
-  }[];
+  rules: AudienceRow[];
 }
 
-const RECORD_COLUMNS = `${OWN_COLUMNS}, created_by, published_at, categories, terms_of_service, comment, incoterms, currency, min_shelf_life_months, strict_min_shelf_life, delivery_date, visibility_scope, awarded_vendor_id, award_date, removed_reason, facility:facilities!facility_id(name, location), items:rxrfq_items(id, quantity, uom, allow_alternatives, comment, product_id, product:products(name)), rules:rxrfq_visibility_rules(id, rule_type, region, facility_type, facility_id, facility:facilities!facility_id(name))`;
+const RECORD_COLUMNS = `${OWN_COLUMNS}, created_by, published_at, categories, terms_of_service, comment, incoterms, currency, min_shelf_life_months, strict_min_shelf_life, delivery_date, visibility_scope, awarded_vendor_id, award_date, removed_reason, facility:facilities!facility_id(name, location), items:rxrfq_items(id, quantity, uom, allow_alternatives, comment, product_id, product:products(name)), rules:rxrfq_visibility_rules(${AUDIENCE_COLUMNS})`;
 
 export function toRecord({ items, rules, ...row }: RecordRow): RxRfqRecord {
   const listItem = toListItem({ ...row, items: [{ count: items.length }] });
@@ -394,12 +375,7 @@ export function toRecord({ items, rules, ...row }: RecordRow): RxRfqRecord {
     isShelfLifeStrict: row.strict_min_shelf_life,
     deliveryDate: row.delivery_date,
     scope: row.visibility_scope,
-    rules: rules.map((rule) => ({
-      id: rule.id,
-      type: rule.rule_type,
-      value: rule.region ?? rule.facility_type ?? rule.facility?.name ?? "Facility not available",
-      facilityId: rule.facility_id,
-    })),
+    rules: rules.map(toAudienceRule),
     items: items.map((item) => ({
       id: item.id,
       medicineId: item.product_id,
@@ -432,16 +408,8 @@ export async function fetchRxRfq(id: string, signal: AbortSignal): Promise<RxRfq
 
 // --- Changing --------------------------------------------------------------------------
 
-/**
- * Saves a change to one request. The database answers "nothing changed" without an error
- * when someone isn't allowed to, so an empty answer counts as a refusal.
- */
-export async function change(label: string, id: string, values: Record<string, unknown>, onlyIf?: RxRfqStatusType[]): Promise<void> {
-  let update = supabase.from("rxrfqs").update(values).eq("id", id);
-  if (onlyIf) update = update.in("status", onlyIf);
-  const rows = await run<{ id: string }[]>(label, update.select("id"));
-  if (!rows.length) throw new AppError("not-allowed", `${label}: no row changed`);
-}
+const change = (label: string, id: string, values: Record<string, unknown>, onlyIf?: RxRfqStatusType[]) =>
+  changeRow("rxrfqs", label, id, values, onlyIf);
 
 export async function setStatus(
   request: Pick<RxRfqRecord, "id" | "publishedAt">,
@@ -483,23 +451,16 @@ export async function saveDraft(draft: Draft, userId: string, isNew: boolean): P
     visibility_scope: draft.scope,
     product_count: draft.items.length,
   };
-  const update = () => change("save draft", draft.id, values, ["draft"]);
-  if (isNew) {
-    try {
-      await run(
-        "new draft",
-        supabase
-          .from("rxrfqs")
-          .insert({ ...values, id: draft.id, code: `RFQ-${Date.now()}`, created_by: userId, status: "draft" }),
-      );
-    } catch (error) {
-      // It did arrive the first time; only the answer was lost.
-      if (!(error instanceof AppError) || !error.detail.includes("rxrfqs_pkey")) throw error;
-      await update();
-    }
-  } else {
-    await update();
-  }
+  const isAdded =
+    isNew &&
+    (await addRow("rxrfqs", "new draft", {
+      ...values,
+      id: draft.id,
+      code: `RFQ-${Date.now()}`,
+      created_by: userId,
+      status: "draft",
+    }));
+  if (!isAdded) await change("save draft", draft.id, values, ["draft"]);
 
   await replaceRows(
     "rxrfq_items",
@@ -519,23 +480,8 @@ export async function saveDraft(draft: Draft, userId: string, isNew: boolean): P
     "rxrfq_visibility_rules",
     "rxrfq_id",
     draft.id,
-    (draft.scope === "Restricted" ? draft.rules : []).map((rule) => ({
-      id: rule.id,
-      rxrfq_id: draft.id,
-      rule_type: rule.type,
-      region: rule.type === "Region" ? rule.value : null,
-      facility_type: rule.type === "Facility Type" ? rule.value : null,
-      facility_id: rule.facilityId,
-    })),
+    audienceRows(draft.scope, draft.rules).map((rule) => ({ ...rule, rxrfq_id: draft.id })),
   );
-}
-
-/** The rows that belong to one record, as they are now. New ones go in before old ones come out. */
-export async function replaceRows(table: string, parentColumn: string, parentId: string, rows: { id: string }[]) {
-  if (rows.length) await run(`save ${table}`, supabase.from(table).upsert(rows));
-  let old = supabase.from(table).delete().eq(parentColumn, parentId);
-  if (rows.length) old = old.not("id", "in", `(${rows.map((row) => row.id).join(",")})`);
-  await run(`clean up ${table}`, old);
 }
 
 export const rxRfqKeys = {

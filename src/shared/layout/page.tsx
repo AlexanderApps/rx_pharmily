@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { phonePlace, type PageInfo } from "./page-info";
+import { actionsFor, phonePlace, type PageInfo } from "./page-info";
 import { PageTitle } from "./page-title";
 import { PhoneBar, PhoneFloatingButton } from "./phone-bar";
 import { PhoneHeader } from "./phone-header";
@@ -24,20 +24,20 @@ export function Page({ isTab = false, phoneHeader, children, ...info }: PageProp
     return (
       <View className="flex-1">
         <PageTitle title={info.title} />
-        <TopBar {...info} />
+        <TopBar {...info} actions={actionsFor("pc", info.actions)} />
         <View role="main" className="min-h-0 flex-1">
           {children}
         </View>
       </View>
     );
   }
-  const actions = info.actions ?? [];
+  const actions = actionsFor("phone", info.actions);
   const floating = actions.find((action) => phonePlace(action) === "floating");
   return (
     <SafeAreaView className="flex-1 bg-page" edges={["top", "left", "right"]}>
       <PageTitle title={info.title} />
       <KeyboardAvoidingView className="flex-1" behavior="padding" enabled={Platform.OS !== "web"}>
-        <PhoneHeader {...info} isTab={isTab}>
+        <PhoneHeader {...info} actions={actions} isTab={isTab}>
           {phoneHeader}
         </PhoneHeader>
         <View role="main" className="min-h-0 flex-1">

@@ -1,7 +1,8 @@
 import { AppError } from "@/lib/app-error";
+import { addRow, changeRow, replaceRows } from "@/lib/change-rows";
 import { run } from "@/lib/run";
 import { supabase } from "@/lib/supabase";
-import { fetchRxRfq, replaceRows, type RxRfqRecord } from "../api";
+import { fetchRxRfq, type RxRfqRecord } from "../api";
 import { choicesOf, priceOf, stateOf, totalOf, totalsOf, type QuoteDraft } from "./quote-draft";
 
 /** The quote reached them without all of its items. Sending again finishes it. */
@@ -36,20 +37,14 @@ export async function sendQuote(draft: QuoteDraft, request: RxRfqRecord, userId:
     total_optional_costs: totals.optional,
     grand_total: totals.grand,
   };
-  try {
-    await run(
-      "send quote",
-      supabase.from("rxrfq_responses").insert({ ...values, id: draft.id, rxrfq_id: request.id, created_by: userId }),
-    );
-  } catch (error) {
-    // Sent before, and stopped halfway or without an answer. This brings it up to date.
-    if (!(error instanceof AppError) || !error.detail.includes("rxrfq_responses_pkey")) throw error;
-    const rows = await run<{ id: string }[]>(
-      "send quote again",
-      supabase.from("rxrfq_responses").update(values).eq("id", draft.id).select("id"),
-    );
-    if (!rows.length) throw new AppError("not-allowed", "send quote again: no row changed");
-  }
+  const isAdded = await addRow("rxrfq_responses", "send quote", {
+    ...values,
+    id: draft.id,
+    rxrfq_id: request.id,
+    created_by: userId,
+  });
+  // Sent before, and stopped halfway or without an answer. This brings it up to date.
+  if (!isAdded) await changeRow("rxrfq_responses", "send quote again", draft.id, values);
 
   try {
     await replaceRows(
