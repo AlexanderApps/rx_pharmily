@@ -13,7 +13,7 @@ it("knows every address the server sends", () => {
 it.each([
   ["/rfqs/rxrfq-details-screen", { id: "12" }, "/rfqs/record?id=12"],
   ["/profile/facility-profile", { id: "a b" }, "/facilities/record?id=a%20b"],
-  ["/formulary", null, "/formulary"],
+  ["/formulary", null, "/formulary?view=mine"],
   ["/somewhere/else", { id: "1" }, "/notifications"],
   [null, null, "/notifications"],
 ])("a notification for %s opens %s", (pathname, params, href) => {

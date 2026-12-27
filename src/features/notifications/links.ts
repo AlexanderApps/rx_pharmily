@@ -24,7 +24,8 @@ const PAGES: Record<string, string> = {
   "/help/question-details": "/help/question",
   "/rxlink/request-details": "/rxlink/record",
   "/admin/rxlink-requests": "/admin/rxlink",
-  "/formulary": "/formulary",
+  // Only sent about something they suggested.
+  "/formulary": "/formulary?view=mine",
   "/profile": "/profile",
   "/profile/user-profile": "/profile",
   "/profile/facility-profile": "/facilities/record",
