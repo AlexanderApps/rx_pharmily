@@ -512,11 +512,35 @@ async function handleConsultResponses(payload: WebhookPayload) {
 
   const { data: request, error: requestError } = await supabaseAdmin
     .from("consult_requests")
-    .select("id, subject, created_by")
+    .select("id, code, subject, created_by")
     .eq("id", record.request_id)
     .single();
   if (requestError || !request) {
     console.error("[notify-dispatch] handleConsultResponses: request lookup failed", requestError);
+    return;
+  }
+
+  // They wrote back. Whoever answered before goes on with it, and until then it is for every
+  // admin. "sender_id" comes with 20261230000300_people_and_admins_write_back.sql, and is
+  // empty for what an admin wrote before that.
+  if (record.sender_id && record.sender_id === request.created_by) {
+    const { data: earlier, error: earlierError } = await supabaseAdmin
+      .from("consult_responses")
+      .select("sender_id")
+      .eq("request_id", request.id)
+      .neq("sender_id", request.created_by);
+    if (earlierError) console.error("[notify-dispatch] handleConsultResponses: earlier answers lookup failed", earlierError);
+    const answeredBy = [...new Set((earlier ?? []).map((row: any) => row.sender_id as string))];
+    const title = "New message about advice";
+    const body = `There is a new message about request ${request.code}.`;
+    const link = { pathname: "/help/consult-details", params: { id: request.id, for: "admin" } };
+    if (!answeredBy.length) {
+      await notifyAdmins(record.sender_id, "help_new_entry", title, body, link);
+      return;
+    }
+    for (const adminId of answeredBy) {
+      await insertNotification(adminId, record.sender_id, "help_new_entry", title, body, link);
+    }
     return;
   }
 
