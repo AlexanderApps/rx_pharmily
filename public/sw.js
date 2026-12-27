@@ -19,7 +19,7 @@ self.addEventListener("push", (event) => {
   const options = {
     body: payload.body || "",
     icon: "/icon.png",
-    badge: "/icon.png",
+    badge: "/badge.png",
     data: payload.data || {}, // carries link.pathname/params through to the click handler below
     tag: payload.category, // same category replaces an unread, still-showing notification instead of stacking a duplicate
   };

@@ -24,9 +24,9 @@ export function Sidebar() {
         <Pressable
           role="link"
           aria-label="RxPharmily, home"
-          className={`h-16 flex-row items-center gap-3 ${isSmall ? "justify-center" : "pl-[22px]"}`}
+          className={`h-16 flex-row items-center gap-3 ${isSmall ? "justify-center" : "pl-[19px]"}`}
         >
-          <Logo size={30} />
+          <Logo size={36} />
           {isSmall ? null : <Text className="!text-[16px] font-bold">RxPharmily</Text>}
         </Pressable>
       </Link>

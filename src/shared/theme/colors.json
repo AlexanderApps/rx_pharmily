@@ -46,7 +46,8 @@
     "chat": "#0E7490",
     "chatTint": "#E1F3F8",
     "ad": "#4F46E5",
-    "adTint": "#ECEBFD"
+    "adTint": "#ECEBFD",
+    "capsule": "#F0640F"
   },
   "dark": {
     "page": "#0E1116",
@@ -95,7 +96,8 @@
     "chat": "#5CC8E6",
     "chatTint": "#0E2F3A",
     "ad": "#A5A0FF",
-    "adTint": "#24225A"
+    "adTint": "#24225A",
+    "capsule": "#FF9A4D"
   },
   "phoneLight": {
     "page": "#FFFFFF",

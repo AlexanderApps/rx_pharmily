@@ -20,7 +20,7 @@ export function MessageScreen({ action, children, ...state }: MessageScreenProps
       <PageTitle title={state.title} />
       <ScrollView role="main" contentContainerClassName="grow items-center justify-center gap-6 p-4">
         <View className="flex-row items-center gap-3">
-          <Logo size={34} />
+          <Logo size={40} />
           <Text className="!text-[18px] font-bold">RxPharmily</Text>
         </View>
         <View className="w-full max-w-[440px] web:md:rounded-2xl web:md:border web:md:border-line web:md:bg-surface">

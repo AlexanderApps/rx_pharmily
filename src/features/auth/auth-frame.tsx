@@ -103,7 +103,7 @@ function LargeAuth({ title, note, action, after, onBack, children }: AuthFramePr
     <View className="flex-1 flex-row">
       <View className="flex-1 web:lg:w-1/2 web:lg:flex-none">
         <View className="flex-row items-center gap-3 px-10 pt-10">
-          <Logo size={34} />
+          <Logo size={40} />
           <Text className="!text-[18px] font-bold">RxPharmily</Text>
         </View>
         <ScrollView role="main" contentContainerClassName="grow items-center justify-center px-10 py-8">
