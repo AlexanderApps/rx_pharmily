@@ -680,6 +680,52 @@ async function handleFacilityMembershipRequests(payload: WebhookPayload) {
   }
 }
 
+// Organization membership requests — the same, for an organization.
+async function handleOrganizationMembershipRequests(payload: WebhookPayload) {
+  const record = payload.record!;
+  const isNew = payload.type === "INSERT";
+  if (!isNew && (payload.type !== "UPDATE" || payload.old_record!.status !== "pending" || record.status === "pending")) {
+    return;
+  }
+
+  const { data: org } = await supabaseAdmin
+    .from("organizations")
+    .select("id, name, admin_user_id")
+    .eq("id", record.organization_id)
+    .single();
+  if (!org) return;
+  const link = { pathname: "/profile/organization-profile", params: { id: org.id } };
+
+  if (isNew) {
+    const { data: requester } = await supabaseAdmin
+      .from("profiles")
+      .select("full_name")
+      .eq("id", record.requested_by)
+      .single();
+    await insertNotification(
+      org.admin_user_id,
+      record.requested_by,
+      "facility_membership_request_received",
+      "New membership request",
+      `${requester?.full_name ?? "Someone"} wants to join ${org.name}.`,
+      link,
+    );
+    return;
+  }
+
+  const isApproved = record.status === "approved";
+  await insertNotification(
+    record.requested_by,
+    record.reviewed_by ?? null,
+    "facility_membership_decision",
+    isApproved ? "Membership request approved" : "Membership request declined",
+    isApproved
+      ? `You're now a member of ${org.name}.`
+      : `Your request to join ${org.name} was not approved${record.review_comment ? `: ${record.review_comment}` : "."}`,
+    link,
+  );
+}
+
 // ============================================================================
 // Facility/organization creation decisions — single recipient, decision
 // on an existing row. Both tables share the same shape (requested_by,
@@ -869,6 +915,8 @@ export async function dispatch(payload: WebhookPayload): Promise<void> {
       return handleFormularyRequests(payload);
     case "facility_membership_requests":
       return handleFacilityMembershipRequests(payload);
+    case "organization_membership_requests":
+      return handleOrganizationMembershipRequests(payload);
     case "facility_creation_requests":
       return handleFacilityCreationRequests(payload);
     case "organization_creation_requests":
