@@ -151,8 +151,8 @@ function useSupplierActions(request: RxRfqRecord | undefined, quotes: QuoteRecor
   const mine = useMine();
   const bookmark = useBookmark("rxrfq", request?.id ?? "", {
     code: request?.code,
-    title: request?.facilityName ?? "",
-    subtitle: request ? `${request.itemCount} ${request.itemCount === 1 ? "item" : "items"}` : undefined,
+    title: request?.title ?? "",
+    subtitle: request?.facilityName,
     status: request?.status,
   });
   if (!request) return NOTHING;
@@ -211,7 +211,7 @@ function useSupplierActions(request: RxRfqRecord | undefined, quotes: QuoteRecor
             isTall
           />
         ) : null}
-        <TimeLeftBanner deadline={request.deadline} />
+        {request.status === "published" || request.status === "expired" ? <TimeLeftBanner deadline={request.deadline} /> : null}
       </>
     ),
   };

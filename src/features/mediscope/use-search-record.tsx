@@ -240,7 +240,7 @@ function useOtherSearch(search: SearchRecord | undefined, answers: Answer[] | un
       <>
         <OnPhone>{yours(toPage)}</OnPhone>
         <OnLarge>{yours(toDialog)}</OnLarge>
-        <TimeLeftBanner deadline={search.deadline} />
+        {search.status === "published" || search.status === "expired" ? <TimeLeftBanner deadline={search.deadline} /> : null}
       </>
     ),
     sheet:
