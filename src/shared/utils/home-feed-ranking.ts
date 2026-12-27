@@ -1,9 +1,12 @@
-import { Post } from "@/features/posts/types/posts.types";
 import { Ad } from "@/features/ads/types/ads.types";
 import { MediscopeCardData } from "@/features/mediscope/types/mediscope.types";
 import { DonationCardData } from "@/features/donations/types/donation.types";
 import { Job } from "@/features/rxjobs/types/rxjobs.types";
 import { RxRfqCardData } from "@/features/rxrfqs/types/rxrfqs.types";
+
+interface Post {
+  createdAt: Date;
+}
 
 // Moved here from app/(tabs)/index.tsx — a screen importing a type from
 // a shared utils module is the conventional direction; the reverse

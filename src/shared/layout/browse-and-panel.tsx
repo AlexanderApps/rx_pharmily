@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { ScrollView, View } from "react-native";
 import { Banner } from "@/shared/ui/banner";
 import { Button } from "@/shared/ui/button";
+import { FollowScroll } from "@/shared/ui/follow-scroll";
 import { FilterButton, type Filters } from "@/shared/ui/filter-button";
 import { IconButton } from "@/shared/ui/icon-button";
 import { MenuButton } from "@/shared/ui/menu-button";
@@ -9,6 +10,7 @@ import { RadioList } from "@/shared/ui/radio-list";
 import { SidePanel } from "@/shared/ui/side-panel";
 import { ViewTabs } from "@/shared/ui/view-tabs";
 import { Page } from "./page";
+import { PhoneFoot } from "./phone-bar";
 import { actionsFor, toMenuItem, type PageAction, type PageInfo } from "./page-info";
 import { useLayout } from "./use-layout";
 
@@ -22,6 +24,14 @@ export interface PanelView {
   /** The main button goes to the bottom, small ones beside the title. */
   actions: PageAction[];
   body: ReactNode;
+  /** Which one it is, when the code and title don't say so. */
+  id?: string;
+  /** Instead of the code and title on a PC, such as who wrote it. */
+  head?: ReactNode;
+  /** Instead of the main button, always in view, such as a field for a comment. */
+  foot?: ReactNode;
+  /** Goes to the end of the body when it changes. */
+  followKey?: number;
 }
 
 /** Which of a section's lists is shown: Available, My donations, My claims. */
@@ -65,9 +75,16 @@ export function BrowseAndPanel({ page, filters, search, tools, views, children, 
         back={{ label: page.title, href: page.back?.href ?? "/" }}
         actions={panel.actions}
       >
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="gap-4 p-4 pb-6">
+        <FollowScroll
+          key={panel.id}
+          followKey={panel.followKey}
+          keyboardShouldPersistTaps="handled"
+          className="flex-1"
+          contentContainerClassName="gap-4 p-4 pb-6"
+        >
           {panel.body}
-        </ScrollView>
+        </FollowScroll>
+        {panel.foot ? <PhoneFoot>{panel.foot}</PhoneFoot> : null}
       </Page>
     );
   }
@@ -100,9 +117,12 @@ export function BrowseAndPanel({ page, filters, search, tools, views, children, 
           <SidePanel
             code={panel.isTitleInBody && panel.when ? `${panel.code} · ${panel.when}` : panel.code}
             title={panel.title}
+            id={panel.id}
+            head={panel.head}
+            followKey={panel.followKey}
             onClose={onClosePanel}
             tools={<PanelTools code={panel.code} actions={actionsFor("pc", panel.actions).filter(isSmall)} />}
-            footer={main.length ? <PanelButtons actions={main} /> : undefined}
+            footer={panel.foot ?? (main.length ? <PanelButtons actions={main} /> : undefined)}
           >
             {panel.body}
           </SidePanel>

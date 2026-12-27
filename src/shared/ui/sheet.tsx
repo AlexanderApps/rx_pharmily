@@ -20,6 +20,8 @@ export interface SheetProps {
   onClose: () => void;
   /** Tall from the start, for a list that is still loading or a search. */
   isTall?: boolean;
+  /** Wider on a PC, for a form. */
+  isWide?: boolean;
   /** Its buttons. They stay in view while the rest scrolls. Use isWide="phone". */
   footer?: ReactNode;
   children?: ReactNode;

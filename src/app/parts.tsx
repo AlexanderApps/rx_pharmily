@@ -29,6 +29,7 @@ import { Cell, HeadCell, TableBox, TableHead, TableRow } from "@/shared/ui/table
 import { formatAmount, parseAmount } from "@/shared/utils/format";
 import { Button, FloatingButton, type ButtonKind } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
+import { ChoiceRow } from "@/shared/ui/choice-row";
 import { Count } from "@/shared/ui/count";
 import { DateField } from "@/shared/ui/date-field";
 import { FiltersInUse } from "@/shared/ui/filters-in-use";
@@ -310,6 +311,25 @@ function Choices() {
         options={[
           { value: "all", label: "Everyone in the marketplace", help: "All verified facilities can quote" },
           { value: "some", label: "Only some facilities", help: "You choose by type, region or name" },
+        ]}
+      />
+      <ChoiceRow
+        label="Who"
+        value={who}
+        onChange={setWho}
+        options={[
+          { value: "all", label: "Everyone", icon: "earth" },
+          { value: "some", label: "Some", icon: "account-multiple-outline" },
+        ]}
+      />
+      <ChoiceRow
+        label="Who, small"
+        isSmall
+        value={who}
+        onChange={setWho}
+        options={[
+          { value: "all", label: "Everyone" },
+          { value: "some", label: "Some" },
         ]}
       />
       <View>

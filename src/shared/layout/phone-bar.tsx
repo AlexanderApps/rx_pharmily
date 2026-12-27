@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, FloatingButton } from "@/shared/ui/button";
@@ -51,6 +52,16 @@ export function PhoneBar({ actions, total }: { actions: PageAction[]; total?: Pa
           ),
         )}
       </View>
+    </View>
+  );
+}
+
+/** A field that stays at the bottom of a phone, such as for a comment or a message. */
+export function PhoneFoot({ children }: { children: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ paddingBottom: Math.max(insets.bottom, 12) }} className="border-t border-line bg-page px-3 pt-2.5">
+      {children}
     </View>
   );
 }

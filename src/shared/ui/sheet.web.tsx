@@ -5,7 +5,7 @@ import type { SheetProps } from "./sheet";
 import { Text } from "./text";
 
 /** From the bottom edge on a phone's browser, a dialog in the middle on a PC. */
-export function Sheet({ title, note, isOpen, onClose, isTall = false, footer, children }: SheetProps) {
+export function Sheet({ title, note, isOpen, onClose, isTall = false, isWide = false, footer, children }: SheetProps) {
   const layout = useLayout();
   // Modals stack in the order they were added to the page, so this one is only added
   // when it opens. Otherwise it could open behind another.
@@ -17,7 +17,7 @@ export function Sheet({ title, note, isOpen, onClose, isTall = false, footer, ch
         <View
           role="dialog"
           aria-label={title}
-          className={`max-h-[90%] w-full rounded-t-3xl bg-surface shadow-pop md:max-w-[440px] md:rounded-2xl ${isTall ? "h-[90%] md:h-[560px]" : ""}`}
+          className={`max-h-[90%] w-full rounded-t-3xl bg-surface shadow-pop ${isWide ? "md:max-w-[520px]" : "md:max-w-[440px]"} md:rounded-2xl ${isTall ? "h-[90%] md:h-[560px]" : ""}`}
         >
           <View className="flex-row items-start pb-2 pl-5 pr-3 pt-4">
             <View className="mr-auto shrink gap-1 pr-2">

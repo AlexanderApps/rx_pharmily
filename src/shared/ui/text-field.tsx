@@ -31,6 +31,8 @@ export interface TextFieldProps extends FieldText, Passed {
   isLocked?: boolean;
   /** More than one line. With maxLength it also counts the characters. */
   isLong?: boolean;
+  /** Starts with room for two lines, for something few people fill in. */
+  isLow?: boolean;
   /** Hides the text, with a button to show it. */
   isSecret?: boolean;
   ref?: Ref<TextInput>;
@@ -48,6 +50,7 @@ export function TextField({
   prefix,
   isLocked = false,
   isLong = false,
+  isLow = false,
   isSecret = false,
   onBlur,
   ref,
@@ -104,7 +107,7 @@ export function TextField({
             selectionColor={colors.primary}
             aria-label={prefix ? `${label}, ${prefix}` : label}
             accessibilityHint={error || help}
-            className={isLong ? `${INPUT_CLASS} min-h-[110px] leading-5` : INPUT_CLASS}
+            className={isLong ? `${INPUT_CLASS} ${isLow ? "min-h-[44px]" : "min-h-[110px]"} leading-5` : INPUT_CLASS}
             style={isLong ? { textAlignVertical: "top" } : undefined}
             {...webProps({
               "aria-describedby": error || help ? messageId : undefined,

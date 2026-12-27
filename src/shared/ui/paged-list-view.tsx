@@ -23,6 +23,8 @@ interface PagedListViewProps<T> {
   header?: ReactElement;
   /** Cards side by side on a PC. */
   isGrid?: boolean;
+  /** One narrow column of cards in the middle of a PC, for things to read. */
+  isFeed?: boolean;
   /** Rows from edge to edge on phones too, such as notifications. */
   isFlat?: boolean;
   /** How many there are, when an item stands for several, such as a month. */
@@ -32,7 +34,7 @@ interface PagedListViewProps<T> {
 }
 
 /** A list that takes care of loading, empty, failed, refreshing and loading more. */
-export function PagedListView<T>({ list, keyOf, renderItem, empty, header, isGrid = false, isFlat = false, count, hasFloatingButton }: PagedListViewProps<T>) {
+export function PagedListView<T>({ list, keyOf, renderItem, empty, header, isGrid = false, isFeed = false, isFlat = false, count, hasFloatingButton }: PagedListViewProps<T>) {
   const { colors } = useTheme();
   const { items, isLoading, error } = list;
   // The cards are laid out by the browser, which has to know them all. They come 30 at a time.
@@ -53,7 +55,7 @@ export function PagedListView<T>({ list, keyOf, renderItem, empty, header, isGri
       className="flex-1"
       disableVirtualization={isWebGrid}
       initialNumToRender={isWebGrid ? Math.max(items.length, 10) : undefined}
-      contentContainerClassName={`${isFlat ? "" : "gap-2.5 px-4 web:md:px-0"} ${isGrid ? "web:md:grid web:md:grid-cols-[repeat(auto-fill,minmax(210px,1fr))] web:md:gap-3 web:md:p-px" : "web:md:gap-0"} ${hasFloatingButton ? "pb-24 web:md:pb-0" : "pb-4 web:md:pb-0"}`}
+      contentContainerClassName={`${isFlat ? "" : "gap-2.5 px-4 web:md:px-0"} ${isGrid ? "web:md:grid web:md:grid-cols-[repeat(auto-fill,minmax(210px,1fr))] web:md:gap-3 web:md:p-px" : isFeed ? "web:md:w-full web:md:max-w-[622px] web:md:gap-3.5 web:md:self-center web:md:px-px" : "web:md:gap-0"} ${hasFloatingButton ? "pb-24 web:md:pb-0" : "pb-4 web:md:pb-0"}`}
       keyboardShouldPersistTaps="handled"
       onEndReached={isWebGrid ? undefined : list.loadMore}
       onEndReachedThreshold={AHEAD}
@@ -69,7 +71,7 @@ export function PagedListView<T>({ list, keyOf, renderItem, empty, header, isGri
       }
       ListHeaderComponent={
         header || list.refreshError ? (
-          <View className="gap-2.5">
+          <View className={isFeed ? "gap-3.5" : "gap-2.5"}>
             {header}
             {list.refreshError ? (
               <Banner

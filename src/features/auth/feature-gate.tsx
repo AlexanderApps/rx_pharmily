@@ -4,7 +4,7 @@ import { useFrame } from "@/shared/layout/frame-context";
 import { Page } from "@/shared/layout/page";
 import type { Feature } from "@/shared/layout/nav";
 import { StateView } from "@/shared/ui/state-view";
-import { useMe, type Me } from "./me";
+import { can, useMe, type Me, type Permission } from "./me";
 
 const REASONS: Record<Me["verification"], { text: string; label?: string }> = {
   unverified: { text: "This is for verified professionals. Send your documents to join.", label: "Get verified" },
@@ -13,11 +13,19 @@ const REASONS: Record<Me["verification"], { text: string; label?: string }> = {
   verified: { text: "This isn't part of your role. Ask an admin if you need it." },
 };
 
+interface FeatureGateProps {
+  /** Most sections are a feature. Community is a permission. */
+  feature?: Feature;
+  permission?: Permission;
+  title: string;
+  children: ReactNode;
+}
+
 /** Around a section's pages. The server refuses the data as well; this says why, and what to do. */
-export function FeatureGate({ feature, title, children }: { feature: Feature; title: string; children: ReactNode }) {
+export function FeatureGate({ feature, permission, title, children }: FeatureGateProps) {
   const me = useMe();
   const { links } = useFrame();
-  if (me.features.includes(feature)) return children;
+  if (feature ? me.features.includes(feature) : permission && can(me, permission)) return children;
   const { text, label } = REASONS[me.verification];
   return (
     <Page title={title} back={{ label: "Home", href: links.home }}>

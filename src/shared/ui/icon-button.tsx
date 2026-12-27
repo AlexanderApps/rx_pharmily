@@ -14,6 +14,8 @@ interface IconButtonProps {
   /** No box while it is on, for one on every card of a list. */
   isBare?: boolean;
   isFilled?: boolean;
+  /** Solid blue, for sending what was just typed beside it. */
+  isMain?: boolean;
   isDisabled?: boolean;
   /** Darker, for the back arrow. */
   isStrong?: boolean;
@@ -25,9 +27,9 @@ interface IconButtonProps {
   badgeNote?: string;
 }
 
-export function IconButton({ icon, label, onPress, isOn, isBare = false, isFilled = false, isDisabled = false, isStrong, isExpanded, badge, badgeNote = "unread" }: IconButtonProps) {
+export function IconButton({ icon, label, onPress, isOn, isBare = false, isFilled = false, isMain = false, isDisabled = false, isStrong, isExpanded, badge, badgeNote = "unread" }: IconButtonProps) {
   const { isRunning, press } = usePress(onPress);
-  const box = isOn && !isBare ? "bg-tint" : isFilled ? "bg-sunken hover:bg-press active:bg-press" : "hover:bg-sunken active:bg-press";
+  const box = isMain ? "bg-primary hover:bg-primaryHover active:bg-primaryPress" : isOn && !isBare ? "bg-tint" : isFilled ? "bg-sunken hover:bg-press active:bg-press" : "hover:bg-sunken active:bg-press";
 
   return (
     <Pressable
@@ -38,10 +40,10 @@ export function IconButton({ icon, label, onPress, isOn, isBare = false, isFille
       accessibilityState={isOn === undefined ? undefined : { selected: isOn }}
       disabled={isDisabled || isRunning}
       onPress={press}
-      className={`items-center justify-center ${isFilled ? "h-12 w-12 rounded-xl" : "h-11 w-11 rounded-full"} web:md:h-9 web:md:w-9 web:md:rounded-lg ${isDisabled ? "" : box}`}
+      className={`items-center justify-center ${isFilled || isMain ? "h-12 w-12 rounded-xl" : "h-11 w-11 rounded-full"} web:md:h-9 web:md:w-9 web:md:rounded-lg ${isDisabled ? (isMain ? "bg-sunken" : "") : box}`}
       {...webProps({ dataSet: { tip: label } })}
     >
-      <Icon name={icon} size={22} tone={isDisabled ? "faint" : isOn ? "onTint" : isStrong ? "text" : "quiet"} />
+      <Icon name={icon} size={22} tone={isDisabled ? "faint" : isMain ? "onPrimary" : isOn ? "onTint" : isStrong ? "text" : "quiet"} />
       {badge === "dot" ? (
         <View className="absolute right-2 top-2 h-2 w-2 rounded-full bg-redSolid web:md:right-1.5 web:md:top-1.5" />
       ) : badge ? (
