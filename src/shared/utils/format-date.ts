@@ -25,6 +25,10 @@ export const formatTime = (value: DateLike) => time(dayjs(value));
 /** "4 Jan 2027, 5 pm" */
 export const formatDateTime = (value: DateLike) => `${formatDate(value)}, ${formatTime(value)}`;
 
+/** "5:30 pm" for today, "4 Jan, 5:30 pm" before that. For the time of a message. */
+export const formatDayAndTime = (value: DateLike, now: DateLike = new Date()) =>
+  dayjs(value).isSame(now, "day") ? formatTime(value) : `${formatShortDate(value, now)}, ${formatTime(value)}`;
+
 /** Epoch ms for sorting; invalid dates sort as 0. */
 export function toTime(value: DateLike): number {
   const ms = new Date(value).getTime();

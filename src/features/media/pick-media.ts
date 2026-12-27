@@ -32,8 +32,8 @@ interface PickOptions {
   onStored: (media: Media) => void;
 }
 
-/** From the phone's library or the computer. It says what went wrong itself. */
-export async function pickMedia({ type, room, store, onStart, onStored }: PickOptions): Promise<void> {
+/** From the phone's library or the computer. It says itself which ones are too large. */
+async function chooseFiles(type: MediaType, room: number): Promise<ImagePicker.ImagePickerAsset[]> {
   const isPhotos = type === "image";
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: isPhotos ? ["images"] : ["videos"],
@@ -41,15 +41,21 @@ export async function pickMedia({ type, room, store, onStart, onStored }: PickOp
     selectionLimit: room,
     quality: 0.8,
   });
-  if (result.canceled || !result.assets?.length) return;
+  if (result.canceled || !result.assets?.length) return [];
   // A browser doesn't keep to the limit.
   const chosen = result.assets.slice(0, room);
   const small = chosen.filter((asset) => (asset.fileSize ?? 0) <= MOST_BYTES);
   if (small.length < chosen.length) toast.error("Not added. Each one can be up to 20 MB.");
-  if (!small.length) return;
+  return small;
+}
+
+/** Chooses files and stores them. It says what went wrong itself. */
+export async function pickMedia({ type, room, store, onStart, onStored }: PickOptions): Promise<void> {
+  const files = await chooseFiles(type, room);
+  if (!files.length) return;
   onStart();
   try {
-    for (const asset of small) onStored(await toStored(asset, type, store));
+    for (const asset of files) onStored(await toStored(asset, type, store));
   } catch (error) {
     toast.error(`Not added. ${toAppError(error).message}`);
   }

@@ -1,8 +1,10 @@
+import type { FormularyRequestStatus } from "@/features/catalog/types/catalog.types";
 import type { ShownAdStatus } from "@/features/ads/types/ads.types";
 import type { DonationStatus } from "@/features/donations/types/donation.types";
 import type { MediscopeStatus } from "@/features/mediscope/types/mediscope.types";
 import type { KycStatus } from "@/features/profile/types/profile.types";
 import type { RxRfqResponseStatusType, RxRfqStatusType } from "@/features/rxrfqs/types/rxrfqs.types";
+import type { RxLinkStatus } from "@/features/rxlink/types/rxlink.types";
 import type { ApplicationStatus, ShownJobStatus } from "@/features/rxjobs/types/rxjobs.types";
 import type { IconName } from "./icon";
 import type { TagTone } from "./tag";
@@ -85,6 +87,20 @@ export const STATUS_WORDS = {
     hired: good("Hired"),
     rejected: bad("Not selected"),
   } satisfies Record<ApplicationStatus, StatusWord>,
+  rxlink: {
+    pending: waiting(),
+    acknowledged: word("Being looked for", "blue", "eye-outline"),
+    responded: good("Answered"),
+    rejected: bad("Not possible"),
+    resolved: idle("Closed", "archive-check-outline"),
+  } satisfies Record<RxLinkStatus, StatusWord>,
+  /** A medicine that someone suggested for the formulary. */
+  suggestion: {
+    pending: waiting(),
+    approved: word("Being added", "blue", "progress-check"),
+    merged: good("In the formulary"),
+    rejected: bad("Not added"),
+  } satisfies Record<FormularyRequestStatus, StatusWord>,
   job: {
     open: open(),
     closed,

@@ -12,6 +12,8 @@ interface SelectFieldProps<T extends string> extends FieldText {
   onChange: (value: T) => void;
   placeholder?: string;
   isLocked?: boolean;
+  /** The label stands in the field, before the value, for one in a row of tools. */
+  isLabelInside?: boolean;
 }
 
 /** Pick one from a short list, such as a unit. For a long list use SearchPicker. */
@@ -21,6 +23,7 @@ export function SelectField<T extends string>({
   onChange,
   placeholder = "Choose",
   isLocked,
+  isLabelInside = false,
   ...text
 }: SelectFieldProps<T>) {
   const id = useId();
@@ -78,10 +81,11 @@ export function SelectField<T extends string>({
   };
 
   return (
-    <Field {...text} messageId={messageId}>
+    <Field {...text} isLabelHidden={isLabelInside || text.isLabelHidden} messageId={messageId}>
       <FieldTrigger
         ref={anchor}
         label={text.label}
+        lead={isLabelInside ? text.label : undefined}
         value={options.find((option) => option.value === value)?.label ?? ""}
         placeholder={placeholder}
         icon={isOpen ? "chevron-up" : "chevron-down"}

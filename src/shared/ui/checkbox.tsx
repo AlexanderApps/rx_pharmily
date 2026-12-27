@@ -74,3 +74,23 @@ export function TickBox({ label, isChecked, onChange }: { label: string; isCheck
     </Pressable>
   );
 }
+
+/** One in a row of them, with the box and the words in a frame. */
+export function TickChip({ label, isChecked, onChange }: Pick<CheckboxProps, "label" | "isChecked" | "onChange">) {
+  const toggle = () => onChange(!isChecked);
+  return (
+    <Pressable
+      role="checkbox"
+      aria-checked={isChecked}
+      aria-label={label}
+      onPress={toggle}
+      className={`min-h-9 flex-row items-center gap-2 rounded-lg border px-3 ${isChecked ? "border-primary bg-tint" : "border-strong bg-surface hover:bg-sunken"}`}
+      {...pressOnSpace(toggle)}
+    >
+      <Box isChecked={isChecked} />
+      <Text kind="label" tone={isChecked ? "onTint" : "quiet"} numberOfLines={1} className="max-w-[220px]">
+        {label}
+      </Text>
+    </Pressable>
+  );
+}

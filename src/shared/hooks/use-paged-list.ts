@@ -24,15 +24,15 @@ export interface PagedList<T> {
 }
 
 /** Every list that can grow uses this: 30 rows, then more as you scroll. */
-export function usePagedList<T>(
+export function usePagedList<T, C = Cursor>(
   key: QueryKey,
-  fetchPage: (cursor: Cursor | null, signal: AbortSignal) => Promise<Page<T>>,
+  fetchPage: (cursor: C | null, signal: AbortSignal) => Promise<Page<T, C>>,
   options: { enabled?: boolean; refetchInterval?: number } = {},
 ): PagedList<T> {
   const query = useInfiniteQuery({
     queryKey: key,
-    queryFn: ({ pageParam, signal }) => fetchPage(pageParam, signal),
-    initialPageParam: null as Cursor | null,
+    queryFn: ({ pageParam, signal }) => fetchPage(pageParam as C | null, signal),
+    initialPageParam: null as C | null,
     getNextPageParam: (page) => page.next,
     ...options,
   });

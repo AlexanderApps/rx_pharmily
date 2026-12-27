@@ -39,7 +39,7 @@ export function ListEnd({ list, count }: ListEndProps) {
   }
   return (
     <Text kind="help" tone="faint" className="py-4 text-center">
-      {count === 1 ? "1 in all" : `${count} in all`}
+      {count === 1 ? "1 in all" : `${count.toLocaleString("en")} in all`}
     </Text>
   );
 }

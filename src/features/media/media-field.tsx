@@ -12,12 +12,25 @@ interface MediaFieldProps {
   value: Media[];
   store: StoreFile;
   help: string;
+  label?: string;
+  isOptional?: boolean;
+  error?: string | null;
+  isPhotosOnly?: boolean;
   /** Uploading takes a while, so this is given what to do with the newest list. */
   onChange: (change: (before: Media[]) => Media[]) => void;
 }
 
 /** Up to six photos, or one video. They are stored as soon as they are chosen. */
-export function MediaField({ value, store, help, onChange }: MediaFieldProps) {
+export function MediaField({
+  value,
+  store,
+  help,
+  label = "Photos or a video",
+  isOptional = true,
+  error,
+  isPhotosOnly = false,
+  onChange,
+}: MediaFieldProps) {
   const messageId = useId();
   const { colors } = useTheme();
   const [uploading, setUploading] = useState<MediaType | null>(null);
@@ -39,9 +52,10 @@ export function MediaField({ value, store, help, onChange }: MediaFieldProps) {
   const hasVideo = value.some((one) => one.type === "video");
   return (
     <Field
-      label="Photos or a video"
-      isOptional
+      label={label}
+      isOptional={isOptional}
       help={help}
+      error={error}
       messageId={messageId}
     >
       <View className="flex-row flex-wrap gap-2.5">
@@ -74,7 +88,7 @@ export function MediaField({ value, store, help, onChange }: MediaFieldProps) {
             {!hasVideo && value.length < MOST_PHOTOS ? (
               <AddTile label={value.length ? "Add" : "Add photos"} icon="camera-plus-outline" onPress={() => choose("image")} />
             ) : null}
-            {value.length ? null : <AddTile label="Add a video" icon="video-plus-outline" onPress={() => choose("video")} />}
+            {value.length || isPhotosOnly ? null : <AddTile label="Add a video" icon="video-plus-outline" onPress={() => choose("video")} />}
           </>
         )}
       </View>

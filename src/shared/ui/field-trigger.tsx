@@ -3,12 +3,15 @@ import { Platform, Pressable, View } from "react-native";
 import { useTheme } from "@/shared/theme/use-theme";
 import { FieldValue } from "./field";
 import { Icon, type IconName } from "./icon";
+import { Text } from "./text";
 import { webProps, type WebKey } from "./web-props";
 
 interface FieldTriggerProps {
   ref?: Ref<View>;
   label: string;
   value: string;
+  /** Before the value: "Facility" */
+  lead?: string;
   placeholder?: string;
   icon: IconName;
   hint?: string;
@@ -51,6 +54,7 @@ export function FieldTrigger({ ref, ...props }: FieldTriggerProps) {
         "aria-invalid": hasError ? true : undefined,
       })}
     >
+      {props.lead ? <Text tone="faint">{props.lead}</Text> : null}
       <FieldValue value={value} placeholder={props.placeholder} />
       <Icon name={isLocked ? "lock-outline" : props.icon} size={18} tone="faint" />
     </Pressable>

@@ -1,17 +1,15 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useState } from "react";
-import { ActivityIndicator, TextInput, View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
 import { useMe } from "@/features/auth/me";
 import type { MediaType } from "@/features/media/media";
 import { pickMedia } from "@/features/media/pick-media";
-import { useLayout } from "@/shared/layout/use-layout";
 import { useTheme } from "@/shared/theme/use-theme";
-import { FieldBox, INPUT_CLASS } from "@/shared/ui/field";
 import { Icon } from "@/shared/ui/icon";
 import { IconButton } from "@/shared/ui/icon-button";
 import { MenuButton } from "@/shared/ui/menu-button";
-import { webProps } from "@/shared/ui/web-props";
+import { MessageField } from "@/shared/ui/message-field";
 import { ChatFile, storeInChat } from "./chat-file";
 import { LinkedCard } from "./linked-card";
 import { EMPTY, send, setDraft, useOutbox } from "./outbox";
@@ -24,10 +22,8 @@ export function Composer({ chatId }: { chatId: string }) {
   const me = useMe();
   const client = useQueryClient();
   const { colors } = useTheme();
-  const isPhone = useLayout() === "phone";
   const draft = useOutbox((state) => state.drafts[chatId]) ?? EMPTY;
   const { text, linked, media } = draft;
-  const [isFocused, setIsFocused] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [isPicking, setIsPicking] = useState(false);
 
@@ -87,48 +83,28 @@ export function Composer({ chatId }: { chatId: string }) {
           ) : null}
         </View>
       ) : null}
-      <View className="flex-row items-end gap-1.5 web:md:gap-2">
-        <View className="web:md:pb-[3px]">
-          <MenuButton
-            label="Add to your message"
-            buttonLabel="Add to your message"
-            icon="paperclip"
-            isAtStart
-            items={[
-              { label: "Photo", icon: "image-outline", onPress: () => void add("image") },
-              { label: "Video", icon: "video-outline", onPress: () => void add("video") },
-              { label: "A request, donation or job", icon: "file-document-outline", onPress: () => setIsPicking(true) },
-            ]}
-          />
-        </View>
-        <View className="min-w-0 flex-1">
-          <FieldBox isFocused={isFocused} className="items-center py-2.5 web:md:py-2">
-            <TextInput
-              value={text}
-              onChangeText={(next) => setDraft(chatId, { text: next })}
-              onFocus={() => setIsFocused(true)}
-              onBlur={() => setIsFocused(false)}
-              multiline
-              numberOfLines={1}
-              maxLength={LONGEST}
-              aria-label="Write a message"
-              placeholder="Write a message"
-              placeholderTextColor={colors.faint}
-              selectionColor={colors.primary}
-              className={`${INPUT_CLASS} max-h-[120px] leading-[22px] web:[field-sizing:content] web:md:leading-5`}
-              {...webProps({
-                // On a PC Enter sends, and Shift with it starts a new line.
-                onKeyPress: (event) => {
-                  if (isPhone || event.key !== "Enter" || event.shiftKey) return;
-                  event.preventDefault();
-                  sendIt();
-                },
-              })}
+      <MessageField
+        value={text}
+        onChange={(next) => setDraft(chatId, { text: next })}
+        onSend={sendIt}
+        isReady={isReady}
+        maxLength={LONGEST}
+        start={
+          <View className="web:md:pb-[3px]">
+            <MenuButton
+              label="Add to your message"
+              buttonLabel="Add to your message"
+              icon="paperclip"
+              isAtStart
+              items={[
+                { label: "Photo", icon: "image-outline", onPress: () => void add("image") },
+                { label: "Video", icon: "video-outline", onPress: () => void add("video") },
+                { label: "A request, donation or job", icon: "file-document-outline", onPress: () => setIsPicking(true) },
+              ]}
             />
-          </FieldBox>
-        </View>
-        <IconButton icon="send" label="Send" isMain isDisabled={!isReady} onPress={sendIt} />
-      </View>
+          </View>
+        }
+      />
       {isPicking ? (
         <RecordPicker
           onClose={() => setIsPicking(false)}

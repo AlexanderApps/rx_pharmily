@@ -7,10 +7,16 @@ export interface Cursor {
   id: string;
 }
 
-export interface Page<T> {
+export interface Page<T, C = Cursor> {
   items: T[];
   /** null when there is nothing more to load. */
-  next: Cursor | null;
+  next: C | null;
+}
+
+/** The same for a list by name instead of by date. */
+export interface NameCursor {
+  name: string;
+  id: string;
 }
 
 /**
@@ -32,6 +38,18 @@ export function toPage<Row extends { id: string; created_at: string }, T>(
     items: shown.map(map),
     next: rows.length > PAGE_SIZE && last ? { createdAt: last.created_at, id: last.id } : null,
   };
+}
+
+/** Keeps rows that come after the cursor, by name. A name can have quotes of its own. */
+export function afterName({ name, id }: NameCursor): string {
+  const quoted = `"${name.replace(/["\\]/g, "\\$&")}"`;
+  return `name.gt.${quoted},and(name.eq.${quoted},id.gt."${id}")`;
+}
+
+export function toNamePage<Row extends NameCursor, T>(rows: Row[], map: (row: Row) => T): Page<T, NameCursor> {
+  const shown = rows.slice(0, PAGE_SIZE);
+  const last = shown.at(-1);
+  return { items: shown.map(map), next: rows.length > PAGE_SIZE && last ? { name: last.name, id: last.id } : null };
 }
 
 const newestFirst = (a: Cursor, b: Cursor) =>

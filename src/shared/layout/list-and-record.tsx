@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
 import { ScrollView, View } from "react-native";
+import { FollowScroll } from "@/shared/ui/follow-scroll";
 import { IconButton } from "@/shared/ui/icon-button";
 import { MenuButton } from "@/shared/ui/menu-button";
 import { StateView, type StateViewProps } from "@/shared/ui/state-view";
 import { Text } from "@/shared/ui/text";
 import { Page } from "./page";
+import { PhoneFoot } from "./phone-bar";
 import { actionsFor, toMenuItem, type PageAction, type PageInfo } from "./page-info";
 import { useLayout } from "./use-layout";
 
@@ -30,6 +32,10 @@ export interface RecordView {
   body: ReactNode;
   /** The facts beside it on a wide screen, and above it everywhere else. */
   aside?: ReactNode;
+  /** Always in view under the body, such as a field for a message. The body then starts at its end. */
+  foot?: ReactNode;
+  /** Goes to the end of the body when it changes, such as how many messages there are. */
+  followKey?: number;
 }
 
 interface ListAndRecordProps {
@@ -72,7 +78,13 @@ export function ListAndRecord(props: ListAndRecordProps) {
       >
         {recordState ??
           (record ? (
-            <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="gap-4 p-4 pb-6">
+            <FollowScroll
+              followKey={record.followKey}
+              startsAtEnd={!!record.foot}
+              keyboardShouldPersistTaps="handled"
+              className="flex-1"
+              contentContainerClassName="grow gap-4 p-4 pb-6"
+            >
               {record.code ? (
                 <View>
                   <Text kind="section" role="heading" className="!text-[17px]">
@@ -96,8 +108,9 @@ export function ListAndRecord(props: ListAndRecordProps) {
               {record.lead}
               {record.aside}
               {record.body}
-            </ScrollView>
+            </FollowScroll>
           ) : null)}
+        {record?.foot && !recordState ? <PhoneFoot>{record.foot}</PhoneFoot> : null}
       </Page>
     );
   }
@@ -123,13 +136,22 @@ export function ListAndRecord(props: ListAndRecordProps) {
         <View role="region" aria-label={record?.title ?? "Record"} className="min-w-0 flex-1">
           {recordState ??
             (record ? (
-              <ScrollView key={record.id ?? record.code} contentContainerClassName="gap-4 p-6 pt-5">
-                <RecordHead record={record} />
-                {hasAside ? null : record.note}
-                {record.lead}
-                {hasAside ? null : record.aside}
-                {record.body}
-              </ScrollView>
+              <>
+                <FollowScroll
+                  key={record.id ?? record.code}
+                  followKey={record.followKey}
+                  startsAtEnd={!!record.foot}
+                  className="flex-1"
+                  contentContainerClassName="grow gap-4 p-6 pt-5"
+                >
+                  <RecordHead record={record} />
+                  {hasAside ? null : record.note}
+                  {record.lead}
+                  {hasAside ? null : record.aside}
+                  {record.body}
+                </FollowScroll>
+                {record.foot ? <View className="border-t border-line px-6 py-3">{record.foot}</View> : null}
+              </>
             ) : (
               <StateView {...nothingPicked} />
             ))}

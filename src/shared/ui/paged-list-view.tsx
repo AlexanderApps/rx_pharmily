@@ -21,6 +21,8 @@ interface PagedListViewProps<T> {
   empty: StateViewProps;
   /** Scrolls away with the rows, on phones. */
   header?: ReactElement;
+  /** Under the last row, once they are all there. */
+  footer?: ReactElement;
   /** Cards side by side on a PC. */
   isGrid?: boolean;
   /** One narrow column of cards in the middle of a PC, for things to read. */
@@ -34,7 +36,7 @@ interface PagedListViewProps<T> {
 }
 
 /** A list that takes care of loading, empty, failed, refreshing and loading more. */
-export function PagedListView<T>({ list, keyOf, renderItem, empty, header, isGrid = false, isFeed = false, isFlat = false, count, hasFloatingButton }: PagedListViewProps<T>) {
+export function PagedListView<T>({ list, keyOf, renderItem, empty, header, footer, isGrid = false, isFeed = false, isFlat = false, count, hasFloatingButton }: PagedListViewProps<T>) {
   const { colors } = useTheme();
   const { items, isLoading, error } = list;
   // The cards are laid out by the browser, which has to know them all. They come 30 at a time.
@@ -90,7 +92,14 @@ export function PagedListView<T>({ list, keyOf, renderItem, empty, header, isGri
       }
       ListFooterComponentStyle={isGrid ? FULL_ROW : undefined}
       ListHeaderComponentStyle={isGrid ? FULL_ROW : undefined}
-      ListFooterComponent={items.length ? <ListEnd list={list} count={count ?? items.length} /> : null}
+      ListFooterComponent={
+        items.length ? (
+          <>
+            <ListEnd list={list} count={count ?? items.length} />
+            {list.hasMore ? null : footer}
+          </>
+        ) : null
+      }
     />
   );
 }

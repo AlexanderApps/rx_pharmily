@@ -42,13 +42,14 @@ export function DocumentRow({ bucket, place, title, note, onRemove }: DocumentRo
       </Pressable>
       {onRemove ? <IconButton icon="close" label={`Remove ${title}, ${note}`} onPress={onRemove} /> : null}
       <Sheet title={title} note={note} isOpen={isOpen} onClose={() => setIsOpen(false)} isWide>
-        {isOpen ? <Photo bucket={bucket} place={place} title={title} /> : null}
+        {isOpen ? <PrivatePhoto bucket={bucket} place={place} title={title} /> : null}
       </Sheet>
     </View>
   );
 }
 
-function Photo({ bucket, place, title }: Pick<DocumentRowProps, "bucket" | "place" | "title">) {
+/** The whole photo, for a sheet of its own. */
+export function PrivatePhoto({ bucket, place, title }: Pick<DocumentRowProps, "bucket" | "place" | "title">) {
   const { data: url, isError } = usePrivateFile(bucket, place);
   return (
     <View className="px-5 pt-1">
