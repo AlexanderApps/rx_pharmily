@@ -19,6 +19,9 @@ export const PHONE_COLORS: Record<Scheme, Palette> = {
   dark: { ...palette.dark, ...palette.phoneDark },
 };
 
+/** For people and facilities who have no colour of their own. White is readable on each. */
+export const AVATAR_COLORS = ["#0F766E", "#1D4ED8", "#6D28D9", "#9A3412", "#0E7490", "#9D174D"];
+
 /** "#0066CC" to "0 102 204", the form Tailwind needs to support bg-primary/20. */
 export function toChannels(hex: string): string {
   const value = parseInt(hex.slice(1), 16);

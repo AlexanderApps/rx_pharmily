@@ -6,6 +6,14 @@ import { Sheet } from "@/shared/ui/sheet";
 import { Text } from "@/shared/ui/text";
 import type { Media } from "./media";
 
+/** One photo in full, or the video, for a sheet of its own. */
+export const WholeMedia = ({ media, alt }: { media: Media; alt: string }) =>
+  media.type === "video" ? (
+    <Video url={media.url} />
+  ) : (
+    <Image source={media.url} style={{ width: "100%", height: 420 }} contentFit="contain" alt={alt} />
+  );
+
 /** All of it. The first photo is large, and a tap shows one whole. */
 export function MediaView({ media, title }: { media: Media[]; title: string }) {
   const [shown, setShown] = useState(0);
@@ -42,7 +50,7 @@ export function MediaView({ media, title }: { media: Media[]; title: string }) {
       ) : null}
       <Sheet title={title} isOpen={isOpen} onClose={() => setIsOpen(false)}>
         <View className="gap-2 px-5 pt-1">
-          <Image source={current.url} style={{ width: "100%", height: 420 }} contentFit="contain" alt={nameOf(shown)} />
+          <WholeMedia media={current} alt={nameOf(shown)} />
           {media.length > 1 ? (
             <Text kind="help" tone="faint" className="text-center">
               {nameOf(shown)}

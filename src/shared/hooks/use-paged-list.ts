@@ -1,5 +1,5 @@
 import { useInfiniteQuery, type QueryKey } from "@tanstack/react-query";
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { AppError, toAppError } from "@/lib/app-error";
 import type { Cursor, Page } from "@/lib/pages";
 
@@ -15,6 +15,7 @@ export interface PagedList<T> {
   refreshError: AppError | null;
   hasMore: boolean;
   isLoadingMore: boolean;
+  /** Someone asked for it again. Not while it looks for news by itself. */
   isRefreshing: boolean;
   /** For scrolling. Does nothing after a failed page, or it would ask without end. */
   loadMore: () => void;
@@ -26,14 +27,14 @@ export interface PagedList<T> {
 export function usePagedList<T>(
   key: QueryKey,
   fetchPage: (cursor: Cursor | null, signal: AbortSignal) => Promise<Page<T>>,
-  options: { enabled?: boolean } = {},
+  options: { enabled?: boolean; refetchInterval?: number } = {},
 ): PagedList<T> {
   const query = useInfiniteQuery({
     queryKey: key,
     queryFn: ({ pageParam, signal }) => fetchPage(pageParam, signal),
     initialPageParam: null as Cursor | null,
     getNextPageParam: (page) => page.next,
-    enabled: options.enabled,
+    ...options,
   });
   const { data, error, fetchNextPage, refetch, hasNextPage, isFetching, isFetchingNextPage, isFetchNextPageError } =
     query;
@@ -46,7 +47,11 @@ export function usePagedList<T>(
   const loadMore = useCallback(() => {
     if (!isFetchNextPageError) retryMore();
   }, [isFetchNextPageError, retryMore]);
-  const refresh = useCallback(() => void refetch(), [refetch]);
+  const [isAsked, setIsAsked] = useState(false);
+  const refresh = useCallback(() => {
+    setIsAsked(true);
+    void refetch().finally(() => setIsAsked(false));
+  }, [refetch]);
 
   // With no connection a request waits instead of failing, so say so here.
   const isWaiting = query.isPending && query.fetchStatus === "paused";
@@ -59,7 +64,7 @@ export function usePagedList<T>(
     refreshError: data && !isFetchNextPageError ? failure : null,
     hasMore: hasNextPage,
     isLoadingMore: isFetchingNextPage,
-    isRefreshing: isFetching && !isFetchingNextPage && !query.isPending,
+    isRefreshing: isAsked && isFetching && !isFetchingNextPage && !query.isPending,
     loadMore,
     retryMore,
     refresh,

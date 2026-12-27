@@ -1,12 +1,13 @@
 import { Image } from "expo-image";
 import { View } from "react-native";
+import { AVATAR_COLORS } from "@/shared/theme/tokens";
 import { Text } from "./text";
 
 const SIZES = { 28: "text-[11px]", 36: "text-[13px]", 44: "text-[15px]", 64: "text-[22px]" } as const;
 
 interface AvatarProps {
   name: string;
-  /** From the person's or facility's profile. White has to be readable on it. */
+  /** From the person's profile. White has to be readable on it. One by the name when left out. */
   color?: string | null;
   imageUrl?: string | null;
   size?: keyof typeof SIZES;
@@ -21,14 +22,18 @@ export function initials(name: string): string {
     .join("");
 }
 
+/** The same name always gets the same one. */
+export const colorFor = (name: string): string =>
+  AVATAR_COLORS[Array.from(name).reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % AVATAR_COLORS.length];
+
 /** Decoration: the name is always written beside it. */
 export function Avatar({ name, color, imageUrl, size = 36 }: AvatarProps) {
   const box = { width: size, height: size, borderRadius: size / 2 };
   return (
     <View
       aria-hidden
-      style={[box, color ? { backgroundColor: color } : null]}
-      className={`items-center justify-center overflow-hidden ${color ? "" : "bg-faint"}`}
+      style={[box, { backgroundColor: color || colorFor(name) }]}
+      className={`items-center justify-center overflow-hidden`}
     >
       {imageUrl ? (
         <Image source={imageUrl} style={box} contentFit="cover" transition={120} />
@@ -36,7 +41,7 @@ export function Avatar({ name, color, imageUrl, size = 36 }: AvatarProps) {
         <Text
           kind="bare"
           allowFontScaling={false}
-          className={`font-semibold ${color ? "!text-white" : "!text-page"} ${SIZES[size]}`}
+          className={`font-semibold !text-white ${SIZES[size]}`}
         >
           {initials(name)}
         </Text>

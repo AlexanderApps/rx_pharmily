@@ -17,10 +17,16 @@ interface MenuButtonProps {
   /** What the menu is for, such as "RFQ-0241". Also the sheet's title on a phone. */
   label: string;
   items: MenuItem[];
+  /** Instead of the three dots, for a menu of its own, such as what can be added. */
+  icon?: IconName;
+  /** What the button says to a screen reader. "More for RFQ-0241" when left out. */
+  buttonLabel?: string;
+  /** On the left of what it belongs to, so it opens to the right. */
+  isAtStart?: boolean;
 }
 
 /** The three dots: everything else that can be done with one record. */
-export function MenuButton({ label, items }: MenuButtonProps) {
+export function MenuButton({ label, items, icon = "dots-horizontal", buttonLabel = `More for ${label}`, isAtStart = false }: MenuButtonProps) {
   const id = useId();
   const anchor = useRef<View>(null);
   const enter = useRef(false);
@@ -60,14 +66,15 @@ export function MenuButton({ label, items }: MenuButtonProps) {
     <View>
       <Dots
         ref={anchor}
-        label={`More for ${label}`}
+        label={buttonLabel}
+        icon={icon}
         isOpen={isOpen}
         menuId={id}
         activeId={active >= 0 ? `${id}-${active}` : undefined}
         onPress={onPress}
         onKey={onKey}
       />
-      <DropPanel title={label} isOpen={isOpen} onClose={close} anchor={anchor} minWidth={210} isAtEnd id={`${id}-panel`}>
+      <DropPanel title={label} isOpen={isOpen} onClose={close} anchor={anchor} minWidth={isAtStart ? 260 : 210} isAtEnd={!isAtStart} id={`${id}-panel`}>
         <View nativeID={id} aria-label={label} className="web:md:p-1" {...webProps({ role: "menu" })}>
           {items.map((item, index) => (
             <Pressable
@@ -95,6 +102,7 @@ export function MenuButton({ label, items }: MenuButtonProps) {
 interface DotsProps {
   ref: Ref<View>;
   label: string;
+  icon: IconName;
   isOpen: boolean;
   menuId: string;
   activeId: string | undefined;
@@ -102,7 +110,7 @@ interface DotsProps {
   onKey: (event: WebKey) => void;
 }
 
-function Dots({ ref, label, isOpen, menuId, activeId, onPress, onKey }: DotsProps) {
+function Dots({ ref, label, icon, isOpen, menuId, activeId, onPress, onKey }: DotsProps) {
   return (
     <Pressable
       ref={ref}
@@ -118,7 +126,7 @@ function Dots({ ref, label, isOpen, menuId, activeId, onPress, onKey }: DotsProp
         onKeyDown: onKey,
       })}
     >
-      <Icon name="dots-horizontal" size={20} />
+      <Icon name={icon} size={icon === "dots-horizontal" ? 20 : 22} />
     </Pressable>
   );
 }
