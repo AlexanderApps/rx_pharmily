@@ -30,8 +30,8 @@ import {
   fetchMyPlace,
   fetchNearest,
   isAvailable,
+  outcomeOf,
   titleOf,
-  type MyDonation,
 } from "./api";
 import { ExpiryTag } from "./expiry-tag";
 import type { DonationResponseStatus, DonationStatus } from "./types/donation.types";
@@ -176,14 +176,6 @@ function StatusGroup<T extends string>({
   );
 }
 
-/** What came of it, and whether something waits for an answer. */
-function footOf({ waiting, approved, status }: MyDonation): string {
-  const claims = (count: number) => `${count} ${count === 1 ? "claim" : "claims"}`;
-  if (waiting) return `${claims(waiting)} waiting`;
-  if (status === "hidden") return "Hidden from others";
-  return approved ? `${claims(approved)} approved` : "No claims yet";
-}
-
 export function MyDonations({ page, views, panel, onClosePanel, openId, onGive }: ListProps) {
   const mine = useMine();
   const [text, setText] = useState("");
@@ -237,7 +229,7 @@ export function MyDonations({ page, views, panel, onClosePanel, openId, onGive }
               }
               title={donationTitle(donation)}
               note={left.map((item) => amountText(item.quantity, item.unit)).join(", ") || "Nothing left"}
-              foot={footOf(donation)}
+              foot={outcomeOf(donation)}
               isWaiting={donation.waiting > 0}
               isSelected={donation.id === openId}
               href={recordHref({ id: donation.id, view: "mine" })}

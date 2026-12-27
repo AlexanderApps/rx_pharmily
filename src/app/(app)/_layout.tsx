@@ -14,6 +14,7 @@ export default function AppLayout() {
           <Stack.Screen name="donations/record" dangerouslySingular={() => "donations"} />
           <Stack.Screen name="jobs/record" dangerouslySingular={() => "jobs"} />
           <Stack.Screen name="ads/record" dangerouslySingular={() => "ads"} />
+          <Stack.Screen name="bookmarks/record" dangerouslySingular={() => "bookmarks"} />
         </Stack>
       </SignedInFrame>
     </SignedInGate>

@@ -11,6 +11,8 @@ interface IconButtonProps {
   onPress?: PressAction;
   /** For a button that stays on, such as a bookmark. Leave out for the rest. */
   isOn?: boolean;
+  /** No box while it is on, for one on every card of a list. */
+  isBare?: boolean;
   isFilled?: boolean;
   isDisabled?: boolean;
   /** Darker, for the back arrow. */
@@ -23,9 +25,9 @@ interface IconButtonProps {
   badgeNote?: string;
 }
 
-export function IconButton({ icon, label, onPress, isOn, isFilled = false, isDisabled = false, isStrong, isExpanded, badge, badgeNote = "unread" }: IconButtonProps) {
+export function IconButton({ icon, label, onPress, isOn, isBare = false, isFilled = false, isDisabled = false, isStrong, isExpanded, badge, badgeNote = "unread" }: IconButtonProps) {
   const { isRunning, press } = usePress(onPress);
-  const box = isOn ? "bg-tint" : isFilled ? "bg-sunken hover:bg-press active:bg-press" : "hover:bg-sunken active:bg-press";
+  const box = isOn && !isBare ? "bg-tint" : isFilled ? "bg-sunken hover:bg-press active:bg-press" : "hover:bg-sunken active:bg-press";
 
   return (
     <Pressable

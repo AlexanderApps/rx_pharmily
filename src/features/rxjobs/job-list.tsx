@@ -17,7 +17,7 @@ import { STATUS_WORDS } from "@/shared/ui/status-words";
 import { SwitchRow } from "@/shared/ui/switch-row";
 import { Tag } from "@/shared/ui/tag";
 import { formatShortDate } from "@/shared/utils/format-date";
-import { fetchJobs, fetchMyApplications, fetchMyJobs, JOB_TYPES, jobKeys, type JobFilters, type JobListItem, type MyJob } from "./api";
+import { applicantsText, fetchJobs, fetchMyApplications, fetchMyJobs, JOB_TYPES, jobKeys, type JobFilters, type JobListItem } from "./api";
 import type { ApplicationStatus, JobStatus, JobType } from "./types/rxjobs.types";
 
 export type JobView = "browse" | "applied" | "mine";
@@ -206,13 +206,6 @@ function Applied({ view, onView, openId }: ListProps) {
 }
 
 const STATUSES: JobStatus[] = ["open", "closed", "cancelled"];
-
-/** "3 applicants, 1 new", or who was hired once it is over. */
-export function applicantsText({ applicants, fresh, hired, status }: Pick<MyJob, "applicants" | "fresh" | "hired" | "status">): string {
-  if (!applicants) return status === "open" ? "No applicants yet" : "No applicants";
-  const all = `${applicants} ${applicants === 1 ? "applicant" : "applicants"}`;
-  return hired ? `${all}, ${hired} hired` : fresh ? `${all}, ${fresh} new` : all;
-}
 
 function MyJobs({ view, onView, openId, onPost }: ListProps) {
   const { id: userId } = useMe();

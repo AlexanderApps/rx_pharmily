@@ -209,6 +209,21 @@ export async function fetchMarket(
   return toPage(rows, toListItem);
 }
 
+/** The ones with these ids that this person may see, in no order. */
+export async function fetchRequestsById(ids: string[], signal: AbortSignal): Promise<RxRfqListItem[]> {
+  const rows = await run<ListRow[]>(
+    "requests by id",
+    supabase
+      .from("rxrfqs")
+      .select(LIST_COLUMNS)
+      .in("id", ids)
+      .is("deleted_at", null)
+      .abortSignal(signal)
+      .overrideTypes<ListRow[], { merge: false }>(),
+  );
+  return rows.map(toListItem);
+}
+
 /** What this person and their facilities asked for, whatever became of it. */
 export async function fetchMyRequests(
   mine: Mine,

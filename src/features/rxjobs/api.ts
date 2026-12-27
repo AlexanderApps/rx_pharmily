@@ -90,6 +90,13 @@ export interface JobFilters {
 export const shownStatus = (status: JobStatus, deadline: string | null, now = Date.now()): ShownJobStatus =>
   status === "open" && deadline && new Date(deadline).getTime() <= now ? "expired" : status;
 
+/** "3 applicants, 1 new", or who was hired once it is over. */
+export function applicantsText({ applicants, fresh, hired, status }: Pick<MyJob, "applicants" | "fresh" | "hired" | "status">): string {
+  if (!applicants) return status === "open" ? "No applicants yet" : "No applicants";
+  const all = `${applicants} ${applicants === 1 ? "applicant" : "applicants"}`;
+  return hired ? `${all}, ${hired} hired` : fresh ? `${all}, ${fresh} new` : all;
+}
+
 // --- Reading ---------------------------------------------------------------------------
 
 interface CompanyRow {
@@ -176,6 +183,21 @@ export async function fetchJobs(
   if (cursor) query = query.or(olderThan(cursor));
   const rows = await run<ListRow[]>("jobs", query.abortSignal(signal).overrideTypes<ListRow[], { merge: false }>());
   return toPage(rows, toListItem);
+}
+
+/** The ones with these ids that this person may see, in no order. */
+export async function fetchJobsById(ids: string[], signal: AbortSignal): Promise<JobListItem[]> {
+  const rows = await run<ListRow[]>(
+    "jobs by id",
+    supabase
+      .from("jobs")
+      .select(LIST_COLUMNS)
+      .in("id", ids)
+      .is("deleted_at", null)
+      .abortSignal(signal)
+      .overrideTypes<ListRow[], { merge: false }>(),
+  );
+  return rows.map(toListItem);
 }
 
 interface MyJobRow extends ListRow {

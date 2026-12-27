@@ -200,6 +200,24 @@ export async function fetchMarket(
   return toPage(rows, (row) => toListItem(row, days));
 }
 
+/** The ones with these ids that this person may see, in no order. */
+export async function fetchSearchesById(ids: string[], signal: AbortSignal): Promise<SearchListItem[]> {
+  const [days, rows] = await Promise.all([
+    openDays(),
+    run<ListRow[]>(
+      "searches by id",
+      supabase
+        .from("mediscope_requests")
+        .select(LIST_COLUMNS)
+        .in("id", ids)
+        .is("deleted_at", null)
+        .abortSignal(signal)
+        .overrideTypes<ListRow[], { merge: false }>(),
+    ),
+  ]);
+  return rows.map((row) => toListItem(row, days));
+}
+
 /** What this person and their facilities looked for, whatever became of it. */
 export async function fetchMySearches(
   mine: Mine,

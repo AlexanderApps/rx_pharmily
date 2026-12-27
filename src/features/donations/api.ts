@@ -123,6 +123,14 @@ export function donationTitle({ items, code }: Pick<Summary, "items" | "code">):
   return titleOf((left.length ? left : items).map((item) => item.product), code);
 }
 
+/** What came of it, and whether something waits for an answer. */
+export function outcomeOf({ waiting, approved, status }: Pick<MyDonation, "waiting" | "approved" | "status">): string {
+  const claims = (count: number) => `${count} ${count === 1 ? "claim" : "claims"}`;
+  if (waiting) return `${claims(waiting)} waiting`;
+  if (status === "hidden") return "Hidden from others";
+  return approved ? `${claims(approved)} approved` : "No claims yet";
+}
+
 // --- Reading ---------------------------------------------------------------------------
 
 interface ItemRow {
@@ -343,6 +351,32 @@ const toSummary = (row: SummaryRow): Summary => ({
   isRemoved: !!row.is_removed,
   items: byDate(row.items.map(toItem)),
 });
+
+/** One in a list, with who gives it. */
+export interface DonationListItem extends Summary {
+  facilityName: string;
+  facilityLocation: string;
+}
+
+/** The ones with these ids that this person may see, in no order. */
+export async function fetchDonationsById(ids: string[], signal: AbortSignal): Promise<DonationListItem[]> {
+  type Row = SummaryRow & { facility: { name: string; location: string | null } | null };
+  const rows = await run<Row[]>(
+    "donations by id",
+    supabase
+      .from("donations")
+      .select(`${SUMMARY_COLUMNS}, facility:facilities!facility_id(name, location)`)
+      .in("id", ids)
+      .is("deleted_at", null)
+      .abortSignal(signal)
+      .overrideTypes<Row[], { merge: false }>(),
+  );
+  return rows.map((row) => ({
+    ...toSummary(row),
+    facilityName: row.facility?.name ?? NO_FACILITY,
+    facilityLocation: row.facility?.location ?? "",
+  }));
+}
 
 interface MyDonationRow extends SummaryRow {
   claims: { status: DonationResponseStatus }[];
