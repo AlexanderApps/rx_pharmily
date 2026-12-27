@@ -3,7 +3,6 @@ import { waitingFor } from "@/shared/utils/time-ago";
 import { nextAfter, takeOut } from "./after";
 import { toKycCase, toKycItem } from "./kyc/api";
 import { documentTabs, guessProfession } from "./kyc/words";
-import { adminPageAt } from "./pages";
 import { inOrder, joinQueues, type Queue, type QueueName } from "./queues";
 import { toChanges, toRequestItem } from "./requests/api";
 import { changedWords, isWaiting, kindsOf, ownWord, requestKind } from "./requests/kinds";
@@ -41,14 +40,6 @@ it.each([
   ["2026-12-15T12:00:00Z", "12 days"],
 ])("has waited since %s for %s", (since, words) => expect(waitingFor(since, new Date("2026-12-27T12:00:00Z"))).toBe(words));
 
-it("knows the admin pages by their address", () => {
-  expect(adminPageAt("/admin/rxlink", true)?.label).toBe("RxLink");
-  expect(adminPageAt("/admin", true)?.label).toBe("Admin hub");
-  expect(adminPageAt("/admin/nothing", true)).toBeUndefined();
-  expect(adminPageAt("/admin/rxlink", false)?.label).toBe("RxLink");
-  expect(adminPageAt("/admin/payments", false)).toBeUndefined();
-  expect(adminPageAt("/admin/roles", false)).toBeUndefined();
-});
 
 describe("after a decision", () => {
   const is = (id: number) => (one: number) => one === id;

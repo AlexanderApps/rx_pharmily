@@ -37,17 +37,4 @@ export const SUPERADMIN_PAGES: AdminPage[] = [
   { label: "App settings", icon: "tune-variant", path: "/admin/settings", note: "Titles, ratings, oldest version" },
 ];
 
-const ALL: AdminPage[] = [
-  ...Object.values(QUEUE_PAGES),
-  ...CARE_PAGES,
-  ...SUPERADMIN_PAGES,
-  { label: "Admin hub", icon: "cog-outline", path: "/admin", note: "" },
-];
-
-const FOR_SUPERADMINS = [...SUPERADMIN_PAGES, ...Object.values(QUEUE_PAGES).filter(({ isSuperadminOnly }) => isSuperadminOnly)].map(({ path }) => path);
-
-/** The page an address belongs to, also for one that isn't built yet. Nothing for one that this admin may not open. */
-export const adminPageAt = (pathname: string, isSuperadmin: boolean): AdminPage | undefined =>
-  ALL.find(({ path }) => path === pathname && (isSuperadmin || !FOR_SUPERADMINS.includes(path)));
-
 export const ADMIN_HUB = { label: "Admin hub", href: "/admin" as Href };

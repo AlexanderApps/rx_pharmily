@@ -60,6 +60,19 @@ const MOVED: Record<string, string> = {
   "/admin/profile-update-requests": "/admin/facilities",
   "/admin/ownership-transfer-requests": "/admin/facilities",
   "/admin/ads-moderation": "/admin/ads",
+  "/admin/formulary-requests": "/admin/formulary",
+  "/admin/formulary-merge": "/admin/formulary/record",
+  "/admin/products": "/admin/medicines",
+  "/admin/erp-connectors": "/admin/erp",
+  "/admin/moderation": "/admin/people",
+  "/admin/permission-overrides": "/admin/people",
+  "/admin/role-management": "/admin/people",
+  "/admin/posts-moderation": "/admin/content",
+  "/admin/content-moderation": "/admin/content",
+  "/admin/faq-management": "/admin/answers",
+  "/admin/reference-data": "/admin/lists",
+  "/admin/role-permissions": "/admin/roles",
+  "/admin/app-settings": "/admin/settings",
 };
 
 function withId(page: string, params: OldLink["params"]): Href {

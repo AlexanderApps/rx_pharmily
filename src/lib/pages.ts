@@ -41,9 +41,9 @@ export function toPage<Row extends { id: string; created_at: string }, T>(
 }
 
 /** Keeps rows that come after the cursor, by name. A name can have quotes of its own. */
-export function afterName({ name, id }: NameCursor): string {
+export function afterName({ name, id }: NameCursor, column = "name"): string {
   const quoted = `"${name.replace(/["\\]/g, "\\$&")}"`;
-  return `name.gt.${quoted},and(name.eq.${quoted},id.gt."${id}")`;
+  return `${column}.gt.${quoted},and(${column}.eq.${quoted},id.gt."${id}")`;
 }
 
 export function toNamePage<Row extends NameCursor, T>(rows: Row[], map: (row: Row) => T): Page<T, NameCursor> {

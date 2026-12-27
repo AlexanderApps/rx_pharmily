@@ -90,6 +90,7 @@ function Opened({ id }: { id: string }) {
 }
 
 function About({ person, hasRatings }: { person: Person; hasRatings: boolean }) {
+  const { data: settings } = useAppSettings();
   const { name, fullName, color, imageUrl, profession, isVerified, bio, rating, ratingCount, phone, email, region, isSuperintendent } = person;
   return (
     <View className="gap-4 px-5 pb-1 pt-1">
@@ -97,7 +98,7 @@ function About({ person, hasRatings }: { person: Person; hasRatings: boolean }) 
         <Avatar name={name} color={color} imageUrl={imageUrl} size={64} />
         <View className="min-w-0 flex-1 gap-0.5">
           <Text role="heading" aria-level={2} className="!text-[18px] font-semibold !leading-6">
-            {fullName}
+            {settings?.hasTitles ? fullName : name}
           </Text>
           {profession ? <Text tone="quiet">{professionName(profession)}</Text> : null}
           <View className="pt-0.5">

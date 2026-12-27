@@ -31,6 +31,8 @@ interface DataTableProps<T> {
   /** Nothing for a row that can't be opened. */
   hrefOf?: (row: T) => Href | undefined;
   menuOf?: (row: T) => MenuItem[];
+  /** The one that is open beside the table. */
+  openKey?: string;
   /** Ticking rows, for doing one thing to several. Large screens only. */
   selected?: string[];
   onSelect?: (keys: string[]) => void;
@@ -70,6 +72,7 @@ function Table<T>({
   columns,
   hrefOf,
   menuOf,
+  openKey,
   selected = [],
   onSelect,
   selectedActions,
@@ -121,7 +124,7 @@ function Table<T>({
       </TableHead>
       {shown.map((row, index) => {
         const key = keyOf(row);
-        const isTicked = ticked.includes(key);
+        const isTicked = ticked.includes(key) || key === openKey;
         const isLast = index === shown.length - 1 && !ticked.length;
         const box = `flex-row items-center gap-3 px-4 min-h-[56px] py-2 ${isTicked ? "bg-tint" : ""} ${isLast ? "rounded-b-xl" : "border-b border-line"}`;
         return (
@@ -139,7 +142,7 @@ function Table<T>({
             ) : null}
             {onSelect ? (
               <Cell {...TICK}>
-                <TickBox label={`Tick ${nameOf(row)}`} isChecked={isTicked} onChange={() => toggle(key)} />
+                <TickBox label={`Tick ${nameOf(row)}`} isChecked={ticked.includes(key)} onChange={() => toggle(key)} />
               </Cell>
             ) : null}
             {columns.map((column) => (

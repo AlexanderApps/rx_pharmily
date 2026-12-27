@@ -23,9 +23,9 @@ import { firstNameOf } from "@/shared/utils/format";
 import { whenInText } from "@/shared/utils/format-date";
 import { PressedName } from "../pressed-name";
 import { refreshAdmin } from "../queues";
+import { ReasonSheet } from "../reason-sheet";
 import { useAct } from "../use-act";
-import { closeLink, isOpenLink, takeLink, useLinkCase } from "./api";
-import { RejectSheet } from "./reject-sheet";
+import { closeLink, isOpenLink, rejectLink, takeLink, useLinkCase } from "./api";
 
 interface LinkRecordOptions {
   /** Keeps this one open while the list under it changes. */
@@ -120,7 +120,18 @@ export function useLinkCaseRecord(id: string | undefined, { onStay, onDone }: Li
       body: (
         <>
           <Talk messages={messages} />
-          {rejecting === id ? <RejectSheet requestId={id} firstName={firstName} onClose={() => setRejecting(null)} onDone={onDone} /> : null}
+          {rejecting === id ? (
+            <ReasonSheet
+              title="Not possible?"
+              note={`${firstName} gets a notification and reads why. Nobody can write in the request after that.`}
+              placeholder="Nobody in Ghana has it in stock right now"
+              button="Not possible"
+              save={(reason) => rejectLink(id, reason)}
+              said={`${firstName} hears that it isn’t possible`}
+              onClose={() => setRejecting(null)}
+              onDone={onDone}
+            />
+          ) : null}
         </>
       ),
       decision:

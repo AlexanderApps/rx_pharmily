@@ -4,7 +4,7 @@ import { toast } from "@/shared/hooks/use-toast";
 import { refreshAdmin } from "./queues";
 
 // The server's own words are for people here: that someone else was first, for example.
-const FOR_PEOPLE = /(decided|closed) already|another organization already|any more\.$|isn't paid yet|are over\.$/;
+const FOR_PEOPLE = /\balready\b|any more\.$|no longer pending|isn't paid yet|are over\.$|^Only a superadmin|^This is your own|superadmins? (at a time|must remain)/;
 
 /** Saves something an admin did, says so, and asks the server again. False when it wasn't saved. */
 export function useAct() {
