@@ -44,18 +44,11 @@ export function toNotice(row: NoticeRow): NoticeItem {
   };
 }
 
-// Kinds that start switched off: they only show once someone has switched them on.
-const OFF_AT_FIRST = [
-  "rxrfq_new_entry",
-  "donation_new_entry",
-  "mediscope_new_entry",
-  "jobs_new_entry",
-  "rxlink_new_entry",
-  "facility_membership_request_received",
-  "facility_organization_request_received",
-];
+// Kinds that start switched off. The server only sends them to people who switched them on, and
+// has the same list for phones: supabase/functions/send-push/is-wanted.ts.
+export const OFF_AT_FIRST = ["rxrfq_new_entry", "donation_new_entry", "mediscope_new_entry", "jobs_new_entry", "rxlink_new_entry"];
 
-/** The kinds this person doesn't want. The server writes them all, and the app leaves these out. */
+/** The kinds this person doesn't want. The server writes them all: no phone rings for these, and the app leaves them out. */
 export async function fetchHiddenKinds(userId: string, signal: AbortSignal): Promise<string[]> {
   const rows = await run<{ category: string; enabled: boolean }[]>(
     "notification settings",
@@ -71,6 +64,12 @@ export function hiddenKinds(rows: { category: string; enabled: boolean }[]): str
     ...rows.filter((row) => !row.enabled && !OFF_AT_FIRST.includes(row.category)).map((row) => row.category),
   ];
 }
+
+export const saveChoices = (userId: string, kinds: string[], isOn: boolean) =>
+  run(
+    "notification settings",
+    supabase.from("notification_settings").upsert(kinds.map((category) => ({ user_id: userId, category, enabled: isOn }))),
+  );
 
 const list = (kinds: string[]) => `(${kinds.join(",")})`;
 

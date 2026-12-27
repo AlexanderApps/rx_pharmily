@@ -63,6 +63,13 @@ export async function removePushDevice(): Promise<void> {
   }
 }
 
+/** The ones that are signed out stop ringing, such as a lost phone. This one goes on. */
+export async function removeOtherPushDevices(userId: string): Promise<void> {
+  const token = await AsyncStorage.getItem(SAVED_TOKEN);
+  const others = supabase.from("push_subscriptions").delete().eq("user_id", userId);
+  await run("forget other devices", token ? others.or(`expo_push_token.is.null,expo_push_token.neq."${token}"`) : others);
+}
+
 /** Tapping a notification opens its record, also when that starts the app. */
 export function useOpenedPush(): void {
   const response = Notifications.useLastNotificationResponse();

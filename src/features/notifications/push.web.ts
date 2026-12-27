@@ -59,6 +59,17 @@ export async function removePushDevice(): Promise<void> {
   }
 }
 
+/** The ones that are signed out stop ringing, such as a lost phone. This browser goes on. */
+export async function removeOtherPushDevices(userId: string): Promise<void> {
+  const worker = isPossible() ? await navigator.serviceWorker.getRegistration("/sw.js") : undefined;
+  const subscription = await worker?.pushManager.getSubscription();
+  const others = supabase.from("push_subscriptions").delete().eq("user_id", userId);
+  await run(
+    "forget other devices",
+    subscription ? others.or(`web_endpoint.is.null,web_endpoint.neq."${subscription.endpoint}"`) : others,
+  );
+}
+
 /** The question comes from a button, where browsers allow it. */
 export function usePushOffer(): { canOffer: boolean; turnOn: () => Promise<void> } {
   const [canOffer, setCanOffer] = useState(() => isPossible() && Notification.permission === "default");

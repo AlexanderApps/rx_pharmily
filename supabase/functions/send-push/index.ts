@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3";
+import { isWanted } from "./is-wanted.ts";
 import type { WebhookPayload, PushSubscriptionRow } from "./types.ts";
 
 const supabaseAdmin = createClient(
@@ -123,6 +124,21 @@ Deno.serve(async (req: Request) => {
   try {
     if (payload.type === "INSERT" && payload.table === "notifications" && payload.record) {
       const notification = payload.record;
+
+      // Switched off in the settings: it stays quiet. When the setting can't be read it rings,
+      // because missing something is worse.
+      const { data: setting } = await supabaseAdmin
+        .from("notification_settings")
+        .select("enabled")
+        .eq("user_id", notification.user_id)
+        .eq("category", notification.category)
+        .maybeSingle();
+      if (!isWanted(notification.category, setting?.enabled)) {
+        return new Response(JSON.stringify({ ok: true, skipped: "switched off" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
 
       const { data: subscriptions, error } = await supabaseAdmin
         .from("push_subscriptions")

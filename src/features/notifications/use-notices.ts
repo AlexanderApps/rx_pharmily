@@ -9,14 +9,24 @@ import { countNewNotices, EVERYTHING, fetchHiddenKinds, fetchNotices, markAllRea
 
 const KEY = ["notices"] as const;
 
+export const hiddenKindsKey = (userId: string) => [...KEY, "hidden", userId];
+
+export function useHiddenKinds() {
+  const { id: userId } = useMe();
+  return useQuery({ queryKey: hiddenKindsKey(userId), queryFn: ({ signal }) => fetchHiddenKinds(userId, signal) });
+}
+
+/** The bell, the list and the switches. */
+export function useRefreshNotices() {
+  const client = useQueryClient();
+  return () => client.invalidateQueries({ queryKey: KEY });
+}
+
 /** The list, how many are new, and marking them read. The bell and the page share it. */
 export function useNotices(filter: NoticeFilter = EVERYTHING) {
   const { id: userId } = useMe();
-  const client = useQueryClient();
-  const hidden = useQuery({
-    queryKey: [...KEY, "hidden", userId],
-    queryFn: ({ signal }) => fetchHiddenKinds(userId, signal),
-  });
+  const refresh = useRefreshNotices();
+  const hidden = useHiddenKinds();
   const kinds = hidden.data;
   const list = usePagedList(
     [...KEY, "list", userId, kinds, filter],
@@ -29,7 +39,6 @@ export function useNotices(filter: NoticeFilter = EVERYTHING) {
     enabled: !!kinds,
   });
 
-  const refresh = () => client.invalidateQueries({ queryKey: KEY });
   const readOne = useMutation({ mutationFn: markRead, onSuccess: refresh });
   const readAll = useMutation({
     mutationFn: () => markAllRead(userId),

@@ -14,21 +14,26 @@ interface SettingsPageProps {
   title: string;
   /** What the page is for, under its title on a PC. */
   note: string;
+  /** Under the title on a phone, when people need it there too. */
+  phoneNote?: string;
   actions?: PageAction[];
+  /** At the end of the title's line on a PC, and after everything else on a phone. */
+  headAction?: ReactNode;
   children: ReactNode;
   /** Beside the rest on a PC, under it everywhere else. */
   aside?: ReactNode;
 }
 
 /** The pages about the person and the app. A PC has all of them on the left, a phone a page that lists them. */
-export function SettingsPage({ at, title, note, actions, children, aside }: SettingsPageProps) {
+export function SettingsPage({ at, title, note, phoneNote, actions, headAction, children, aside }: SettingsPageProps) {
   const layout = useLayout();
   if (layout === "phone") {
     return (
-      <Page title={title} back={{ label: "Settings", href: "/settings" }} actions={actions}>
+      <Page title={title} subtitle={phoneNote} back={{ label: "Settings", href: "/settings" }} actions={actions}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="gap-6 p-4 pb-8">
           {children}
           {aside}
+          {headAction}
         </ScrollView>
       </Page>
     );
@@ -40,11 +45,14 @@ export function SettingsPage({ at, title, note, actions, children, aside }: Sett
         <SettingsNav at={at} />
         <ScrollView keyboardShouldPersistTaps="handled" className="flex-1" contentContainerClassName="p-6 pt-5">
           <View className="w-full max-w-[1000px] gap-4">
-            <View>
-              <Text role="heading" aria-level={2} className="!text-[20px] font-semibold !leading-7">
-                {title}
-              </Text>
-              <Text tone="faint">{note}</Text>
+            <View className="flex-row items-center gap-4">
+              <View className="min-w-0 flex-1">
+                <Text role="heading" aria-level={2} className="!text-[20px] font-semibold !leading-7">
+                  {title}
+                </Text>
+                <Text tone="faint">{note}</Text>
+              </View>
+              {headAction}
             </View>
             <View className={`gap-4 ${isBeside ? "flex-row items-start" : ""}`}>
               <View className={`gap-4 ${isBeside ? "min-w-0 flex-1" : ""}`}>{children}</View>
@@ -57,7 +65,7 @@ export function SettingsPage({ at, title, note, actions, children, aside }: Sett
   );
 }
 
-function SettingsNav({ at }: { at: SettingsPlace["id"] }) {
+export function SettingsNav({ at }: { at: SettingsPlace["id"] }) {
   return (
     <View role="navigation" aria-label="Settings" className="w-[220px] border-r border-line bg-surface">
       <ScrollView contentContainerClassName="px-3 pb-3">
