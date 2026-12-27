@@ -22,7 +22,7 @@ export function NoticesScreen() {
   const isPhone = useLayout() === "phone";
   const [isNew, setIsNew] = useState(false);
   const [sections, setSections] = useState<string[]>([]);
-  const { list, newCount, readOne, readAll } = useNotices({ isNew, sections });
+  const { list, newCount, readOne, readAll, remove } = useNotices({ isNew, sections });
   const { canOffer, turnOn } = usePushOffer();
   const clear = () => {
     setIsNew(false);
@@ -113,7 +113,7 @@ export function NoticesScreen() {
                 }
               : { icon: "bell-outline", title: "No notifications yet", text: "Quotes, claims and replies will show here." }
         }
-        renderItem={(day) => <Day day={day} onRead={readOne} />}
+        renderItem={(day) => <Day day={day} onRead={readOne} onRemove={remove} />}
       />
     </BrowseAndPanel>
   );
@@ -121,7 +121,13 @@ export function NoticesScreen() {
 
 const nothing = () => {};
 
-function Day({ day, onRead }: { day: NoticeDay; onRead: (id: string) => void }) {
+interface DayProps {
+  day: NoticeDay;
+  onRead: (id: string) => void;
+  onRemove: (id: string) => Promise<unknown>;
+}
+
+function Day({ day, onRead, onRemove }: DayProps) {
   return (
     <View className="gap-2 pb-2 web:md:max-w-[840px] web:md:pb-5">
       <Text kind="strong" tone="quiet" role="heading" aria-level={2} className="web:md:!text-text">
@@ -135,6 +141,7 @@ function Day({ day, onRead }: { day: NoticeDay; onRead: (id: string) => void }) 
             note={body}
             isLast={index === day.notices.length - 1}
             onPress={isNew ? () => onRead(id) : undefined}
+            onRemove={() => onRemove(id).catch(nothing)}
           />
         ))}
       </View>

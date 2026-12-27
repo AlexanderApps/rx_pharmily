@@ -7,10 +7,12 @@ import { olderThan, PAGE_SIZE, toPage, type Cursor, type Page } from "@/lib/page
 import { run, runCount } from "@/lib/run";
 import { supabase } from "@/lib/supabase";
 import type { StatusWord } from "@/shared/ui/status-words";
+import { formatCurrency } from "@/shared/utils/format";
 import { searchPattern, titleOf } from "@/shared/utils/search-text";
 
 /** Named as on the server. */
 export type ContentType = "post" | "rxrfq" | "mediscope_request" | "donation" | "job";
+export type ReplyType = "comment" | "rxrfq_response" | "mediscope_response" | "donation_response" | "job_application";
 
 export type Shown = "shown" | "hidden" | "removed";
 
@@ -19,6 +21,37 @@ export const SHOWN_WORDS: Record<Shown, StatusWord> = {
   hidden: { label: "Hidden", tone: "amber", icon: "eye-off-outline" },
   removed: { label: "Removed", tone: "red", icon: "trash-can-outline" },
 };
+
+interface ReplyRow {
+  id: string;
+  is_removed?: boolean;
+  removed_reason?: string | null;
+  person: { full_name: string } | null;
+  from?: { name: string } | null;
+  text?: string | null;
+  status?: string;
+  deleted_at?: string | null;
+  deleted_by?: string | null;
+  author_id?: string;
+  amount?: number | string;
+  currency?: string;
+  is_chosen?: boolean;
+}
+
+/** What others wrote or sent under it. */
+interface Replies {
+  type: ReplyType;
+  title: string;
+  /** One of them, inside a sentence: "comment". */
+  one: string;
+  table: string;
+  /** The column that says what it is under. */
+  under: string;
+  columns: string;
+  orderBy: string;
+  /** Of one that was awarded, approved or hired. It stays. */
+  chosen?: string;
+}
 
 interface Kind {
   /** Over the tab. */
@@ -29,10 +62,12 @@ interface Kind {
   /** Where others see it. */
   page: string;
   columns: string;
+  replies: Replies;
 }
 
 const FACILITY = "from:facilities!facility_id(name), person:profiles!created_by(id, full_name)";
 const REMOVED = "is_removed, removed_reason, created_at";
+const SENT = "is_removed, removed_reason";
 
 export const KINDS: Record<ContentType, Kind> = {
   post: {
@@ -41,11 +76,83 @@ export const KINDS: Record<ContentType, Kind> = {
     table: "posts",
     page: "/community/record",
     columns: "id, text, status, deleted_at, deleted_by, comment_count, created_at, poll:polls(question), news:news_articles(title), person:profiles!author_id(id, full_name)",
+    replies: {
+      type: "comment",
+      title: "Comments",
+      one: "comment",
+      table: "comments",
+      under: "post_id",
+      columns: "id, text, status, deleted_at, deleted_by, author_id, person:profiles!author_id(full_name)",
+      orderBy: "created_at",
+    },
   },
-  rxrfq: { tab: "RxRFQs", one: "RxRFQ", table: "rxrfqs", page: "/rfqs/record", columns: `id, code, description, comment, ${REMOVED}, ${FACILITY}` },
-  mediscope_request: { tab: "MediScope", one: "MediScope search", table: "mediscope_requests", page: "/mediscope/record", columns: `id, code, product, comment, ${REMOVED}, ${FACILITY}` },
-  donation: { tab: "Donations", one: "Donation", table: "donations", page: "/donations/record", columns: `id, code, comment, ${REMOVED}, items:donation_items(product), ${FACILITY}` },
-  job: { tab: "RxJobs", one: "Job", table: "jobs", page: "/jobs/record", columns: `id, title, company_name, location, description, ${REMOVED}, from:facilities!facility_id(name), person:profiles!posted_by(id, full_name)` },
+  rxrfq: {
+    tab: "RxRFQs",
+    one: "RxRFQ",
+    table: "rxrfqs",
+    page: "/rfqs/record",
+    columns: `id, code, description, comment, ${REMOVED}, ${FACILITY}`,
+    replies: {
+      type: "rxrfq_response",
+      title: "Quotes",
+      one: "quote",
+      table: "rxrfq_responses",
+      under: "rxrfq_id",
+      columns: `id, status, text:vendor_comment, amount:grand_total, currency, ${SENT}, from:facilities!vendor_facility_id(name), person:profiles!created_by(full_name)`,
+      orderBy: "created_at",
+      chosen: "accepted",
+    },
+  },
+  mediscope_request: {
+    tab: "MediScope",
+    one: "MediScope search",
+    table: "mediscope_requests",
+    page: "/mediscope/record",
+    columns: `id, code, product, comment, fulfilled_response_id, ${REMOVED}, ${FACILITY}`,
+    replies: {
+      type: "mediscope_response",
+      title: "Answers",
+      one: "answer",
+      table: "mediscope_responses",
+      under: "request_id",
+      columns: `id, text:comment, amount:cost, currency, ${SENT}, from:facilities!vendor_facility_id(name), person:profiles!created_by(full_name)`,
+      orderBy: "created_at",
+    },
+  },
+  donation: {
+    tab: "Donations",
+    one: "Donation",
+    table: "donations",
+    page: "/donations/record",
+    columns: `id, code, comment, ${REMOVED}, items:donation_items(product), ${FACILITY}`,
+    replies: {
+      type: "donation_response",
+      title: "Claims",
+      one: "claim",
+      table: "donation_responses",
+      under: "donation_id",
+      columns: `id, status, text:comment, ${SENT}, from:facilities!responder_facility_id(name), person:profiles!created_by(full_name)`,
+      orderBy: "created_at",
+      chosen: "approved",
+    },
+  },
+  job: {
+    tab: "RxJobs",
+    one: "Job",
+    table: "jobs",
+    page: "/jobs/record",
+    columns: `id, title, company_name, location, description, ${REMOVED}, from:facilities!facility_id(name), person:profiles!posted_by(id, full_name)`,
+    replies: {
+      type: "job_application",
+      title: "Applications",
+      one: "application",
+      table: "job_applications",
+      under: "job_id",
+      columns: `id, status, text:cover_note, ${SENT}, person:profiles!applicant_id(full_name)`,
+      orderBy: "applied_at",
+      chosen: "hired",
+    },
+  },
 };
 
 export const CONTENT_TYPES = Object.keys(KINDS) as ContentType[];
@@ -86,6 +193,7 @@ interface Row {
   comment?: string | null;
   product?: string;
   items?: { product: string }[];
+  fulfilled_response_id?: string | null;
   title?: string;
   company_name?: string | null;
   location?: string | null;
@@ -188,23 +296,33 @@ export async function fetchContent(
 
 const isOwnDeletion = (row: Row) => !!row.deleted_at && row.deleted_by === row.person?.id;
 
-export interface ContentComment {
+export interface ContentReply {
   id: string;
   name: string;
+  /** Empty when nothing was written with it. */
   text: string;
   shown: Shown;
+  isChosen: boolean;
 }
+
+export const toReply = (row: ReplyRow, { chosen }: Pick<Replies, "chosen">, chosenId?: string | null): ContentReply => ({
+  id: row.id,
+  name: row.from?.name ?? row.person?.full_name ?? "Someone",
+  text: [row.amount === undefined ? "" : formatCurrency(Number(row.amount), row.currency ?? "GHS"), row.text?.trim()].filter(Boolean).join(". "),
+  shown: row.deleted_at || row.is_removed ? "removed" : row.status === "suspended" ? "hidden" : "shown",
+  isChosen: (!!chosen && row.status === chosen) || row.id === chosenId,
+});
 
 export interface ContentCase extends ContentItem {
   media: Media[];
-  comments: ContentComment[];
+  replies: ContentReply[];
   /** The last thing an admin did with it. */
   last: { action: "hidden" | "removed" | "restored"; reason: string | null; by: string; at: string } | null;
   /** How many others this person posted, of the same kind. */
   otherCount: number;
 }
 
-const MOST_COMMENTS = 50;
+const MOST_REPLIES = 50;
 
 export const useContentCase = (type: ContentType, id: string | undefined) =>
   useQuery({
@@ -212,8 +330,11 @@ export const useContentCase = (type: ContentType, id: string | undefined) =>
     queryFn: async ({ signal }): Promise<ContentCase> => {
       const isPost = type === "post";
       type ActionRow = { action_type: "hidden" | "removed" | "restored"; reason: string | null; created_at: string; actor: { full_name: string } | null };
-      type CommentRow = { id: string; text: string; status: string; deleted_at: string | null; deleted_by: string | null; author_id: string; author: { full_name: string } | null };
-      const [row, actions, comments, media] = await Promise.all([
+      const { replies } = KINDS[type];
+      let sent = supabase.from(replies.table).select(replies.columns).eq(replies.under, id ?? "");
+      // Nobody but its writer ever saw a draft.
+      if (type === "rxrfq") sent = sent.not("submitted_at", "is", null);
+      const [row, actions, sentRows, media] = await Promise.all([
         run<Row | null>(
           KINDS[type].one,
           supabase.from(KINDS[type].table).select(KINDS[type].columns).eq("id", id ?? "").abortSignal(signal).maybeSingle().overrideTypes<Row, { merge: false }>(),
@@ -230,19 +351,10 @@ export const useContentCase = (type: ContentType, id: string | undefined) =>
             .abortSignal(signal)
             .overrideTypes<ActionRow[], { merge: false }>(),
         ),
-        isPost
-          ? run<CommentRow[]>(
-              "comments",
-              supabase
-                .from("comments")
-                .select("id, text, status, deleted_at, deleted_by, author_id, author:profiles!author_id(full_name)")
-                .eq("post_id", id ?? "")
-                .order("created_at", { ascending: false })
-                .limit(MOST_COMMENTS)
-                .abortSignal(signal)
-                .overrideTypes<CommentRow[], { merge: false }>(),
-            )
-          : Promise.resolve([]),
+        run<ReplyRow[]>(
+          replies.table,
+          sent.order(replies.orderBy, { ascending: false }).limit(MOST_REPLIES).abortSignal(signal).overrideTypes<ReplyRow[], { merge: false }>(),
+        ),
         isPost
           ? run<MediaRow[]>(
               "photos",
@@ -261,14 +373,9 @@ export const useContentCase = (type: ContentType, id: string | undefined) =>
       return {
         ...item,
         media: toMedia(media),
-        comments: comments
+        replies: sentRows
           .filter((one) => !(one.deleted_at && one.deleted_by === one.author_id))
-          .map((one) => ({
-            id: one.id,
-            name: one.author?.full_name ?? "Someone",
-            text: one.text.trim(),
-            shown: one.deleted_at ? "removed" : one.status === "suspended" ? "hidden" : "shown",
-          })),
+          .map((one) => toReply(one, replies, row.fulfilled_response_id)),
         last: last ? { action: last.action_type, reason: last.reason, by: last.actor?.full_name ?? "An admin", at: last.created_at } : null,
         otherCount: Math.max(0, all - (row.deleted_at ? 0 : 1)),
       };
@@ -278,5 +385,9 @@ export const useContentCase = (type: ContentType, id: string | undefined) =>
 
 export const moderate = (type: ContentType | "comment", id: string, action: "hide" | "remove" | "show", reason?: string) =>
   run(`${action} ${type}`, supabase.rpc("moderate_content", { p_type: type, p_id: id, p_action: action, p_reason: reason ?? null }));
+
+/** One quote, answer, claim or application. */
+export const moderateReply = (type: Exclude<ReplyType, "comment">, id: string, isRemoved: boolean, reason?: string) =>
+  run(`${isRemoved ? "remove" : "show"} ${type}`, supabase.rpc("moderate_answer", { p_type: type, p_id: id, p_is_removed: isRemoved, p_reason: reason ?? null }));
 
 export const contentPage = ({ type, id }: Pick<ContentItem, "type" | "id">) => `${KINDS[type].page}?id=${id}` as Href;

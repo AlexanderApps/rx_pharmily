@@ -17,7 +17,7 @@ import { whenInText } from "@/shared/utils/format-date";
 import { PressedName } from "../pressed-name";
 import { ReasonSheet } from "../reason-sheet";
 import { useAct } from "../use-act";
-import { contentPage, KINDS, moderate, SHOWN_WORDS, useContentCase, type ContentComment, type ContentType } from "./api";
+import { contentPage, KINDS, moderate, moderateReply, SHOWN_WORDS, useContentCase, type ContentReply, type ContentType } from "./api";
 
 const DID = { hidden: "Hidden by", removed: "Removed by", restored: "Shown again by" } as const;
 
@@ -27,7 +27,7 @@ export function useContentPanel(type: ContentType, id: string | undefined): Pane
   const { data: found, error, refetch } = useContentCase(type, id);
   const [removing, setRemoving] = useState<string | null>(null);
   if (!id) return null;
-  const { one } = KINDS[type];
+  const { one, replies: kind } = KINDS[type];
   if (!found) {
     const problem = error && toAppError(error);
     return {
@@ -45,7 +45,7 @@ export function useContentPanel(type: ContentType, id: string | undefined): Pane
     };
   }
 
-  const { title, text, from, person, personId, shown, reason, createdAt, media, comments, commentCount, last, otherCount } = found;
+  const { title, text, from, person, personId, shown, reason, createdAt, media, replies, commentCount, last, otherCount } = found;
   const isPost = type === "post";
   const show = () => act(() => moderate(type, id, "show"), "Everyone sees it again");
   const actions: PageAction[] =
@@ -85,10 +85,10 @@ export function useContentPanel(type: ContentType, id: string | undefined): Pane
           ]}
         />
         {shown === "removed" ? <Banner tone="red" icon="message-text-outline" title="What they read." text={why ?? "No reason was given."} /> : null}
-        {comments.length ? (
-          <Section title="Comments">
-            {comments.map((comment) => (
-              <CommentLine key={comment.id} comment={comment} />
+        {replies.length ? (
+          <Section title={kind.title}>
+            {replies.map((reply) => (
+              <ReplyLine key={reply.id} reply={reply} type={type} />
             ))}
           </Section>
         ) : null}
@@ -115,9 +115,19 @@ export function useContentPanel(type: ContentType, id: string | undefined): Pane
   };
 }
 
-function CommentLine({ comment: { id, name, text, shown } }: { comment: ContentComment }) {
+/** A comment is hidden at a tap. The rest is taken down with a reason, which its sender reads. */
+function ReplyLine({ reply: { id, name, text, shown, isChosen }, type }: { reply: ContentReply; type: ContentType }) {
   const act = useAct();
+  const [isRemoving, setIsRemoving] = useState(false);
+  const { type: replyType, one } = KINDS[type].replies;
   const isShown = shown === "shown";
+  const what = `the ${one} by ${name}`;
+  const change = () => {
+    if (replyType === "comment") {
+      return act(() => moderate("comment", id, isShown ? "hide" : "show"), isShown ? "The comment is hidden" : "Everyone sees the comment again");
+    }
+    return isShown ? setIsRemoving(true) : act(() => moderateReply(replyType, id, false), `The ${one} is shown again`);
+  };
   return (
     <View className="flex-row items-start gap-2">
       <Text className="min-w-0 flex-1 py-1" tone={isShown ? "quiet" : "faint"}>
@@ -127,11 +137,23 @@ function CommentLine({ comment: { id, name, text, shown } }: { comment: ContentC
         {text}
         {isShown ? null : ` (${SHOWN_WORDS[shown].label.toLowerCase()})`}
       </Text>
-      <IconButton
-        icon={isShown ? "eye-off-outline" : "eye-outline"}
-        label={isShown ? `Hide the comment by ${name}` : `Show the comment by ${name} again`}
-        onPress={() => act(() => moderate("comment", id, isShown ? "hide" : "show"), isShown ? "The comment is hidden" : "Everyone sees the comment again")}
-      />
+      {isChosen && isShown ? null : (
+        <IconButton
+          icon={!isShown ? "eye-outline" : replyType === "comment" ? "eye-off-outline" : "trash-can-outline"}
+          label={!isShown ? `Show ${what} again` : replyType === "comment" ? `Hide ${what}` : `Remove ${what}`}
+          onPress={change}
+        />
+      )}
+      {isRemoving && replyType !== "comment" ? (
+        <ReasonSheet
+          title={`Remove this ${one}?`}
+          note={`${name} gets a notification and reads why.`}
+          button="Remove"
+          save={(typed) => moderateReply(replyType, id, true, typed)}
+          said={`Only ${name} sees the ${one} now`}
+          onClose={() => setIsRemoving(false)}
+        />
+      ) : null}
     </View>
   );
 }

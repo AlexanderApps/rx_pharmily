@@ -1,6 +1,6 @@
 import type { ListItem } from "./lists/lists";
 import { groupAnswers } from "./answers/api";
-import { toContentItem } from "./content/api";
+import { toContentItem, toReply } from "./content/api";
 import { isQuiet } from "./erp/api";
 import { draftFromName, choicesOf, medicineErrors, NO_MEDICINE, toRow } from "./formulary/medicine";
 import { itemErrors, listNamed, LISTS, toItem, toRow as toListRow } from "./lists/lists";
@@ -159,5 +159,26 @@ describe("app settings", () => {
     expect(daysError("30")).toBeNull();
     expect(daysError("0")).not.toBeNull();
     expect(daysError("2.5")).not.toBeNull();
+  });
+});
+
+describe("a quote, answer, claim or application under a listing", () => {
+  const row = { id: "1", person: { full_name: "Esi Mensah" }, from: { name: "Aburi Pharmacy" } };
+
+  it("says who sent it, the price and what they wrote", () => {
+    expect(toReply({ ...row, amount: "1200.5", currency: "GHS", text: " In stock " }, {})).toMatchObject({
+      name: "Aburi Pharmacy",
+      text: "GHS 1,200.50. In stock",
+      shown: "shown",
+    });
+    expect(toReply({ ...row, from: null, text: null }, {})).toMatchObject({ name: "Esi Mensah", text: "" });
+  });
+
+  it("knows the ones taken down and the ones chosen", () => {
+    expect(toReply({ ...row, is_removed: true }, {}).shown).toBe("removed");
+    expect(toReply({ ...row, status: "accepted" }, { chosen: "accepted" }).isChosen).toBe(true);
+    expect(toReply({ ...row, status: "submitted" }, { chosen: "accepted" }).isChosen).toBe(false);
+    expect(toReply(row, {}, "1").isChosen).toBe(true);
+    expect(toReply(row, {}).isChosen).toBe(false);
   });
 });

@@ -1,6 +1,7 @@
 import { View } from "react-native";
 import { AppTile, type AppName } from "./app-label";
 import { Icon, type IconName } from "./icon";
+import { IconButton } from "./icon-button";
 import { Tappable, type TapProps } from "./tappable";
 import { Text } from "./text";
 
@@ -16,15 +17,18 @@ interface NoticeRowProps extends TapProps {
   time?: string;
   /** Without the line under it, for the last one in a card. */
   isLast?: boolean;
+  /** Adds a cross at the end. */
+  onRemove?: () => Promise<unknown>;
 }
 
 /** One notification. It opens the record it is about. */
-export function NoticeRow({ app, icon, title, note, isNew = false, time, isLast = false, ...tap }: NoticeRowProps) {
-  return (
+export function NoticeRow({ app, icon, title, note, isNew = false, time, isLast = false, onRemove, ...tap }: NoticeRowProps) {
+  const line = isLast ? "" : "border-b border-line";
+  const row = (
     <Tappable
       {...tap}
       label={`${isNew ? "New. " : ""}${title}. ${note}${time ? `. ${time}` : ""}`}
-      className={`min-h-[62px] flex-row items-start gap-3 px-4 py-2.5 ${isLast ? "" : "border-b border-line"}`}
+      className={`min-h-[62px] flex-row items-start gap-3 py-2.5 pl-4 ${onRemove ? "min-w-0 flex-1 pr-1" : `pr-4 ${line}`}`}
       tapClassName="hover:bg-sunken active:bg-sunken"
     >
       {app ? (
@@ -54,5 +58,14 @@ export function NoticeRow({ app, icon, title, note, isNew = false, time, isLast 
         <View className="w-2" />
       ) : null}
     </Tappable>
+  );
+  if (!onRemove) return row;
+  return (
+    <View className={`flex-row items-start pr-1 ${line}`}>
+      {row}
+      <View className="pt-1.5 web:md:pt-3">
+        <IconButton icon="close" label={`Remove "${title}"`} onPress={onRemove} />
+      </View>
+    </View>
   );
 }

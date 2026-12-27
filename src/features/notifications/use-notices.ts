@@ -5,7 +5,7 @@ import { toAppError } from "@/lib/app-error";
 import { supabase } from "@/lib/supabase";
 import { toast } from "@/shared/hooks/use-toast";
 import { usePagedList } from "@/shared/hooks/use-paged-list";
-import { countNewNotices, EVERYTHING, fetchHiddenKinds, fetchNotices, markAllRead, markRead, type NoticeFilter } from "./api";
+import { countNewNotices, EVERYTHING, fetchHiddenKinds, fetchNotices, markAllRead, markRead, removeNotice, type NoticeFilter } from "./api";
 
 const KEY = ["notices"] as const;
 
@@ -40,6 +40,11 @@ export function useNotices(filter: NoticeFilter = EVERYTHING) {
   });
 
   const readOne = useMutation({ mutationFn: markRead, onSuccess: refresh });
+  const remove = useMutation({
+    mutationFn: removeNotice,
+    onSuccess: refresh,
+    onError: () => toast.error("Couldn't remove it"),
+  });
   const readAll = useMutation({
     mutationFn: () => markAllRead(userId),
     onSuccess: refresh,
@@ -59,6 +64,7 @@ export function useNotices(filter: NoticeFilter = EVERYTHING) {
     newCount: count.data ?? 0,
     readOne: readOne.mutate,
     readAll: () => readAll.mutate(),
+    remove: remove.mutateAsync,
   };
 }
 

@@ -119,6 +119,8 @@ export async function markRead(id: string): Promise<void> {
   await run("mark one read", supabase.from("notifications").update({ read: true }).eq("id", id));
 }
 
+export const removeNotice = (id: string) => run("remove notification", supabase.from("notifications").delete().eq("id", id));
+
 export async function markAllRead(userId: string): Promise<void> {
   await run("mark all read", supabase.from("notifications").update({ read: true }).eq("user_id", userId).eq("read", false));
 }
