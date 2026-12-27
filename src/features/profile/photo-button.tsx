@@ -1,7 +1,6 @@
-import * as ImagePicker from "expo-image-picker";
 import { useMe } from "@/features/auth/me";
-import { AppError, toAppError } from "@/lib/app-error";
-import { uploadAppImage } from "@/lib/app-image-storage";
+import { pickPicture } from "@/features/media/pick-picture";
+import { toAppError } from "@/lib/app-error";
 import { changeRow } from "@/lib/change-rows";
 import { toast } from "@/shared/hooks/use-toast";
 import { useLayout } from "@/shared/layout/use-layout";
@@ -16,32 +15,23 @@ export function PhotoButton({ hasPhoto }: { hasPhoto: boolean }) {
   const refreshMe = useRefreshMe();
   const isPhone = useLayout() === "phone";
 
-  const save = async (find: () => Promise<string | null>) => {
+  const save = async (url: string | null) => {
+    await changeRow("profiles", "my picture", id, { avatar_url: url });
+    await refreshMe();
+  };
+  const run = async (action: () => Promise<unknown>) => {
     try {
-      await changeRow("profiles", "my picture", id, { avatar_url: await find() });
-      await refreshMe();
+      await action();
     } catch (error) {
       toast.error(`Your photo didn't change. ${toAppError(error).message}`);
     }
   };
-
-  const choose = async () => {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["images"],
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.7,
+  const choose = () =>
+    run(async () => {
+      const url = await pickPicture("avatars");
+      if (url) await save(url);
     });
-    const photo = result.assets?.[0];
-    if (result.canceled || !photo) return;
-    await save(async () => {
-      const stored = await uploadAppImage(photo.uri, "avatars", photo.fileName ?? "photo.jpg");
-      if (!stored.ok) throw new AppError("other", stored.error);
-      return stored.url;
-    });
-  };
-
-  const remove = () => save(async () => null);
+  const remove = () => run(() => save(null));
   if (isPhone) {
     return hasPhoto ? (
       <MenuButton

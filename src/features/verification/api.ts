@@ -34,7 +34,7 @@ export const DOCUMENT_TYPES: Record<Owner["type"], KycDocumentType[]> = {
 
 const keyOf = ({ type, id }: Owner) => ["kyc-documents", type, id];
 
-export function useDocuments(owner: Owner) {
+export function useDocuments(owner: Owner, enabled = true) {
   return useQuery({
     queryKey: keyOf(owner),
     queryFn: async ({ signal }): Promise<KycPhoto[]> => {
@@ -50,6 +50,7 @@ export function useDocuments(owner: Owner) {
       );
       return rows.map((row) => ({ id: row.id, type: row.document_type, place: row.image_uri, addedAt: row.uploaded_at }));
     },
+    enabled,
   });
 }
 

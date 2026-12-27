@@ -10,8 +10,16 @@ import { askForChange } from "./api";
 import { changesOf, CHECKED_FIELDS, problemsOf, type Values } from "./fields";
 import type { SupportingDocument } from "./types/profile-update.types";
 
+interface AskChangeOptions {
+  /** What the change is about. */
+  owner: Owner;
+  now: Values;
+  /** For one that no admin has checked yet: it is saved straight away, without a request. */
+  onSave?: (changes: Values) => Promise<unknown>;
+}
+
 /** One request being filled in, for a person, a facility or an organization. */
-export function useAskChange(owner: Owner, now: Values) {
+export function useAskChange({ owner, now, onSave }: AskChangeOptions) {
   const { id: userId } = useMe();
   const client = useQueryClient();
   // The same for every try, so that it can't arrive twice.
@@ -36,23 +44,25 @@ export function useAskChange(owner: Owner, now: Values) {
 
   /** True when it was sent. */
   const send = async (): Promise<boolean> => {
-    const found = problemsOf(fields, changes, documents.length);
+    const found = problemsOf(fields, changes, onSave ? undefined : documents.length);
     setProblems(found);
     if (found.all) toast.info(found.all);
     else if (Object.keys(found).length) toast.error("Look at what is in red");
     if (Object.keys(found).length) return false;
     try {
-      await askForChange(client, { id, owner, userId, now, changes, documents });
+      if (onSave) await onSave(changes);
+      else await askForChange(client, { id, owner, userId, now, changes, documents });
     } catch (error) {
-      toast.error(`Not sent. ${toAppError(error).message}`);
+      toast.error(`${onSave ? "Not saved" : "Not sent"}. ${toAppError(error).message}`);
       return false;
     }
     setIsSent(true);
-    toast.success("Sent. You hear from us once an admin has looked at it.");
+    toast.success(onSave ? "Saved" : "Sent. You hear from us once an admin has looked at it.");
     return true;
   };
 
   return {
+    isFree: !!onSave,
     fields,
     now,
     values,

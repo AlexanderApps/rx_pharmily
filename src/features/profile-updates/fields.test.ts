@@ -1,5 +1,5 @@
 import { phoneText } from "@/shared/utils/phone-number";
-import { changesOf, CHECKED_FIELDS, needsDocument, problemsOf } from "./fields";
+import { changesOf, CHECKED_FIELDS, needsDocument, problemsOf, toPlaceRow } from "./fields";
 
 const now = { fullName: "Ama Boateng", title: "Mrs.", phone: "+233240000000" };
 const problems = (changes: Record<string, string>, documents = 0) => problemsOf(CHECKED_FIELDS.user, changes, documents);
@@ -28,4 +28,14 @@ test("a phone number as people here write it", () => {
   expect(phoneText("+447911123456")).toBe("+44 7911 123456");
   expect(phoneText("")).toBe("");
   expect(phoneText("not a number")).toBe("not a number");
+});
+
+test("a facility that isn't checked yet is saved by its columns", () => {
+  expect(toPlaceRow("facility", { type: "Clinic, Retail Pharmacy", phone: "024 412 3456", address: "" })).toEqual({
+    type: ["Clinic", "Retail Pharmacy"],
+    phone: "+233244123456",
+    address: null,
+  });
+  expect(toPlaceRow("organization", { type: "Other", location: "GA-1" })).toEqual({ type: "Other", headquarters_location: "GA-1" });
+  expect(problemsOf(CHECKED_FIELDS.facility, { type: "", address: "x" })).toEqual({ type: "Type can't be empty." });
 });

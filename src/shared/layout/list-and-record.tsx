@@ -11,6 +11,8 @@ import { useLayout } from "./use-layout";
 export interface RecordView {
   /** Tells records apart, for one without a code. */
   id?: string;
+  /** Whose it is, before the title. */
+  picture?: ReactNode;
   /** "RFQ-0240". Without one, a phone shows the title at the top instead. */
   code?: string;
   title: string;
@@ -79,6 +81,14 @@ export function ListAndRecord(props: ListAndRecordProps) {
                   {record.place ? <Text tone="faint">{record.place}</Text> : null}
                   {record.status ? <View className="flex-row pt-1.5">{record.status}</View> : null}
                 </View>
+              ) : record.picture ? (
+                <View className="flex-row items-center gap-3.5">
+                  {record.picture}
+                  <View className="min-w-0 flex-1 gap-1">
+                    <Text kind="strong">{record.place}</Text>
+                    {record.status ? <View className="flex-row flex-wrap items-center gap-2">{record.status}</View> : null}
+                  </View>
+                </View>
               ) : record.status ? (
                 <View className="flex-row">{record.status}</View>
               ) : null}
@@ -141,11 +151,12 @@ const isMain = (action: PageAction) => action.kind === "main" || action.kind ===
 
 /** On a PC the small buttons stand with the record, and its main one in the top bar. */
 function RecordHead({ record }: { record: RecordView }) {
-  const { code, title, place, when, status } = record;
+  const { picture, code, title, place, when, status } = record;
   const small = actionsFor("pc", record.actions).filter((action) => !isMain(action));
   const menu = small.filter((action) => action.kind === "menu");
   return (
-    <View className="flex-row items-start gap-2">
+    <View className={`flex-row gap-2 ${picture ? "items-center" : "items-start"}`}>
+      {picture ? <View className="pr-1.5">{picture}</View> : null}
       <View className="min-w-0 flex-1">
         <Text kind="help" tone="faint">
           {[code, place, code ? null : when].filter(Boolean).join(" · ")}
@@ -154,7 +165,7 @@ function RecordHead({ record }: { record: RecordView }) {
           <Text kind="title" role="heading" aria-level={2}>
             {title}
           </Text>
-          {status ? <View className="self-center">{status}</View> : null}
+          {status ? <View className="max-w-full shrink flex-row flex-wrap items-center gap-2 self-center">{status}</View> : null}
         </View>
       </View>
       {small

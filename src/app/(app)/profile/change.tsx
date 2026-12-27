@@ -1,1 +1,1 @@
-export { AskChangeScreen as default } from "@/features/profile-updates/ask-change-screen";
+export { ChangeProfileScreen as default } from "@/features/profile/change-screen";

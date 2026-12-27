@@ -14,8 +14,14 @@ import { AddPhoto } from "@/features/media/add-photo";
 import { addDocument, DOCUMENT_TYPES, documentName, KYC_BUCKET, removeDocument, useDocuments, type KycPhoto } from "./api";
 import { DocumentRow } from "@/features/media/document-row";
 
+interface DocumentsProps {
+  owner: Owner;
+  canChange: boolean;
+  title?: string;
+}
+
 /** The papers of a person, facility or organization. They can only change while no admin has them. */
-export function Documents({ owner, canChange }: { owner: Owner; canChange: boolean }) {
+export function Documents({ owner, canChange, title = "Your documents" }: DocumentsProps) {
   const client = useQueryClient();
   const { data: documents, error, refetch } = useDocuments(owner);
   const types = DOCUMENT_TYPES[owner.type];
@@ -30,7 +36,7 @@ export function Documents({ owner, canChange }: { owner: Owner; canChange: boole
   };
 
   return (
-    <FormSection title="Your documents">
+    <FormSection title={title}>
       {canChange ? (
         <>
           <View className="gap-2">

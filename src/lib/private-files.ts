@@ -7,20 +7,29 @@ import { newId } from "@/shared/utils/new-id";
 
 // Only the people it is about, and the admins, can open these. A row holds the file's place,
 // and whoever may see it is given an address for five minutes. The database reads the owner
-// from the place, "{user, facility or organization}/{id}/{file}", so it has to stay like that.
-export type PrivateBucket = "kyc-documents" | "profile-update-documents";
+// from the place, "{user, facility or organization}/{id}/{file}", so it has to stay like that. For a change of owner the place starts with the request.
+export type PrivateBucket = "kyc-documents" | "profile-update-documents" | "ownership-transfer-documents";
 
 export interface Owner {
   type: "user" | "facility" | "organization";
   id: string;
 }
 
+/** A place that no other file has. */
+export function newPlaceIn(folder: string, fileName: string): string {
+  const ending = /\.([a-z0-9]{2,5})$/i.exec(fileName)?.[1].toLowerCase() ?? "jpg";
+  return `${folder}/${newId()}.${ending}`;
+}
+
+export async function storeAt(bucket: PrivateBucket, place: string, uri: string): Promise<void> {
+  const file = await readLocalFileBytes(uri);
+  await run("store document", supabase.storage.from(bucket).upload(place, file, { contentType: guessContentType(place) }));
+}
+
 /** Stores a photo and gives its place. */
 export async function storePrivate(bucket: PrivateBucket, { type, id }: Owner, uri: string, fileName: string): Promise<string> {
-  const ending = /\.([a-z0-9]{2,5})$/i.exec(fileName)?.[1].toLowerCase() ?? "jpg";
-  const place = `${type}/${id}/${newId()}.${ending}`;
-  const file = await readLocalFileBytes(uri);
-  await run("store document", supabase.storage.from(bucket).upload(place, file, { contentType: guessContentType(fileName) }));
+  const place = newPlaceIn(`${type}/${id}`, fileName);
+  await storeAt(bucket, place, uri);
   return place;
 }
 

@@ -10,6 +10,8 @@ import { checkPhoneCode, sendPhoneCode } from "./phone-code";
 interface PhoneCodeSheetProps {
   owner: Owner;
   phone: string;
+  /** The facility or organization it belongs to. Their own when left out. */
+  whose?: string;
   isOpen: boolean;
   onClose: () => void;
   onConfirmed: () => Promise<unknown>;
@@ -21,7 +23,7 @@ export function PhoneCodeSheet(props: PhoneCodeSheetProps) {
   return props.isOpen ? <Steps {...props} /> : null;
 }
 
-function Steps({ owner, phone, onClose, onConfirmed }: PhoneCodeSheetProps) {
+function Steps({ owner, phone, whose, onClose, onConfirmed }: PhoneCodeSheetProps) {
   const [isSent, setIsSent] = useState(false);
   const [code, setCode] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
@@ -39,13 +41,13 @@ function Steps({ owner, phone, onClose, onConfirmed }: PhoneCodeSheetProps) {
     if (failure) return setProblem(failure);
     await onConfirmed();
     onClose();
-    toast.success("Your number is confirmed");
+    toast.success("The number is confirmed");
   };
 
   return (
     <Sheet
-      title="Confirm your number"
-      note={isSent ? `Type the code we sent to ${phone}.` : `We send a code to ${phone}, to be sure that it's yours.`}
+      title={whose ? "Confirm the number" : "Confirm your number"}
+      note={isSent ? `Type the code we sent to ${phone}.` : `We send a code to ${phone}, to be sure that it's ${whose ? `${whose}'s` : "yours"}.`}
       isOpen
       onClose={onClose}
       footer={

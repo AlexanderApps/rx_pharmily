@@ -23,7 +23,7 @@ import { Text } from "@/shared/ui/text";
 import { TextField } from "@/shared/ui/text-field";
 import { checkPhoneNumber } from "@/shared/utils/phone-number";
 import { CheckedDetails } from "./checked-details";
-import { toColumns, useMyProfile, useProfileSwitch, useRefreshMe, type MyProfile, type ProfileFields } from "./my-profile";
+import { checkedValues, toColumns, useMyProfile, useProfileSwitch, useRefreshMe, type MyProfile, type ProfileFields } from "./my-profile";
 import { PhotoButton } from "./photo-button";
 import { GENDER_OPTIONS, professionName, ROLE_OPTIONS, TITLE_OPTIONS, verifiedName } from "./words";
 
@@ -114,7 +114,8 @@ function Mine({ profile }: { profile: MyProfile }) {
       )}
       <About {...form} />
       <AskChangeDialog
-        profile={profile}
+        owner={{ type: "user", id: profile.id }}
+        now={checkedValues(profile)}
         isOpen={!!ask && !isPhone && profile.verification === "verified"}
         onClose={() => router.setParams({ ask: undefined })}
       />

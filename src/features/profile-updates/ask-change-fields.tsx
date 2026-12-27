@@ -8,15 +8,16 @@ import type { Option } from "@/shared/ui/options";
 import { SelectField } from "@/shared/ui/select-field";
 import { Text } from "@/shared/ui/text";
 import { TextField } from "@/shared/ui/text-field";
-import { needsDocument, type CheckedField } from "./fields";
+import { needsDocument, SEPARATOR, type CheckedField } from "./fields";
 import type { AskChange } from "./use-ask-change";
 
 export function AskChangeFields(form: AskChange) {
-  const { fields, changes, documents, problems, store, removeDocument } = form;
+  const { fields, changes, documents, problems, store, removeDocument, isFree } = form;
   const isPhoneOnly = Object.keys(changes).length > 0 && !needsDocument(changes);
+  if (isFree) return fields.map((field) => <OneField key={field.key} field={field} {...form} />);
   return (
     <>
-      <Banner tone="blue" icon="information-outline" title="An admin checks this first" text="Your profile stays as it is until then." isTall />
+      <Banner tone="blue" icon="information-outline" title="An admin checks this first" text="Nothing changes until then." isTall />
       {fields.map((field) => (
         <OneField key={field.key} field={field} {...form} />
       ))}
@@ -52,8 +53,6 @@ export function AskChangeFields(form: AskChange) {
 }
 
 const asOptions = (names: string[]): Option[] => names.map((name) => ({ value: name, label: name }));
-// Several types are kept in one text, as the admins' screens expect.
-const SEPARATOR = ", ";
 
 function OneField({ field, now, values, changes, problems, change }: AskChange & { field: CheckedField }) {
   const { key, label, kind, options = [] } = field;

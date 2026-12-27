@@ -99,6 +99,16 @@ export function toMyProfile(row: Row & Record<string, unknown>): MyProfile {
   };
 }
 
+/** What an admin checked, for asking to change it. */
+export const checkedValues = ({ fullName, title, profession, licenseNumber, role, phone }: MyProfile) => ({
+  fullName,
+  title,
+  profession: profession ?? "",
+  licenseNumber,
+  role,
+  phone,
+});
+
 /** Only what changed, by its column. An empty field becomes nothing at all. */
 export const toColumns = (changes: Partial<ProfileFields>): Record<string, string | null> =>
   Object.fromEntries(

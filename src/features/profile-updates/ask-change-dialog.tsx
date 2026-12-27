@@ -1,9 +1,10 @@
 import { View } from "react-native";
-import type { MyProfile } from "@/features/profile/my-profile";
+import type { Owner } from "@/lib/private-files";
 import { confirm } from "@/shared/hooks/use-confirm";
 import { Button } from "@/shared/ui/button";
 import { Sheet } from "@/shared/ui/sheet";
 import { AskChangeFields } from "./ask-change-fields";
+import type { Values } from "./fields";
 import { useAskChange } from "./use-ask-change";
 
 export const LEAVE = {
@@ -13,28 +14,26 @@ export const LEAVE = {
   cancelLabel: "Stay",
 } as const;
 
-export const valuesOf = ({ fullName, title, profession, licenseNumber, role, phone }: MyProfile) => ({
-  fullName,
-  title,
-  profession: profession ?? "",
-  licenseNumber,
-  role,
-  phone,
-});
+export interface AskChangeProps {
+  owner: Owner;
+  now: Values;
+  /** For one that no admin has checked yet. */
+  onSave?: (changes: Values) => Promise<unknown>;
+}
 
-/** On a PC, over the profile. A phone has a page for it. */
-export function AskChangeDialog({ isOpen, ...props }: { profile: MyProfile; isOpen: boolean; onClose: () => void }) {
+/** On a PC, over what it changes. A phone has a page for it. */
+export function AskChangeDialog({ isOpen, ...props }: AskChangeProps & { isOpen: boolean; onClose: () => void }) {
   return isOpen ? <Dialog {...props} /> : null;
 }
 
-function Dialog({ profile, onClose }: { profile: MyProfile; onClose: () => void }) {
-  const form = useAskChange({ type: "user", id: profile.id }, valuesOf(profile));
+function Dialog({ onClose, ...props }: AskChangeProps & { onClose: () => void }) {
+  const form = useAskChange(props);
   const close = async () => {
     if (!form.isUnsent || (await confirm({ ...LEAVE, destructive: true }))) onClose();
   };
   return (
     <Sheet
-      title="Ask for a change"
+      title={form.isFree ? "Edit the details" : "Ask for a change"}
       isOpen
       isWide
       onClose={() => void close()}
@@ -43,8 +42,8 @@ function Dialog({ profile, onClose }: { profile: MyProfile; onClose: () => void 
           <Button kind="outline" isWide="phone" label="Cancel" onPress={close} />
           <Button
             isWide="phone"
-            label="Send to an admin"
-            busyLabel="Sending"
+            label={form.isFree ? "Save" : "Send to an admin"}
+            busyLabel={form.isFree ? "Saving" : "Sending"}
             onPress={async () => {
               if (await form.send()) onClose();
             }}

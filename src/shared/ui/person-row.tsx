@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { View } from "react-native";
 import { Avatar } from "./avatar";
 import { Count } from "./count";
@@ -15,12 +16,14 @@ interface PersonRowProps extends TapProps {
   unread?: number;
   /** A green shield at the end. */
   isVerified?: boolean;
+  /** A status at the end, instead of a number. */
+  tag?: ReactNode;
   /** A line under it on a phone, for a list from edge to edge. */
   hasLine?: boolean;
 }
 
 /** A person or facility in a list: chats, members, people waiting for review. */
-export function PersonRow({ name, color, imageUrl, note, end, unread = 0, isVerified = false, hasLine = false, isSelected, ...tap }: PersonRowProps) {
+export function PersonRow({ name, color, imageUrl, note, end, unread = 0, isVerified = false, tag, hasLine = false, isSelected, ...tap }: PersonRowProps) {
   const quiet = isSelected ? "quiet" : "faint";
   return (
     <Tappable
@@ -53,6 +56,7 @@ export function PersonRow({ name, color, imageUrl, note, end, unread = 0, isVeri
           <Count value={unread} label="unread" />
         </View>
       </View>
+      {tag ? <View className="shrink-0">{tag}</View> : null}
       {isVerified ? (
         <View accessible aria-label="Verified">
           <Icon name="shield-check-outline" size={20} tone="green" />

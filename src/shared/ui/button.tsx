@@ -5,13 +5,14 @@ import { Icon, type IconName } from "./icon";
 import { Text } from "./text";
 import { usePress, type PressAction } from "./use-press";
 
-export type ButtonKind = "main" | "outline" | "tint" | "plain" | "danger" | "delete";
+export type ButtonKind = "main" | "outline" | "tint" | "plain" | "link" | "danger" | "delete";
 
-const KINDS: Record<ButtonKind, { box: string; tone: "onPrimary" | "text" | "onTint" | "quiet" | "red" | "white" }> = {
+const KINDS: Record<ButtonKind, { box: string; tone: "onPrimary" | "text" | "onTint" | "quiet" | "primary" | "red" | "white" }> = {
   main: { box: "bg-primary hover:bg-primaryHover active:bg-primaryPress", tone: "onPrimary" },
   outline: { box: "border border-strong bg-page web:md:bg-surface hover:bg-sunken active:bg-press", tone: "text" },
   tint: { box: "bg-tint hover:bg-tintHover active:bg-tintPress", tone: "onTint" },
   plain: { box: "hover:bg-sunken active:bg-press", tone: "quiet" },
+  link: { box: "hover:bg-sunken active:bg-press", tone: "primary" },
   danger: { box: "border border-strong bg-page web:md:bg-surface hover:bg-redTint active:bg-redPress", tone: "red" },
   delete: { box: "bg-redSolid hover:bg-redSolidPress active:bg-redSolidPress", tone: "white" },
 };
@@ -21,7 +22,7 @@ export interface ButtonProps {
   /** May return a promise. The button shows it is busy until that finishes. */
   onPress?: PressAction;
   /**
-   * One "main" per screen. Tint is for adding things, danger for reject and delete, and
+   * One "main" per screen. Tint is for adding things, link for going on from a heading, danger for reject and delete, and
    * "delete" only for the last step, in the question that asks if you are sure.
    */
   kind?: ButtonKind;
@@ -49,7 +50,7 @@ export function Button({
   const busy = isBusy || isRunning;
   const { box, tone } = KINDS[kind];
   const ink: ColorName = isDisabled ? "faint" : tone;
-  const off = kind === "plain" ? "" : "bg-sunken";
+  const off = kind === "plain" || kind === "link" ? "" : "bg-sunken";
 
   return (
     <Pressable

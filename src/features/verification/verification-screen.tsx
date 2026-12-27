@@ -11,9 +11,9 @@ import { Banner } from "@/shared/ui/banner";
 import { RecordSkeleton } from "@/shared/ui/skeleton";
 import { ErrorView } from "@/shared/ui/state-view";
 import { Text } from "@/shared/ui/text";
-import { formatShortDate } from "@/shared/utils/format-date";
 import { sendForChecking, useDocuments } from "./api";
 import { Documents } from "./documents";
+import { Standing } from "./standing";
 import { StepList } from "./step-list";
 
 const PAGE = {
@@ -83,49 +83,11 @@ function Mine({ profile }: { profile: MyProfile }) {
         </>
       }
     >
-      <Standing {...profile} />
+      <Standing {...profile} subject="You are" />
       {canChange ? <Missing {...profile} /> : null}
       <Documents owner={owner} canChange={canChange} />
     </SettingsPage>
   );
-}
-
-/** Where it stands now. Nothing before the first time. */
-function Standing({ verification, sentAt, decidedAt, reason }: MyProfile) {
-  if (verification === "rejected") {
-    return (
-      <Banner
-        tone="red"
-        icon="alert-circle-outline"
-        title="Your documents were not accepted"
-        text={reason ?? "Look at them again, and send better photos."}
-        isTall
-      />
-    );
-  }
-  if (verification === "pending") {
-    return (
-      <Banner
-        tone="amber"
-        icon="clock-outline"
-        title="Your documents are being checked"
-        text={`${sentAt ? `Sent ${formatShortDate(sentAt)}. ` : ""}It takes 1 to 2 business days.`}
-        isTall
-      />
-    );
-  }
-  if (verification === "verified") {
-    return (
-      <Banner
-        tone="green"
-        icon="shield-check-outline"
-        title="You are verified"
-        text={decidedAt ? `Since ${formatShortDate(decidedAt)}.` : undefined}
-        isTall
-      />
-    );
-  }
-  return null;
 }
 
 /** The admin compares the documents with these. */
