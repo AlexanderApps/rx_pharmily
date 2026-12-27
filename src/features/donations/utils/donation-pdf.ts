@@ -1,56 +1,40 @@
-import { wrapPdfDocument } from "@/shared/utils/pdf";
-import { Donation, isDonationItemAvailable, getExpiryTier } from "@/features/donations/types/donation.types";
+import { box, fact } from "@/features/rxrfqs/utils/request-pdf";
+import { escapeHtml } from "@/features/rxrfqs/utils/rxrfq-pdf";
+import { statusWord } from "@/shared/ui/status-words";
+import { amountText } from "@/shared/utils/amount";
+import { formatExpiry, shelfLeft } from "@/shared/utils/expiry";
+import { formatDate } from "@/shared/utils/format-date";
+import { wrapPdfDocument } from "@/shared/utils/pdf-template";
+import { donationTitle, type Donation } from "../api";
 
-const fmtDate = (d?: Date) =>
-  d
-    ? new Date(d).toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" })
-    : "-";
-
-function escapeHtml(value: string) {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-}
-
-// Item list for a donation posting — printed from either the owner's
-// management view or the public market view.
-export function buildDonationItemListHtml(donation: Donation): string {
-  const itemRows = donation.donatedItems
-    .map((item) => {
-      const expiryTier = getExpiryTier(item.expiryDate);
-      return `
-        <tr>
-          <td>${escapeHtml(item.product)}</td>
-          <td class="num">${item.quantity}${item.uom ? ` ${escapeHtml(item.uom)}` : ""}</td>
-          <td>${item.batch ? escapeHtml(item.batch) : "-"}</td>
-          <td>${fmtDate(item.expiryDate)} — ${escapeHtml(expiryTier.label)}</td>
-          <td>${isDonationItemAvailable(item) ? "Available" : "Claimed / Inactive"}</td>
-        </tr>`;
-    })
+/** What is in a donation, on paper. */
+export function donationHtml(donation: Donation): string {
+  const rows = donation.items
+    .filter((item) => item.isActive && item.quantity > 0)
+    .map(
+      (item) =>
+        `<tr><td>${escapeHtml(item.product)}</td><td class="num">${escapeHtml(amountText(item.quantity, item.unit))}</td><td>${escapeHtml(item.batch ?? "-")}</td><td>${formatExpiry(item.expires)}, ${shelfLeft(item.expires).label.toLowerCase()}</td></tr>`,
+    )
     .join("");
-
-  const body = `
-    <h1>Donation Item List</h1>
-    <div class="subtitle">${escapeHtml(donation.code)} · <span class="pill" style="background:#dbeafe;color:#1d4ed8;">${escapeHtml(donation.status)}</span></div>
-
-    <h2>Donor</h2>
+  return wrapPdfDocument(
+    `
+    <h1>${escapeHtml(donationTitle(donation))}</h1>
+    <div class="subtitle">${escapeHtml(donation.code)} · ${escapeHtml(statusWord("donation", donation.status).label)}</div>
+    <h2>Details</h2>
     <div class="info-grid">
-      <div class="info-item"><div class="info-label">Facility</div><div class="info-value">${escapeHtml(donation.facilityName)}</div></div>
-      <div class="info-item"><div class="info-label">Location</div><div class="info-value">${escapeHtml(donation.facilityLocation)}</div></div>
-      <div class="info-item"><div class="info-label">Posted</div><div class="info-value">${fmtDate(donation.createdAt)}</div></div>
-      <div class="info-item"><div class="info-label">Categories</div><div class="info-value">${escapeHtml(donation.categories.join(", ") || "-")}</div></div>
+      ${fact("From", donation.facilityName)}
+      ${fact("Where", donation.facilityLocation)}
+      ${fact("Posted", formatDate(donation.createdAt))}
+      ${fact("Category", donation.categories.join(", "))}
     </div>
-
-    <h2>Items (${donation.donatedItems.length})</h2>
-    <table>
-      <thead><tr><th>Product</th><th class="num">Qty</th><th>Batch</th><th>Expiry</th><th>Status</th></tr></thead>
-      <tbody>${itemRows}</tbody>
-    </table>
-
-    ${donation.termsOfService ? `<h2>Terms</h2><div class="comment-box">${escapeHtml(donation.termsOfService)}</div>` : ""}
-    ${donation.comment ? `<h2>Comment</h2><div class="comment-box">${escapeHtml(donation.comment)}</div>` : ""}
-  `;
-
-  return wrapPdfDocument(body, "Donation Item List");
+    <h2>Left to give</h2>
+    ${
+      rows
+        ? `<table><thead><tr><th>Item</th><th class="num">Left</th><th>Batch</th><th>Expires</th></tr></thead><tbody>${rows}</tbody></table>`
+        : `<div class="comment-box">Nothing left.</div>`
+    }
+    ${box("Note", donation.note)}
+    ${box("How to get it", donation.terms)}`,
+    "Donation",
+  );
 }

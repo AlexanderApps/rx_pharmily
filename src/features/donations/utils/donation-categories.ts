@@ -22,3 +22,10 @@ export function toCategoryNames(stored: string[] | null | undefined): string[] {
   );
   return [...new Set(names)];
 }
+
+/** Both ways a category can be stored, for a filter. */
+export const storedAs = (names: string[]): string[] =>
+  names.flatMap((name) => {
+    const at = (DONATION_CATEGORIES as readonly string[]).indexOf(name);
+    return at < 0 ? [name] : [name, String(at + 1)];
+  });

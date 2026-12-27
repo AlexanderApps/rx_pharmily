@@ -11,6 +11,7 @@ export default function AppLayout() {
           {/* One page for all its records, so the list beside them stays as it was. */}
           <Stack.Screen name="rfqs/record" dangerouslySingular={() => "rfqs"} />
           <Stack.Screen name="mediscope/record" dangerouslySingular={() => "mediscope"} />
+          <Stack.Screen name="donations/record" dangerouslySingular={() => "donations"} />
         </Stack>
       </SignedInFrame>
     </SignedInGate>
