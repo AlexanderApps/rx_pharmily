@@ -1,16 +1,12 @@
 -- ============================================================================
--- NOT A MIGRATION YET - owners decide who joins their facility
+-- Owners decide who joins their facility
 -- ============================================================================
--- Kept out of supabase/migrations on purpose. Since 20260817000000 only the
--- platform's admins decide who joins a facility, and which facilities join an
--- organization, "for now". The new screens can leave it to whoever runs them:
--- the owner of the facility, or the admin of the organization.
+-- Since 20260817000000 only the platform's admins decided who joins a facility, and which
+-- facilities join an organization, "for now". From here on whoever runs it decides: the owner of
+-- the facility, or the admin of the organization. The platform's admins still can.
 --
--- Until this runs, those screens say that an admin decides. Afterwards they show
--- Approve and Decline by themselves. The platform's admins can always decide.
---
--- It needs 20261228000200_people_can_leave.sql first. To undo it, run part 4 of
--- that file again.
+-- The app asks this function, so Approve and Decline show up by themselves.
+-- To undo it, run part 4 of 20261228000200_people_can_leave.sql again.
 
 create or replace function public.can_decide_join(p_kind text, p_target uuid)
 returns boolean
