@@ -13,6 +13,7 @@ import { Text } from "@/shared/ui/text";
 import { COPY, copyText } from "@/shared/utils/copy-text";
 import { formatTime } from "@/shared/utils/format-date";
 import { deleteMessage, refreshChat } from "./api";
+import { ChatFile } from "./chat-file";
 import { LinkedCard } from "./linked-card";
 import { discard, sendAgain } from "./outbox";
 import type { ThreadRow } from "./thread-rows";
@@ -57,7 +58,9 @@ export function Bubble({ row, chatId, hasNames }: BubbleProps) {
         ? withDots(
             media.type === "video" ? "your video" : "your photo",
             <View className="w-[250px] max-w-full shrink">
-              <MediaView media={[media]} title={isMine ? "Your photo" : `Photo from ${sender}`} />
+              <ChatFile media={media} className="h-[190px] rounded-2xl web:md:rounded-xl">
+                {(opened) => <MediaView media={[opened]} title={isMine ? "Your photo" : `Photo from ${sender}`} />}
+              </ChatFile>
             </View>,
           )
         : null}

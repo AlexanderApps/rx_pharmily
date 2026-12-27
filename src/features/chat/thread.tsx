@@ -41,14 +41,14 @@ export function Thread({ chat, list }: { chat: Chat; list: PagedList<Message> })
   const isVisible = useIsVisible();
   const isRead = isFocused && isVisible;
   const newest = list.items[0];
-  const newId = newest && newest.senderId !== userId ? newest.id : null;
+  const newAt = newest && newest.senderId !== userId ? newest.createdAt : null;
   useEffect(() => {
-    if (!isRead || !newId) return;
-    markChatRead(chat.id, userId)
+    if (!isRead || !newAt) return;
+    markChatRead(chat.id, userId, newAt)
       .then(() => client.invalidateQueries({ queryKey: chatKeys.lists(userId) }))
       // It stays new, and is marked the next time.
       .catch(() => {});
-  }, [client, chat.id, userId, isRead, newId]);
+  }, [client, chat.id, userId, isRead, newAt]);
 
   if (!rows.length) {
     if (list.isLoading) return <RowsSkeleton count={4} />;

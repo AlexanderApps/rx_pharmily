@@ -133,7 +133,8 @@ function ChatList({ openId, onNew }: { openId?: string; onNew: () => void }) {
   );
 }
 
-function useDeleteChat(id: string): PageAction {
+/** `at` is when the last message came, as far as this person has seen. */
+function useDeleteChat(id: string, at: string | undefined): PageAction {
   const { id: userId } = useMe();
   const client = useQueryClient();
   return {
@@ -149,9 +150,9 @@ function useDeleteChat(id: string): PageAction {
         cancelLabel: "Keep it",
         destructive: true,
       });
-      if (!isSure) return;
+      if (!isSure || !at) return;
       try {
-        await deleteChat(id, userId);
+        await deleteChat({ id, at }, userId);
       } catch (error) {
         toast.error(`Not deleted. ${toAppError(error).message}`);
         return;
@@ -165,7 +166,7 @@ function useDeleteChat(id: string): PageAction {
 function PhoneChat({ id }: { id: string }) {
   const { data: chat, error, refetch } = useChat(id);
   const list = useMessages(id);
-  const remove = useDeleteChat(id);
+  const remove = useDeleteChat(id, list.items[0]?.createdAt ?? chat?.at);
   return (
     <Page
       title={chat?.name ?? "Chat"}
@@ -211,7 +212,7 @@ function PcChat({ id }: { id: string }) {
   return (
     <>
       <View role="region" aria-label={`Chat with ${chat.name}`} className="min-w-0 flex-1">
-        <ChatHead chat={chat} />
+        <ChatHead chat={chat} lastAt={list.items[0]?.createdAt ?? chat.at} />
         <Thread chat={chat} list={list} />
         <View className="border-t border-line px-5 py-3">
           {/* As wide as the messages above it. */}
@@ -225,8 +226,8 @@ function PcChat({ id }: { id: string }) {
   );
 }
 
-function ChatHead({ chat }: { chat: Chat }) {
-  const remove = useDeleteChat(chat.id);
+function ChatHead({ chat, lastAt }: { chat: Chat; lastAt: string }) {
+  const remove = useDeleteChat(chat.id, lastAt);
   return (
     <View className="min-h-[59px] flex-row items-center gap-3 border-b border-line px-5 py-2.5">
       <Avatar name={chat.name} color={chat.color} imageUrl={chat.imageUrl} />

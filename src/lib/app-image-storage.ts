@@ -9,7 +9,7 @@ function buildStoragePath(context: string, userId: string, fileName: string) {
   return `${context}/${userId}/${Date.now()}-${safeName}`;
 }
 
-function guessContentType(fileName: string): string {
+export function guessContentType(fileName: string): string {
   const ext = fileName.split(".").pop()?.toLowerCase();
   switch (ext) {
     case "png":

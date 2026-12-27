@@ -14,6 +14,7 @@ import { Sheet } from "@/shared/ui/sheet";
 import { Tag } from "@/shared/ui/tag";
 import { Text } from "@/shared/ui/text";
 import { chatKeys } from "./api";
+import { ChatFile } from "./chat-file";
 import { bookmarkType, linkedHref } from "./linked-card";
 import type { Linked } from "./types/chat.types";
 
@@ -98,7 +99,9 @@ function Shared({ shared }: { shared: Media[] }) {
             {media.type === "video" ? (
               <Icon name="play-circle-outline" size={28} />
             ) : (
-              <Image source={media.url} style={{ width: 74, height: 74 }} contentFit="cover" />
+              <ChatFile media={media} className="h-[74px] w-[74px]">
+                {({ url }) => <Image source={url} style={{ width: 74, height: 74 }} contentFit="cover" />}
+              </ChatFile>
             )}
           </Pressable>
         ))}
@@ -106,7 +109,9 @@ function Shared({ shared }: { shared: Media[] }) {
       <Sheet title={opened?.type === "video" ? "Video" : "Photo"} isOpen={!!opened} onClose={() => setOpened(null)} isWide>
         {opened ? (
           <View className="px-5 pt-1">
-            <WholeMedia media={opened} alt="Shared photo" />
+            <ChatFile media={opened} className="h-[420px]">
+              {(media) => <WholeMedia media={media} alt="Shared photo" />}
+            </ChatFile>
           </View>
         ) : null}
       </Sheet>

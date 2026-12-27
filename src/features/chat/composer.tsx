@@ -5,7 +5,6 @@ import { ActivityIndicator, TextInput, View } from "react-native";
 import { useMe } from "@/features/auth/me";
 import type { MediaType } from "@/features/media/media";
 import { pickMedia } from "@/features/media/pick-media";
-import { uploadAppImage } from "@/lib/app-image-storage";
 import { useLayout } from "@/shared/layout/use-layout";
 import { useTheme } from "@/shared/theme/use-theme";
 import { FieldBox, INPUT_CLASS } from "@/shared/ui/field";
@@ -13,13 +12,12 @@ import { Icon } from "@/shared/ui/icon";
 import { IconButton } from "@/shared/ui/icon-button";
 import { MenuButton } from "@/shared/ui/menu-button";
 import { webProps } from "@/shared/ui/web-props";
+import { ChatFile, storeInChat } from "./chat-file";
 import { LinkedCard } from "./linked-card";
 import { EMPTY, send, setDraft, useOutbox } from "./outbox";
 import { RecordPicker } from "./record-picker";
 
 const LONGEST = 4000;
-
-const store = (uri: string, fileName: string) => uploadAppImage(uri, "chat", fileName);
 
 /** What is being written, with at most one photo or video and one record. */
 export function Composer({ chatId }: { chatId: string }) {
@@ -44,7 +42,7 @@ export function Composer({ chatId }: { chatId: string }) {
       await pickMedia({
         type,
         room: 1,
-        store,
+        store: storeInChat(chatId, me.id),
         onStart: () => setIsUploading(true),
         onStored: (one) => setDraft(chatId, { media: one }),
       });
@@ -71,7 +69,11 @@ export function Composer({ chatId }: { chatId: string }) {
             <View className="flex-row items-center gap-1">
               <View className="h-16 w-16 items-center justify-center overflow-hidden rounded-xl bg-sunken">
                 {media.type === "image" ? (
-                  <Image source={media.url} style={{ width: 64, height: 64 }} contentFit="cover" alt="The photo you added" />
+                  <ChatFile media={media} className="h-16 w-16">
+                    {({ url }) => (
+                      <Image source={url} style={{ width: 64, height: 64 }} contentFit="cover" alt="The photo you added" />
+                    )}
+                  </ChatFile>
                 ) : (
                   <Icon name="play-circle-outline" size={28} />
                 )}

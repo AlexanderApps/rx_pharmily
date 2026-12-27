@@ -413,18 +413,27 @@ const setMyRow = (label: string, chatId: string, userId: string, values: Record<
   // A member of a facility has no row until they open its conversation.
   run(label, supabase.from("conversation_participants").upsert({ conversation_id: chatId, user_id: userId, ...values }));
 
-export async function markChatRead(chatId: string, userId: string): Promise<void> {
-  await setMyRow("mark chat read", chatId, userId, {
-    unread_count: 0,
-    last_read_at: new Date().toISOString(),
-    deleted_at: null,
-  });
+/**
+ * Read up to this message. Its own time counts, not the time on this device: with a clock that
+ * runs ahead, the next messages would pass for read.
+ */
+export async function markChatRead(chatId: string, userId: string, upTo: string): Promise<void> {
+  await setMyRow("mark chat read", chatId, userId, { unread_count: 0, last_read_at: upTo, deleted_at: null });
+  await run(
+    "mark chat notice read",
+    supabase
+      .from("notifications")
+      .update({ read: true })
+      .eq("user_id", userId)
+      .eq("category", "chat_new_message")
+      .eq("read", false)
+      .eq("link_params->>id", chatId),
+  );
 }
 
 /** Only from this person's own list. It comes back when someone writes in it again. */
-export async function deleteChat(chatId: string, userId: string): Promise<void> {
-  const now = new Date().toISOString();
-  await setMyRow("delete chat", chatId, userId, { unread_count: 0, last_read_at: now, deleted_at: now });
+export async function deleteChat({ id, at }: Pick<Chat, "id" | "at">, userId: string): Promise<void> {
+  await setMyRow("delete chat", id, userId, { unread_count: 0, last_read_at: at, deleted_at: at });
 }
 
 /** For everyone in the conversation. The database allows it for one's own. */
