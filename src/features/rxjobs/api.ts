@@ -381,12 +381,6 @@ export async function fetchMyApplications(
   return toPage(rows, toMyApplication);
 }
 
-export interface CoverLetter {
-  id: string;
-  title: string;
-  body: string;
-}
-
 export const jobKeys = {
   all: ["jobs"] as const,
   browse: (text: string, filters: JobFilters) => [...jobKeys.all, "browse", text, filters] as const,
@@ -410,23 +404,6 @@ export const useApplications = (jobId: string) =>
     queryKey: jobKeys.applications(jobId),
     queryFn: ({ signal }) => fetchApplications(jobId, signal),
     enabled: !!jobId,
-  });
-
-/** The letters this person keeps in their account, to start a note from. */
-export const useCoverLetters = (userId: string, enabled: boolean) =>
-  useQuery({
-    queryKey: ["cover-letters", userId],
-    queryFn: ({ signal }) =>
-      run<CoverLetter[]>(
-        "cover letters",
-        supabase
-          .from("cover_letter_templates")
-          .select("id, title, body")
-          .eq("user_id", userId)
-          .order("updated_at", { ascending: false })
-          .abortSignal(signal),
-      ),
-    enabled,
   });
 
 export interface EmployerOption {

@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Href } from "expo-router";
 import { View } from "react-native";
+import { priceKeys } from "@/features/price-lists/api";
 import { useDocuments } from "@/features/verification/api";
 import { runCount } from "@/lib/run";
 import { supabase } from "@/lib/supabase";
@@ -87,7 +88,7 @@ export function PlaceOrganization({ place, runsIt }: { place: Place; runsIt: boo
 
 function usePriceListCounts(facilityId: string) {
   return useQuery({
-    queryKey: ["price-list-counts", facilityId],
+    queryKey: priceKeys.counts(facilityId),
     queryFn: async ({ signal }) => {
       const only = { count: "exact", head: true } as const;
       const lists = () => supabase.from("price_templates").select("id", only).eq("facility_id", facilityId);

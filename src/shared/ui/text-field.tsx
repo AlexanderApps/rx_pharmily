@@ -33,6 +33,8 @@ export interface TextFieldProps extends FieldText, Passed {
   isLong?: boolean;
   /** Starts with room for two lines, for something few people fill in. */
   isLow?: boolean;
+  /** Starts with room for a whole letter. */
+  isTall?: boolean;
   /** Hides the text, with a button to show it. */
   isSecret?: boolean;
   ref?: Ref<TextInput>;
@@ -51,6 +53,7 @@ export function TextField({
   isLocked = false,
   isLong = false,
   isLow = false,
+  isTall = false,
   isSecret = false,
   onBlur,
   ref,
@@ -107,7 +110,7 @@ export function TextField({
             selectionColor={colors.primary}
             aria-label={prefix ? `${label}, ${prefix}` : label}
             accessibilityHint={error || help}
-            className={isLong ? `${INPUT_CLASS} ${isLow ? "min-h-[44px]" : "min-h-[110px]"} leading-5` : INPUT_CLASS}
+            className={isLong ? `${INPUT_CLASS} ${isLow ? "min-h-[44px]" : isTall ? "min-h-[320px]" : "min-h-[110px]"} leading-5` : INPUT_CLASS}
             style={isLong ? { textAlignVertical: "top" } : undefined}
             {...webProps({
               "aria-describedby": error || help ? messageId : undefined,

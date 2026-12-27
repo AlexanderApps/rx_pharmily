@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { useMe } from "@/features/auth/me";
+import { useCoverLetters } from "@/features/cover-letters/api";
 import { professionName } from "@/features/profile/words";
 import { confirm } from "@/shared/hooks/use-confirm";
 import { Avatar } from "@/shared/ui/avatar";
@@ -8,13 +9,12 @@ import { Card } from "@/shared/ui/card";
 import { SelectField } from "@/shared/ui/select-field";
 import { Text } from "@/shared/ui/text";
 import { TextField } from "@/shared/ui/text-field";
-import { useCoverLetters } from "../api";
 import type { ApplyForm } from "./use-apply";
 
 /** Who applies and what they write. The same beside the job on a PC and on the phone's page. */
 export function ApplyFields({ form }: { form: ApplyForm }) {
   const me = useMe();
-  const { data: letters = [] } = useCoverLetters(me.id, true);
+  const { data: letters = [] } = useCoverLetters();
   const [letterId, setLetterId] = useState<string | null>(null);
 
   const start = async (id: string) => {
