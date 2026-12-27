@@ -1,6 +1,7 @@
 // deno-lint-ignore-file no-explicit-any
 import { supabaseAdmin, insertNotification, insertBroadcastNotification } from "./helpers.ts";
 import type { WebhookPayload } from "./types.ts";
+import { whoToTell } from "./who-to-tell.ts";
 
 // ============================================================================
 // RxRFQ — broadcast on publish, single-recipient on response.
@@ -391,6 +392,113 @@ async function handlePostComments(payload: WebhookPayload) {
 }
 
 // ============================================================================
+// Chat — everyone else who can read the conversation, which for a facility or
+// organization is all of its members. Needs
+// supabase/pending/people_hear_about_chat_messages.sql, which adds the trigger.
+// Unlike the others this one asks for the settings itself, because a phone rings
+// for every row. A new one takes the place of the last one about the same
+// conversation, so the list doesn't fill up with a single chat.
+// ============================================================================
+
+const READING_TIME_MS = 3000;
+
+async function handleMessages(payload: WebhookPayload) {
+  if (payload.type !== "INSERT") return;
+  const message = payload.record!;
+  const chatId = message.conversation_id;
+
+  // Someone with the chat open marks it read as it arrives.
+  await new Promise((resolve) => setTimeout(resolve, READING_TIME_MS));
+
+  const { data: chat, error: chatError } = await supabaseAdmin
+    .from("conversations")
+    .select("facility_id, organization_id, facility:facilities!facility_id(name), organization:organizations!organization_id(name)")
+    .eq("id", chatId)
+    .single();
+  if (chatError || !chat) {
+    console.error("[notify-dispatch] handleMessages: chat lookup failed", chatError);
+    return;
+  }
+
+  const [participants, colleagues, members] = await Promise.all([
+    supabaseAdmin.from("conversation_participants").select("user_id, last_read_at").eq("conversation_id", chatId),
+    chat.facility_id
+      ? supabaseAdmin.from("facility_memberships").select("user_id").eq("facility_id", chat.facility_id)
+      : { data: [], error: null },
+    chat.organization_id
+      ? supabaseAdmin.from("organization_memberships").select("user_id").eq("organization_id", chat.organization_id)
+      : { data: [], error: null },
+  ]);
+  const failed = participants.error ?? colleagues.error ?? members.error;
+  if (failed) {
+    console.error("[notify-dispatch] handleMessages: reader lookup failed", failed);
+    return;
+  }
+  const readerIds = [participants, colleagues, members].flatMap(({ data }) => (data ?? []).map((row: any) => row.user_id as string));
+
+  const [people, settings, waiting] = await Promise.all([
+    // The accounts that ERP systems use aren't people.
+    supabaseAdmin.from("profiles").select("id, full_name").in("id", [...new Set(readerIds), message.sender_id]).eq("is_connector", false),
+    supabaseAdmin.from("notification_settings").select("user_id").eq("category", "chat_new_message").eq("enabled", false).in("user_id", readerIds),
+    supabaseAdmin
+      .from("notifications")
+      .select("user_id, created_at")
+      .eq("category", "chat_new_message")
+      .eq("read", false)
+      .eq("link_params->>id", chatId)
+      .in("user_id", readerIds),
+  ]);
+  const missing = people.error ?? settings.error ?? waiting.error;
+  if (missing) {
+    console.error("[notify-dispatch] handleMessages: people lookup failed", missing);
+    return;
+  }
+
+  const names = new Map((people.data ?? []).map((row: any) => [row.id as string, row.full_name as string]));
+  const recipients = whoToTell({
+    senderId: message.sender_id,
+    sentAt: message.created_at,
+    readerIds: readerIds.filter((id) => names.has(id)),
+    lastRead: (participants.data ?? []) as any[],
+    waiting: (waiting.data ?? []) as any[],
+    offIds: (settings.data ?? []).map((row: any) => row.user_id as string),
+  });
+  if (!recipients.length) return;
+
+  const { error: clearError } = await supabaseAdmin
+    .from("notifications")
+    .delete()
+    .eq("category", "chat_new_message")
+    .eq("link_params->>id", chatId)
+    .in("user_id", recipients);
+  if (clearError) console.error("[notify-dispatch] handleMessages: clearing the last ones failed", clearError);
+
+  const team = (chat as any).facility?.name ?? (chat as any).organization?.name;
+  const sender = names.get(message.sender_id) ?? "Someone";
+  await Promise.all(
+    recipients.map((id) =>
+      insertNotification(
+        id,
+        message.sender_id,
+        "chat_new_message",
+        team ? `${sender}, ${team}` : sender,
+        messageWords(message),
+        { pathname: "/chat/thread", params: { id: chatId } },
+      ),
+    ),
+  );
+}
+
+const LONGEST_WORDS = 140;
+
+function messageWords(message: Record<string, any>): string {
+  const text = (message.text ?? "").trim();
+  if (text) return text.length > LONGEST_WORDS ? `${text.slice(0, LONGEST_WORDS - 1)}…` : text;
+  if (message.linked_entity_title) return `Sent you "${message.linked_entity_title}".`;
+  return message.media_type === "video" ? "Sent a video." : "Sent a photo.";
+}
+
+// ============================================================================
 // RxHelp — consult and pharmacist-question responses, both single
 // recipient via a parent-table lookup. Neither response table tracks
 // who responded beyond a name string (consultant_name/pharmacist_name),
@@ -747,6 +855,8 @@ export async function dispatch(payload: WebhookPayload): Promise<void> {
       return handleAdComments(payload);
     case "comments":
       return handlePostComments(payload);
+    case "messages":
+      return handleMessages(payload);
     case "consult_responses":
       return handleConsultResponses(payload);
     case "pharmacist_answers":

@@ -5,7 +5,7 @@ const handlers = readFileSync("supabase/functions/notify-dispatch/handlers.ts", 
 const sent = [...new Set([...handlers.matchAll(/pathname: "([^"]+)"/g)].map((match) => match[1]))];
 
 it("knows every address the server sends", () => {
-  expect(sent).toHaveLength(20);
+  expect(sent).toHaveLength(21);
   const unknown = sent.filter((pathname) => noticeHref({ pathname }) === "/notifications");
   expect(unknown).toEqual([]);
 });

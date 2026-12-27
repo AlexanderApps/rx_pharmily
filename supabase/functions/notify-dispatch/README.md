@@ -63,6 +63,7 @@ Content-Type: application/json
 | `ads` | Update | Fires only on pending→approved/rejected — not suspend/ban |
 | `ad_comments` | Insert | |
 | `comments` | Insert | On posts. Its trigger comes with `authors_hear_about_comments.sql` |
+| `messages` | Insert | Chat. Its trigger comes with `people_hear_about_chat_messages.sql` |
 | `consult_responses` | Insert | |
 | `pharmacist_answers` | Insert | |
 | `rxlink_requests` | Insert | |
@@ -132,17 +133,12 @@ a client-side call before its webhook is confirmed working is a real gap
 (the notification stops firing entirely for a moment). When in doubt,
 verify first.
 
-## 6. The 3 categories left deliberately unimplemented
+## 6. The categories left deliberately unimplemented
 
 Unlike every other gap this feature has hit this session, these aren't
 oversights — each was checked against the actual app and found to have
 no real trigger point (or to be redundant with something already
 covered), not just skipped for time:
-
-- **`chat_new_message`** — no `chat`/`chat_messages` table exists
-  anywhere in this schema. This category was defined in the client-side
-  `NotificationCategory` union ahead of the feature itself ever being
-  built. Nothing to wire up until a chat feature exists.
 
 - **`facility_member_added`** — the only place this app ever inserts
   into `facility_memberships` from a "someone joins" flow is inside
@@ -169,8 +165,7 @@ covered), not just skipped for time:
   as the existing handler — a small, mechanical addition whenever it's
   worth doing.
 
-If any of these ever get their own real feature (direct member adds, a
-chat system), come back to this file — the two-pattern approach
+If any of these ever get their own real feature (direct member adds), come back to this file — the two-pattern approach
 (`insertNotification` for a single recipient, `insertBroadcastNotification`
 for everyone opted in) still applies exactly as it did to everything else
 here.

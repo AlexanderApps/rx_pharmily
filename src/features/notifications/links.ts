@@ -5,7 +5,7 @@ interface OldLink {
   params?: Record<string, unknown> | null;
 }
 
-// The 20 addresses notifications carry. The server keeps sending them, because phones with
+// The 21 addresses notifications carry. The server keeps sending them, because phones with
 // the previous app open them too. Each one goes to its page here.
 const PAGES: Record<string, string> = {
   "/rfqs/rxrfq-market-details": "/rfqs/record",
@@ -18,6 +18,7 @@ const PAGES: Record<string, string> = {
   "/jobs/job-market-details": "/jobs/record",
   "/jobs/job-details": "/jobs/record",
   "/ads/ad-details": "/ads/record",
+  "/chat/thread": "/chat/record",
   "/posts/post-details": "/community/record",
   "/help/consult-details": "/help/consult",
   "/help/question-details": "/help/question",
@@ -35,7 +36,6 @@ const MOVED: Record<string, string> = {
   "/login": "/sign-in",
   "/signup": "/sign-up",
   "/services": "/apps",
-  "/chat/thread": "/chat/record",
   "/posts": "/community",
   "/help/eula": "/terms",
   "/help/privacy-policy": "/privacy",
