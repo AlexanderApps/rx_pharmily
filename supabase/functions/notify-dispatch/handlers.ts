@@ -1,5 +1,5 @@
 // deno-lint-ignore-file no-explicit-any
-import { supabaseAdmin, insertNotification, insertBroadcastNotification } from "./helpers.ts";
+import { supabaseAdmin, insertNotification, insertBroadcastNotification, notifyAdmins } from "./helpers.ts";
 import type { WebhookPayload } from "./types.ts";
 import { whoToTell } from "./who-to-tell.ts";
 
@@ -554,6 +554,57 @@ async function handlePharmacistAnswers(payload: WebhookPayload) {
   );
 }
 
+// ============================================================================
+// RxHelp — something an admin has to answer or look into. Needs
+// 20261230000100_admins_hear_about_help.sql, which adds the kind and the triggers.
+// Only what it is about is told, because a phone shows it on a locked screen.
+// "for" sends the new app to the admin's page. The previous one ignores it, and its
+// own pages let an admin answer.
+// ============================================================================
+
+const QUESTION_ABOUT: Record<string, string> = {
+  "Drug Interaction": "mixing medicines",
+  "Dosage & Administration": "how to take a medicine",
+  "Side Effects": "side effects",
+};
+
+async function handlePharmacistQuestions(payload: WebhookPayload) {
+  if (payload.type !== "INSERT") return;
+  const record = payload.record!;
+  await notifyAdmins(
+    record.created_by,
+    "help_new_entry",
+    "New question for a pharmacist",
+    `Someone asked about ${QUESTION_ABOUT[record.category] ?? "something else"}, and waits for an answer.`,
+    { pathname: "/help/question-details", params: { id: record.id, for: "admin" } },
+  );
+}
+
+async function handleConsultRequests(payload: WebhookPayload) {
+  if (payload.type !== "INSERT") return;
+  const record = payload.record!;
+  await notifyAdmins(
+    record.created_by,
+    "help_new_entry",
+    "New request for advice",
+    `${record.code} waits for an answer.`,
+    { pathname: "/help/consult-details", params: { id: record.id, for: "admin" } },
+  );
+}
+
+async function handleReportTickets(payload: WebhookPayload) {
+  if (payload.type !== "INSERT") return;
+  const record = payload.record!;
+  const about: Record<string, string> = { bug: "a problem in the app", user: "a person", content: "a post" };
+  await notifyAdmins(
+    record.created_by,
+    "help_new_entry",
+    "New report",
+    `Someone reported ${about[record.type] ?? "something"}.`,
+    { pathname: "/admin/reports", params: { id: record.id } },
+  );
+}
+
 async function handleRxlinkRequests(payload: WebhookPayload) {
   if (payload.type !== "INSERT") return;
   const record = payload.record!;
@@ -934,6 +985,12 @@ export async function dispatch(payload: WebhookPayload): Promise<void> {
       return handleRxlinkRequests(payload);
     case "rxlink_responses":
       return handleRxlinkResponses(payload);
+    case "pharmacist_questions":
+      return handlePharmacistQuestions(payload);
+    case "consult_requests":
+      return handleConsultRequests(payload);
+    case "report_tickets":
+      return handleReportTickets(payload);
     case "formulary_requests":
       return handleFormularyRequests(payload);
     case "facility_membership_requests":

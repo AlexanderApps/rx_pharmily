@@ -57,6 +57,7 @@ export const NOTICE_SECTIONS: { id: string; label: string; kinds: Partial<Record
       rxlink_response_received: { app: "link" },
       consult_response_received: { icon: "lifebuoy" },
       pharmacist_response_received: { icon: "lifebuoy" },
+      help_new_entry: { icon: "comment-question-outline" },
       formulary_request_decision: { icon: "clipboard-plus-outline" },
     },
   },

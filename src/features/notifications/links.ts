@@ -5,7 +5,7 @@ interface OldLink {
   params?: Record<string, unknown> | null;
 }
 
-// The 21 addresses notifications carry. The server keeps sending them, because phones with
+// The 22 addresses notifications carry. The server keeps sending them, because phones with
 // the previous app open them too. Each one goes to its page here.
 const PAGES: Record<string, string> = {
   "/rfqs/rxrfq-market-details": "/rfqs/record",
@@ -24,6 +24,7 @@ const PAGES: Record<string, string> = {
   "/help/question-details": "/help/record?type=question",
   "/rxlink/request-details": "/rxlink/record",
   "/admin/rxlink-requests": "/admin/rxlink",
+  "/admin/reports": "/admin/help?type=report",
   // Only sent about something they suggested.
   "/formulary": "/formulary?view=mine",
   "/profile": "/profile",
@@ -61,9 +62,15 @@ function withId(page: string, params: OldLink["params"]): Href {
   return (typeof id === "string" || typeof id === "number" ? `${page}${page.includes("?") ? "&" : "?"}id=${encodeURIComponent(id)}` : page) as Href;
 }
 
+/** The same address is for whoever asked and for the admin who answers. The server says which. */
+const FOR_ADMINS: Record<string, string> = {
+  "/help/question-details": "/admin/help?type=question",
+  "/help/consult-details": "/admin/help?type=advice",
+};
+
 /** Where a notification goes. One without an address, or with an unknown one, opens the list. */
 export function noticeHref({ pathname, params }: OldLink): Href {
-  const page = pathname ? PAGES[pathname] : undefined;
+  const page = pathname ? ((params?.for === "admin" && FOR_ADMINS[pathname]) || PAGES[pathname]) : undefined;
   return page ? withId(page, params) : ("/notifications" as Href);
 }
 

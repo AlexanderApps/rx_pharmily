@@ -30,3 +30,7 @@ export function whoToTell({ senderId, sentAt, readerIds, lastRead, waiting, offI
     return !waiting.some((row) => row.user_id === id && time(row.created_at) > read);
   });
 }
+
+/** Every admin, but not the one who did it and nobody who switched these off. */
+export const adminsToTell = (adminIds: string[], actingUserId: string | null, offIds: string[]): string[] =>
+  [...new Set(adminIds)].filter((id) => id !== actingUserId && !offIds.includes(id));

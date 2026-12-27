@@ -103,6 +103,7 @@ export const CHOICES: ChoiceGroup[] = [
     icon: "lifebuoy",
     choices: [
       { label: "Answers to my questions", help: "A pharmacist or consultant replies", kinds: ["consult_response_received", "pharmacist_response_received"] },
+      { label: "New questions and reports", help: "Someone waits for an admin", kinds: ["help_new_entry"], isForAdmins: true },
       { label: "Medicines I suggested", help: "An admin adds one, or not", kinds: ["formulary_request_decision"] },
     ],
   },

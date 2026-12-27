@@ -28,6 +28,8 @@ export type NotificationCategory =
   | "consult_response_received"
   // RxHelp — Ask Your Pharmacist
   | "pharmacist_response_received"
+  // RxHelp — something for an admin
+  | "help_new_entry"
   // RxLink
   | "rxlink_new_entry"
   | "rxlink_response_received"

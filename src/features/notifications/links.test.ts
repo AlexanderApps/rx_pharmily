@@ -5,7 +5,7 @@ const handlers = readFileSync("supabase/functions/notify-dispatch/handlers.ts", 
 const sent = [...new Set([...handlers.matchAll(/pathname: "([^"]+)"/g)].map((match) => match[1]))];
 
 it("knows every address the server sends", () => {
-  expect(sent).toHaveLength(21);
+  expect(sent).toHaveLength(22);
   const unknown = sent.filter((pathname) => noticeHref({ pathname }) === "/notifications");
   expect(unknown).toEqual([]);
 });
@@ -15,6 +15,8 @@ it.each([
   ["/profile/facility-profile", { id: "a b" }, "/facilities/record?id=a%20b"],
   ["/formulary", null, "/formulary?view=mine"],
   ["/help/question-details", { id: "7" }, "/help/record?type=question&id=7"],
+  ["/help/question-details", { id: "7", for: "admin" }, "/admin/help?type=question&id=7"],
+  ["/admin/reports", { id: "7" }, "/admin/help?type=report&id=7"],
   ["/somewhere/else", { id: "1" }, "/notifications"],
   [null, null, "/notifications"],
 ])("a notification for %s opens %s", (pathname, params, href) => {

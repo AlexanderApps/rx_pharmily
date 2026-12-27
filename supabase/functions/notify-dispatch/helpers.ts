@@ -1,6 +1,7 @@
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "npm:@supabase/supabase-js@2";
 import type { NotificationCategory, NotificationLink } from "./types.ts";
+import { adminsToTell } from "./who-to-tell.ts";
 
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are injected automatically
 // into every Edge Function's environment by Supabase — no manual
@@ -115,4 +116,43 @@ export async function insertBroadcastNotification(
   } else {
     console.log(`[notify-dispatch] insertBroadcastNotification(${category}): sent to ${recipientIds.length} recipient(s)`);
   }
+}
+
+/**
+ * Tells every admin, unless they switched this kind off. For work that only an admin can do,
+ * so nobody has to switch it on first, as with insertBroadcastNotification.
+ */
+export async function notifyAdmins(
+  actingUserId: string | null,
+  category: NotificationCategory,
+  title: string,
+  body: string,
+  link: NotificationLink,
+): Promise<void> {
+  const [admins, settings] = await Promise.all([
+    supabaseAdmin.from("profiles").select("id").in("account_role", ["admin", "superadmin"]),
+    supabaseAdmin.from("notification_settings").select("user_id").eq("category", category).eq("enabled", false),
+  ]);
+  const failed = admins.error ?? settings.error;
+  if (failed) {
+    console.error(`[notify-dispatch] notifyAdmins(${category}) lookup failed:`, failed);
+    return;
+  }
+  const recipients = adminsToTell(
+    (admins.data ?? []).map((row: any) => row.id as string),
+    actingUserId,
+    (settings.data ?? []).map((row: any) => row.user_id as string),
+  );
+  if (!recipients.length) return;
+  const { error } = await supabaseAdmin.from("notifications").insert(
+    recipients.map((userId) => ({
+      user_id: userId,
+      category,
+      title,
+      body,
+      link_pathname: link.pathname,
+      link_params: link.params ?? null,
+    })),
+  );
+  if (error) console.error(`[notify-dispatch] notifyAdmins(${category}) insert failed:`, error);
 }
