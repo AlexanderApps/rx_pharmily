@@ -1,5 +1,5 @@
 import { isDayAllowed, monthDays, moveDay, withTimeOf } from "./calendar";
-import { formatDate, formatDateTime, formatShortDate } from "./format-date";
+import { dayInText, formatDate, formatDateTime, formatShortDate, parseTime, whenInText, whenLabel } from "./format-date";
 import { timeLeft } from "./time-left";
 
 const at = (day: number, hour = 12, minute = 0, month = 11, year = 2026) => new Date(year, month, day, hour, minute);
@@ -55,4 +55,16 @@ describe("time left", () => {
   ])("%s is %s", (deadline, state, title, text) => {
     expect(timeLeft(deadline, now)).toEqual({ state, title, text });
   });
+});
+
+it("reads a time of the day", () => {
+  expect(["7:10 am", "7.10AM", "19:10", "7pm", "12 am", "12:30 pm", "0:05"].map(parseTime)).toEqual([430, 430, 1150, 1140, 0, 750, 5]);
+  expect(["7", "", "13 pm", "25:00", "7:61 am", "noon"].map(parseTime)).toEqual([null, null, null, null, null, null]);
+});
+
+it("says the day in words when it is close", () => {
+  const now = new Date("2026-12-27T12:00:00");
+  expect(whenLabel("2026-12-27T07:10:00", now)).toBe("Today, 7:10 am");
+  expect(whenInText("2026-12-26T21:30:00", now)).toBe("yesterday, 9:30 pm");
+  expect(dayInText("2026-12-03T10:00:00", now)).toBe("3 Dec");
 });

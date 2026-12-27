@@ -14,8 +14,8 @@ const TONES = {
 interface BannerProps {
   tone: TagTone;
   icon: IconName;
-  /** The point, in bold. */
-  title: string;
+  /** The point, in bold. Leave out for a plain remark. */
+  title?: string;
   text?: string;
   action?: { label: string; onPress: () => void };
   /** The text goes on its own line, for a note about the whole page. */
@@ -29,10 +29,12 @@ export function Banner({ tone, icon, title, text, action, isTall = false }: Bann
     <View className={`flex-row items-center gap-2.5 rounded-xl py-1.5 pl-3.5 pr-2 web:md:rounded-[10px] ${box}`}>
       <Icon name={icon} size={20} tone={ink} />
       <Text tone={ink} className="min-w-0 flex-1 py-1.5">
-        <Text tone={ink} className="font-semibold">
-          {title}
-        </Text>
-        {text ? `${isTall ? "\n" : " "}${text}` : null}
+        {title ? (
+          <Text tone={ink} className="font-semibold">
+            {title}
+          </Text>
+        ) : null}
+        {text ? `${!title ? "" : isTall ? "\n" : " "}${text}` : null}
       </Text>
       {action ? (
         <Pressable
