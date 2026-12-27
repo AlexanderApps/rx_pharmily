@@ -36,6 +36,10 @@ export interface RecordView {
   foot?: ReactNode;
   /** Goes to the end of the body when it changes, such as how many messages there are. */
   followKey?: number;
+  /** Something to look at, such as a photo of a document. It fills the middle, and the rest stands beside it. */
+  stage?: ReactNode;
+  /** What someone has to decide: the note they write, and the buttons. The buttons are always in view, the note where there is room. */
+  decision?: { note?: ReactNode; buttons: ReactNode };
 }
 
 interface ListAndRecordProps {
@@ -105,12 +109,15 @@ export function ListAndRecord(props: ListAndRecordProps) {
                 <View className="flex-row">{record.status}</View>
               ) : null}
               {record.note}
+              {record.stage}
               {record.lead}
               {record.aside}
               {record.body}
+              {record.decision?.note}
             </FollowScroll>
           ) : null)}
         {record?.foot && !recordState ? <PhoneFoot>{record.foot}</PhoneFoot> : null}
+        {record?.decision && !recordState ? <PhoneFoot>{record.decision.buttons}</PhoneFoot> : null}
       </Page>
     );
   }
@@ -120,7 +127,15 @@ export function ListAndRecord(props: ListAndRecordProps) {
     // One blue button per page, and the open record's comes first.
     main.length && action.kind === "main" ? { ...action, kind: "outline" as const } : action,
   );
-  const hasAside = layout !== "tablet" && !!record?.aside && !recordState;
+  const isWide = layout !== "tablet";
+  const isStaged = isWide && !!record?.stage && !recordState;
+  const hasAside = isWide && !isStaged && !!record?.aside && !recordState;
+  const decision = record?.decision && !recordState ? (
+    <View className="gap-3 border-t border-line px-5 py-4">
+      {hasAside ? record.decision.note : null}
+      {record.decision.buttons}
+    </View>
+  ) : null;
 
   return (
     <Page {...page} actions={[...own, ...main]}>
@@ -135,8 +150,9 @@ export function ListAndRecord(props: ListAndRecordProps) {
         </View>
         <View role="region" aria-label={record?.title ?? "Record"} className="min-w-0 flex-1">
           {recordState ??
-            (record ? (
+            (isStaged ? record?.stage : record ? (
               <>
+                {record.stage ? <View className="h-[42%] min-h-[240px] border-b border-line">{record.stage}</View> : null}
                 <FollowScroll
                   key={record.id ?? record.code}
                   followKey={record.followKey}
@@ -149,19 +165,35 @@ export function ListAndRecord(props: ListAndRecordProps) {
                   {record.lead}
                   {hasAside ? null : record.aside}
                   {record.body}
+                  {hasAside ? null : record.decision?.note}
                 </FollowScroll>
                 {record.foot ? <View className="border-t border-line px-6 py-3">{record.foot}</View> : null}
+                {hasAside ? null : decision}
               </>
             ) : (
               <StateView {...nothingPicked} />
             ))}
         </View>
         {hasAside ? (
-          <View role="complementary" aria-label="Details" className="w-[280px] border-l border-line">
-            <ScrollView key={record.id ?? record.code} contentContainerClassName="gap-4 p-5">
+          <View role="complementary" aria-label="Details" className={`border-l border-line ${decision ? "w-[330px]" : "w-[280px]"}`}>
+            <ScrollView key={record.id ?? record.code} className="flex-1" contentContainerClassName="gap-4 p-5">
               {record.note}
               {record.aside}
             </ScrollView>
+            {decision}
+          </View>
+        ) : null}
+        {isStaged && record ? (
+          <View role="complementary" aria-label={record.title} className="w-[320px] border-l border-line">
+            <FollowScroll key={record.id ?? record.code} followKey={record.followKey} className="flex-1" contentContainerClassName="gap-4 p-5">
+              <RecordHead record={record} />
+              {record.note}
+              {record.lead}
+              {record.aside}
+              {record.body}
+              {record.decision?.note}
+            </FollowScroll>
+            {decision}
           </View>
         ) : null}
       </View>

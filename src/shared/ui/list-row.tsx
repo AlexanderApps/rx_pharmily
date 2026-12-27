@@ -16,21 +16,18 @@ interface ListRowProps extends TapProps {
   /** A status tag instead of a date. */
   tag?: ReactNode;
   isNew?: boolean;
+  /** Before the text, such as a tile that tells the kinds apart. */
+  lead?: ReactNode;
 }
 
 /**
  * One record in a list. A card on a phone and a flat row beside the record on a PC, with
  * the same facts in the same order.
  */
-export function ListRow({ top, title, note, strong, end, isSoon, tag, isNew, isSelected, ...tap }: ListRowProps) {
+export function ListRow({ top, title, note, strong, end, isSoon, tag, isNew, lead, isSelected, ...tap }: ListRowProps) {
   const quiet = isSelected ? "quiet" : "faint";
-  return (
-    <Tappable
-      {...tap}
-      isSelected={isSelected}
-      className={`gap-0.5 rounded-2xl border border-line bg-card p-3.5 web:md:gap-0 web:md:rounded-none web:md:border-0 web:md:border-b web:md:px-4 web:md:py-[11px] ${isSelected ? "web:md:bg-tint" : ""}`}
-      tapClassName={isSelected ? "active:bg-sunken web:md:hover:bg-tintHover" : "active:bg-sunken web:md:hover:bg-sunken"}
-    >
+  const text = (
+    <>
       <View className="min-h-[18px] flex-row items-center gap-1.5">
         {isNew ? <View accessible aria-label="New" className="h-2 w-2 rounded-full bg-primary" /> : null}
         <Text kind="help" tone={quiet} numberOfLines={1} className="mr-auto shrink tabular-nums">
@@ -59,6 +56,23 @@ export function ListRow({ top, title, note, strong, end, isSoon, tag, isNew, isS
           {strong}
         </Text>
       ) : null}
+    </>
+  );
+  return (
+    <Tappable
+      {...tap}
+      isSelected={isSelected}
+      className={`rounded-2xl border border-line bg-card p-3.5 web:md:rounded-none web:md:border-0 web:md:border-b web:md:px-4 web:md:py-[11px] ${lead ? "flex-row items-center gap-3" : "gap-0.5 web:md:gap-0"} ${isSelected ? "web:md:bg-tint" : ""}`}
+      tapClassName={isSelected ? "active:bg-sunken web:md:hover:bg-tintHover" : "active:bg-sunken web:md:hover:bg-sunken"}
+    >
+      {lead ? (
+        <>
+          {lead}
+          <View className="min-w-0 flex-1 gap-0.5 web:md:gap-0">{text}</View>
+        </>
+      ) : (
+        text
+      )}
     </Tappable>
   );
 }

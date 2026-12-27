@@ -12,6 +12,16 @@ export function timeAgo(value: Date | string, now: Date = new Date()): string {
   return formatShortDate(value, now);
 }
 
+/** How long something waits: "5 min", "6 h", "1 day", "12 days". */
+export function waitingFor(since: Date | string, now: Date = new Date()): string {
+  const minutes = Math.max(dayjs(now).diff(since, "minute"), 1);
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} h`;
+  const days = Math.floor(hours / 24);
+  return `${days} ${days === 1 ? "day" : "days"}`;
+}
+
 /** The same inside a sentence: "Posted 5 min ago", "Posted yesterday", "Posted 20 Dec". */
 export function timeAgoInText(value: Date | string, now?: Date): string {
   const words = timeAgo(value, now);

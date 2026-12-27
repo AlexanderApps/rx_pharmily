@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { useWaitingCounts } from "@/features/admin/queues";
 import { canSee, hasProfessionalPages, useMe } from "@/features/auth/me";
 import { signOut } from "@/features/auth/session-store";
 import { SendInChatSheet } from "@/features/chat/send-in-chat-sheet";
@@ -12,7 +13,6 @@ import { FRAME_LINKS, type FrameValue } from "@/shared/layout/frame-context";
 import { navFor } from "@/shared/layout/nav";
 import { timeAgo } from "@/shared/utils/time-ago";
 import { findPages } from "./find-pages";
-import { useWaitingCounts } from "./waiting-counts";
 
 /** The sidebar, top bar and tabs with the signed-in person's own names, pages and notifications. */
 export function SignedInFrame({ children }: { children: ReactNode }) {

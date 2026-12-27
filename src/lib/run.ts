@@ -23,13 +23,20 @@ export async function run<T>(label: string, request: PromiseLike<Result<T>>): Pr
   }
 }
 
-/** The same for a request that only counts. */
-export async function runCount(label: string, request: PromiseLike<Result<unknown> & { count: number | null }>): Promise<number> {
+/** The same for a request that also counts, such as "the first of 12". */
+export async function runCounted<T>(
+  label: string,
+  request: PromiseLike<Result<T> & { count: number | null }>,
+): Promise<{ data: T; count: number }> {
   let count = 0;
   const counted = Promise.resolve(request).then((result) => {
     count = result.count ?? 0;
     return result;
   });
-  await run(label, counted);
-  return count;
+  const data = await run(label, counted);
+  return { data, count };
 }
+
+/** The same for a request that only counts. */
+export const runCount = async (label: string, request: Parameters<typeof runCounted>[1]): Promise<number> =>
+  (await runCounted(label, request)).count;

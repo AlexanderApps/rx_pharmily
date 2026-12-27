@@ -5,7 +5,7 @@ import { run } from "@/lib/run";
 import { supabase } from "@/lib/supabase";
 import type { Feature } from "@/shared/layout/nav";
 import { useSessionStore } from "./session-store";
-import { CURRENT_TERMS_VERSION, isAdminRole, type AccountRole, type ProfileKycStatus } from "./types/auth.types";
+import { CURRENT_TERMS_VERSION, isAdminRole, isSuperadminRole, type AccountRole, type ProfileKycStatus } from "./types/auth.types";
 
 /** The signed-in person, as far as the whole app needs to know them. Their profile page loads the rest. */
 export interface Me {
@@ -16,6 +16,8 @@ export interface Me {
   color: string | null;
   imageUrl: string | null;
   isAdmin: boolean;
+  /** Also decides about payments, roles and the app's settings. */
+  isSuperadmin: boolean;
   verification: ProfileKycStatus;
   hasAcceptedTerms: boolean;
   isBanned: boolean;
@@ -83,6 +85,7 @@ export function toMe(
     color: row.avatar_color,
     imageUrl: row.avatar_url,
     isAdmin: isAdminRole(row.account_role),
+    isSuperadmin: isSuperadminRole(row.account_role),
     verification: row.kyc_status,
     hasAcceptedTerms: !!row.terms_accepted_at,
     isBanned: !!row.is_banned,

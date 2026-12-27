@@ -55,6 +55,10 @@ const MOVED: Record<string, string> = {
   "/history/rfq-history": "/history",
   "/history/donation-history": "/history",
   "/history/job-history": "/history",
+  "/profile/kyc-review": "/admin/kyc",
+  "/admin/facility-org-requests": "/admin/facilities",
+  "/admin/profile-update-requests": "/admin/facilities",
+  "/admin/ownership-transfer-requests": "/admin/facilities",
 };
 
 function withId(page: string, params: OldLink["params"]): Href {
