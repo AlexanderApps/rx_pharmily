@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { getVerificationProvider } from "./verification-provider.ts";
+import { CORS, json } from "../_shared/cors.ts";
 import { handleCheck, handleStart } from "./handlers.ts";
 import type { RequestBody } from "./types.ts";
 
@@ -18,13 +19,14 @@ const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 // client below, since none of that is meant to be directly reachable
 // by a client-held anon/user key.
 Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   if (req.method !== "POST") {
-    return new Response(JSON.stringify({ ok: false, error: "Method not allowed" }), { status: 405 });
+    return json({ ok: false, error: "Method not allowed" }, 405);
   }
 
   const authHeader = req.headers.get("Authorization");
   if (!authHeader) {
-    return new Response(JSON.stringify({ ok: false, error: "Missing Authorization header" }), { status: 401 });
+    return json({ ok: false, error: "Missing Authorization header" }, 401);
   }
 
   const callerClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
@@ -32,7 +34,7 @@ Deno.serve(async (req: Request) => {
   });
   const { data: userData, error: userError } = await callerClient.auth.getUser();
   if (userError || !userData?.user) {
-    return new Response(JSON.stringify({ ok: false, error: "Invalid or expired session" }), { status: 401 });
+    return json({ ok: false, error: "Invalid or expired session" }, 401);
   }
   const callerId = userData.user.id;
 
@@ -40,11 +42,11 @@ Deno.serve(async (req: Request) => {
   try {
     body = await req.json();
   } catch {
-    return new Response(JSON.stringify({ ok: false, error: "Invalid JSON body" }), { status: 400 });
+    return json({ ok: false, error: "Invalid JSON body" }, 400);
   }
 
   if (!body.entityType || !body.entityId) {
-    return new Response(JSON.stringify({ ok: false, error: "entityType and entityId are required" }), { status: 400 });
+    return json({ ok: false, error: "entityType and entityId are required" }, 400);
   }
 
   const supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
@@ -62,12 +64,9 @@ Deno.serve(async (req: Request) => {
           ? await handleCheck(supabaseAdmin, provider, callerId, body)
           : { status: 400, body: { ok: false, error: `Unknown action: ${(body as { action?: string }).action}` } };
 
-    return new Response(JSON.stringify(result.body), {
-      status: result.status,
-      headers: { "Content-Type": "application/json" },
-    });
+    return json(result.body, result.status);
   } catch (err) {
     console.error("[phone-verification] unhandled error:", err);
-    return new Response(JSON.stringify({ ok: false, error: "Internal error" }), { status: 500 });
+    return json({ ok: false, error: "Internal error" }, 500);
   }
 });
