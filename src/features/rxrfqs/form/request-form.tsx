@@ -6,9 +6,9 @@ import { useCodes, useNames } from "@/features/reference-data/api";
 import { FieldRow, FormPage, FormSection } from "@/shared/layout/form-page";
 import { OnLarge, OnPhone } from "@/shared/layout/on-size";
 import { Button } from "@/shared/ui/button";
+import { CheckList } from "@/shared/ui/check-list";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { DateField } from "@/shared/ui/date-field";
-import { Icon } from "@/shared/ui/icon";
 import { MultiSelectField } from "@/shared/ui/multi-select-field";
 import type { Option } from "@/shared/ui/options";
 import { SelectField } from "@/shared/ui/select-field";
@@ -50,7 +50,11 @@ export function RequestForm({ start, isFromServer }: { start: Draft; isFromServe
       aside={
         <>
           <WhoSeesIt {...form} />
-          <BeforeYouPublish draft={draft} />
+          <CheckList
+            title="Before you publish"
+            checks={checksOf(draft)}
+            note="Suppliers get a notification as soon as you publish."
+          />
         </>
       }
     >
@@ -252,40 +256,6 @@ function Terms({ draft, change }: DraftForm) {
           </View>
         ) : null}
       </FieldRow>
-    </FormSection>
-  );
-}
-
-const MARKS = {
-  done: { icon: "check-circle-outline", tone: "green", word: "Done" },
-  missing: { icon: "circle-outline", tone: "faint", word: "Still to do" },
-  note: { icon: "alert-circle-outline", tone: "amber", word: "Look again" },
-} as const;
-
-function BeforeYouPublish({ draft }: { draft: Draft }) {
-  return (
-    <FormSection title="Before you publish">
-      <View>
-        {checksOf(draft).map(({ label, state }) => {
-          const { icon, tone, word } = MARKS[state];
-          return (
-            <View
-              key={label}
-              accessible
-              aria-label={`${word}: ${label}`}
-              className="min-h-[34px] flex-row items-center gap-2 border-b border-line py-1.5"
-            >
-              <Icon name={icon} size={18} tone={tone} />
-              <Text tone={state === "missing" ? "quiet" : "text"} className="shrink web:md:text-label">
-                {label}
-              </Text>
-            </View>
-          );
-        })}
-      </View>
-      <Text kind="help" tone="faint">
-        Suppliers get a notification as soon as you publish.
-      </Text>
     </FormSection>
   );
 }

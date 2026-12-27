@@ -17,7 +17,7 @@ import { TextField } from "@/shared/ui/text-field";
 import { TimeLeftBanner } from "@/shared/ui/time-left-banner";
 import { formatAmount, formatCurrency } from "@/shared/utils/format";
 import type { RxRfqItemLine } from "../api";
-import { toQuantity } from "../form/items-table";
+import { toQuantity } from "@/shared/utils/quantity";
 import { CostsCard } from "./costs-card";
 import { needsName, pick, priceOf, stateOf, totalOf, typePrice, type LineState, type QuoteLine } from "./quote-draft";
 import { quotePage } from "./quote-page";

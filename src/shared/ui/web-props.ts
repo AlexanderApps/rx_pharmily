@@ -2,6 +2,7 @@ import { Platform } from "react-native";
 
 export interface WebKey {
   key: string;
+  shiftKey?: boolean;
   preventDefault: () => void;
 }
 

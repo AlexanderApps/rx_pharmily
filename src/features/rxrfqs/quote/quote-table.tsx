@@ -12,7 +12,7 @@ import { TimeLeftBanner } from "@/shared/ui/time-left-banner";
 import { ViewTabs } from "@/shared/ui/view-tabs";
 import { formatAmount } from "@/shared/utils/format";
 import type { RxRfqItemLine } from "../api";
-import { toQuantity } from "../form/items-table";
+import { toQuantity } from "@/shared/utils/quantity";
 import type { PriceSuggestion } from "../utils/suggest-price-lines";
 import { CostsCard } from "./costs-card";
 import { LineDetails } from "./line-details";

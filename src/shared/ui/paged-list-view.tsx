@@ -39,6 +39,7 @@ export function PagedListView<T>({ list, keyOf, renderItem, empty, header, isGri
       className="flex-1"
       // The cards are laid out by the browser, which has to know them all. They come 30 at a time.
       disableVirtualization={isGrid && Platform.OS === "web"}
+      initialNumToRender={isGrid && Platform.OS === "web" ? Math.max(items.length, 10) : undefined}
       contentContainerClassName={`${isFlat ? "" : "gap-2.5 px-4 web:md:px-0"} ${isGrid ? "web:md:grid web:md:grid-cols-[repeat(auto-fill,minmax(210px,1fr))] web:md:gap-3 web:md:p-px" : "web:md:gap-0"} ${hasFloatingButton ? "pb-24 web:md:pb-0" : "pb-4 web:md:pb-0"}`}
       keyboardShouldPersistTaps="handled"
       onEndReached={list.loadMore}

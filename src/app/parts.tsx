@@ -458,7 +458,7 @@ function Cards() {
         Browse
       </Text>
       <Pair>
-        <BrowseCard
+        <BrowseCard app="donation" icon="pill"
           title="Amlodipine 5 mg tabs"
           amount="65 boxes"
           tag={<Tag label="9 months left" tone="green" icon="calendar-check-outline" />}
@@ -467,7 +467,7 @@ function Cards() {
           isSelected={amlodipine}
           onPress={() => setAmlodipine(true)}
         />
-        <BrowseCard
+        <BrowseCard app="donation" icon="pill"
           title="Salbutamol inhaler 100 mcg"
           amount="20 inhalers"
           tag={<Tag label="2 months left" tone="amber" icon="calendar-alert" />}

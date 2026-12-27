@@ -14,7 +14,6 @@ import { SearchField } from "@/shared/ui/search-field";
 import { Tag, type TagTone } from "@/shared/ui/tag";
 import { Text } from "@/shared/ui/text";
 import { TextField } from "@/shared/ui/text-field";
-import { ViewTabs } from "@/shared/ui/view-tabs";
 import { listOf } from "./rfqs-preview";
 
 const DONATIONS: { id: string; title: string; amount: string; left: string; tone: TagTone; until: string; place: string; region: string }[] = [
@@ -61,18 +60,15 @@ export function DonationsPreview() {
           <Button kind="outline" icon="swap-horizontal" label="Nearest first" />
         </>
       }
-      views={
-        <ViewTabs
-          label="Show"
-          value={view}
-          onChange={setView}
-          views={[
-            { value: "available", label: "Available" },
-            { value: "mine", label: "My donations" },
-            { value: "claims", label: "My claims" },
-          ]}
-        />
-      }
+      views={{
+        value: view,
+        onChange: setView,
+        options: [
+          { value: "available", label: "Available" },
+          { value: "mine", label: "My donations" },
+          { value: "claims", label: "My claims" },
+        ],
+      }}
       filters={{
         count: regions.length,
         found: found.length,
@@ -141,7 +137,7 @@ export function DonationsPreview() {
           action: { label: "Clear filters", kind: "outline", onPress: clear },
         }}
         renderItem={(row) => (
-          <BrowseCard
+          <BrowseCard app="donation" icon="pill"
             title={row.title}
             amount={row.amount}
             tag={<Tag label={row.left} tone={row.tone} icon="calendar-blank-outline" />}

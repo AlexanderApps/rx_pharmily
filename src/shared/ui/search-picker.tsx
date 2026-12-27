@@ -6,7 +6,7 @@ import { useDebounced } from "@/shared/hooks/use-debounced";
 import { useLayout } from "@/shared/layout/use-layout";
 import { useTheme } from "@/shared/theme/use-theme";
 import { Button } from "./button";
-import { CELL_BOX, stepInTable } from "./cell-keys";
+import { CELL_BOX, focusCell, stepInTable } from "./cell-keys";
 import { DropPanel } from "./drop-panel";
 import { Field, FieldBox, INPUT_CLASS, type FieldText } from "./field";
 import { FieldTrigger } from "./field-trigger";
@@ -29,8 +29,12 @@ interface SearchPickerProps<O extends Option> extends FieldText {
   placeholder: string;
   /** What to do when nothing matches. */
   nothingHint?: string;
-  /** In a table people type in, on a PC. It can't be emptied there: that is what the bin is for. */
-  cell?: { row: number; column: string };
+  /**
+   * In a table people type in, on a PC. `next` is the column Tab goes to: in the last row it only
+   * appears once this one is filled in.
+   * It can't be emptied there: that is what the bin is for.
+   */
+  cell?: { row: number; column: string; next?: string };
 }
 
 /** Pick one from a long list by typing, such as a medicine or a facility. */
@@ -235,6 +239,13 @@ function PcPicker<O extends Option>(props: SearchPickerProps<O>) {
               "aria-invalid": props.error ? true : undefined,
               dataSet: cell ? { cell: `${cell.row}:${cell.column}` } : undefined,
               onKeyPress: (event) => {
+                if (event.key === "Tab" && !event.shiftKey && cell?.next && props.onUseTyped && typed?.trim()) {
+                  event.preventDefault();
+                  acceptTyped();
+                  const { row, next } = cell;
+                  setTimeout(() => focusCell(row, next));
+                  return;
+                }
                 if (!isOpen) {
                   if (cell) stepInTable(event, cell.row, cell.column);
                   return;

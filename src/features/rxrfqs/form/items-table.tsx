@@ -3,6 +3,7 @@ import { Pressable, View } from "react-native";
 import { searchMedicines, type Medicine } from "@/features/catalog/api";
 import { useNames } from "@/features/reference-data/api";
 import { CellInput } from "@/shared/ui/cell-input";
+import { EmptyCell } from "@/shared/ui/empty-cell";
 import { Icon } from "@/shared/ui/icon";
 import { IconButton } from "@/shared/ui/icon-button";
 import { SearchPicker } from "@/shared/ui/search-picker";
@@ -11,6 +12,7 @@ import { Cell, HeadCell, TableHead } from "@/shared/ui/table";
 import { Text } from "@/shared/ui/text";
 import { pressOnSpace } from "@/shared/ui/web-props";
 import { newId } from "@/shared/utils/new-id";
+import { toQuantity } from "@/shared/utils/quantity";
 import { newItem, type DraftItem } from "../draft";
 import { ItemNote } from "./item-note";
 import { MEDICINE_NOT_LISTED } from "./item-sheet";
@@ -148,9 +150,6 @@ export function ItemsTable({ items, onChange, showsErrors }: ItemsTableProps) {
   );
 }
 
-/** Whole packs only. */
-export const toQuantity = (text: string): number | null => Number(text.replace(/\D/g, "").slice(0, 7)) || null;
-
 function AlternativesCell({ name, isOn, onChange }: { name: string; isOn: boolean; onChange: (isOn: boolean) => void }) {
   const toggle = () => onChange(!isOn);
   return (
@@ -165,13 +164,5 @@ function AlternativesCell({ name, isOn, onChange }: { name: string; isOn: boolea
       <Icon name={isOn ? "check-circle-outline" : "circle-outline"} size={18} tone={isOn ? "green" : "faint"} />
       <Text tone={isOn ? "text" : "faint"}>{isOn ? "Yes" : "No"}</Text>
     </Pressable>
-  );
-}
-
-function EmptyCell({ text, isEnd = false }: { text: string; isEnd?: boolean }) {
-  return (
-    <View aria-hidden className={`min-h-[34px] w-full justify-center rounded-lg border border-line px-2.5 ${isEnd ? "items-end" : ""}`}>
-      <Text tone="faint">{text}</Text>
-    </View>
   );
 }

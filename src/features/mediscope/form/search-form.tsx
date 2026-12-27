@@ -1,5 +1,4 @@
 import type { Href } from "expo-router";
-import { View } from "react-native";
 import { AudienceSection } from "@/features/audience/audience-section";
 import { useMe } from "@/features/auth/me";
 import { searchMedicines } from "@/features/catalog/api";
@@ -7,13 +6,12 @@ import { AppError } from "@/lib/app-error";
 import { uploadAppImage } from "@/lib/app-image-storage";
 import { FieldRow, FormPage, FormSection } from "@/shared/layout/form-page";
 import type { PageAction } from "@/shared/layout/page-info";
+import { CheckList } from "@/shared/ui/check-list";
 import { DateField } from "@/shared/ui/date-field";
-import { Icon } from "@/shared/ui/icon";
 import { PhotoField } from "@/shared/ui/photo-field";
 import { SearchPicker } from "@/shared/ui/search-picker";
 import { SelectField } from "@/shared/ui/select-field";
 import { StatusTag } from "@/shared/ui/status-tag";
-import { Text } from "@/shared/ui/text";
 import { TextField } from "@/shared/ui/text-field";
 import { checksOf, type Draft } from "../draft";
 import { useDraft, type DraftForm, type StartFrom } from "./use-draft";
@@ -65,7 +63,13 @@ export function SearchForm({ start, from, hasAnswers = false }: SearchFormProps)
       aside={
         <>
           <AudienceSection scope={draft.scope} rules={draft.rules} onChange={change} error={errors.rules} />
-          {isOpen ? null : <BeforeYouPublish draft={draft} />}
+          {isOpen ? null : (
+            <CheckList
+              title="Before you publish"
+              checks={checksOf(draft)}
+              note="Pharmacies get a notification as soon as you publish."
+            />
+          )}
         </>
       }
     >
@@ -140,30 +144,5 @@ function FacilityField({ draft, change, errors }: DraftForm) {
       onChange={(facilityId) => change({ facilityId })}
       error={errors.facility}
     />
-  );
-}
-
-function BeforeYouPublish({ draft }: { draft: Draft }) {
-  return (
-    <FormSection title="Before you publish">
-      <View>
-        {checksOf(draft).map(({ label, isDone }) => (
-          <View
-            key={label}
-            accessible
-            aria-label={`${isDone ? "Done" : "Still to do"}: ${label}`}
-            className="min-h-[34px] flex-row items-center gap-2 border-b border-line py-1.5"
-          >
-            <Icon name={isDone ? "check-circle-outline" : "circle-outline"} size={18} tone={isDone ? "green" : "faint"} />
-            <Text tone={isDone ? "text" : "quiet"} className="shrink web:md:text-label">
-              {label}
-            </Text>
-          </View>
-        ))}
-      </View>
-      <Text kind="help" tone="faint">
-        Pharmacies get a notification as soon as you publish.
-      </Text>
-    </FormSection>
   );
 }

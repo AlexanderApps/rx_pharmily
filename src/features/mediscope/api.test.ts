@@ -205,8 +205,8 @@ describe("saving a search", () => {
     expect(Object.keys(whatIsMissing(start, today))).toEqual(["product", "facility"]);
     expect(whatIsMissing({ ...start, scope: "Restricted" }, today)).toHaveProperty("rules");
     expect(checksOf({ ...draft, deadline: start.deadline }, today)).toEqual([
-      { label: "Product and facility", isDone: true },
-      { label: "Closes in 3 days", isDone: true },
+      { label: "Product and facility", state: "done" },
+      { label: "Closes in 3 days", state: "done" },
     ]);
   });
 });

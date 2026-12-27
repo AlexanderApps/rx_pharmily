@@ -55,15 +55,16 @@ export function whatIsMissing(draft: Draft, now = new Date()): Missing {
   return missing;
 }
 
-export function checksOf(draft: Draft, now = new Date()): { label: string; isDone: boolean }[] {
+export function checksOf(draft: Draft, now = new Date()): { label: string; state: "done" | "missing" }[] {
   const missing = whatIsMissing(draft, now);
   const days = dayjs(draft.deadline).startOf("day").diff(dayjs(now).startOf("day"), "day");
   const when = days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`;
+  const check = (label: string, isMissing: boolean) => ({ label, state: isMissing ? "missing" : "done" }) as const;
   return [
-    { label: "Product and facility", isDone: !missing.product && !missing.facility },
-    { label: missing.deadline ? "Closes in the past" : `Closes ${when}`, isDone: !missing.deadline },
+    check("Product and facility", !!missing.product || !!missing.facility),
+    check(missing.deadline ? "Closes in the past" : `Closes ${when}`, !!missing.deadline),
     ...(draft.scope === "Restricted"
-      ? [{ label: missing.rules ? "No facilities chosen yet" : "Facilities chosen", isDone: !missing.rules }]
+      ? [check(missing.rules ? "No facilities chosen yet" : "Facilities chosen", !!missing.rules)]
       : []),
   ];
 }
