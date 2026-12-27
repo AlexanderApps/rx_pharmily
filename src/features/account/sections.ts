@@ -10,8 +10,6 @@ const TITLES: Record<string, string> = {
   donations: "Donations",
   jobs: "RxJobs",
   ads: "RxAds",
-  rxlink: "RxLink",
-  formulary: "Formulary",
   help: "RxHelp",
   vitals: "RxVitals",
   community: "Community",

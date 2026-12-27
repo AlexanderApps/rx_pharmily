@@ -7,8 +7,9 @@ import { newId } from "@/shared/utils/new-id";
 
 // Only the people it is about, and the admins, can open these. A row holds the file's place,
 // and whoever may see it is given an address for five minutes. The database reads the owner
-// from the place, "{user, facility or organization}/{id}/{file}", so it has to stay like that. For a change of owner the place starts with the request.
-export type PrivateBucket = "kyc-documents" | "profile-update-documents" | "ownership-transfer-documents";
+// from the place, "{user, facility or organization}/{id}/{file}", so it has to stay like that.
+// For a change of owner the place starts with the request, and for RxLink with the person.
+export type PrivateBucket = "kyc-documents" | "profile-update-documents" | "ownership-transfer-documents" | "rxlink-images";
 
 export interface Owner {
   type: "user" | "facility" | "organization";
