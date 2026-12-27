@@ -12,6 +12,9 @@ export type JobUrgency = "Immediate" | "Standard";
 // single boolean isn't enough to represent them.
 export type JobStatus = "open" | "closed" | "cancelled";
 
+/** An open one whose last day has passed shows as expired. The database has no word for that. */
+export type ShownJobStatus = JobStatus | "expired";
+
 // The model as given, kept intact as the public contract for a listing.
 // companyName here is always populated by mapJobRow — for a custom
 // (unregistered) company it's the stored free-text name; for a job

@@ -9,8 +9,10 @@ import { actionsFor, toMenuItem, type PageAction, type PageInfo } from "./page-i
 import { useLayout } from "./use-layout";
 
 export interface RecordView {
-  /** "RFQ-0240" */
-  code: string;
+  /** Tells records apart, for one without a code. */
+  id?: string;
+  /** "RFQ-0240". Without one, a phone shows the title at the top instead. */
+  code?: string;
   title: string;
   /** Who and where: "Ridgeview Pharmacy, East Legon". */
   place?: string;
@@ -61,7 +63,7 @@ export function ListAndRecord(props: ListAndRecordProps) {
     }
     return (
       <Page
-        title={record?.code ?? page.title}
+        title={record?.code ?? record?.title ?? page.title}
         subtitle={record?.when}
         back={{ label: page.title, href: page.back?.href ?? "/" }}
         actions={record?.actions}
@@ -69,13 +71,17 @@ export function ListAndRecord(props: ListAndRecordProps) {
         {recordState ??
           (record ? (
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="gap-4 p-4 pb-6">
-              <View>
-                <Text kind="section" role="heading" className="!text-[17px]">
-                  {record.title}
-                </Text>
-                {record.place ? <Text tone="faint">{record.place}</Text> : null}
-                {record.status ? <View className="flex-row pt-1.5">{record.status}</View> : null}
-              </View>
+              {record.code ? (
+                <View>
+                  <Text kind="section" role="heading" className="!text-[17px]">
+                    {record.title}
+                  </Text>
+                  {record.place ? <Text tone="faint">{record.place}</Text> : null}
+                  {record.status ? <View className="flex-row pt-1.5">{record.status}</View> : null}
+                </View>
+              ) : record.status ? (
+                <View className="flex-row">{record.status}</View>
+              ) : null}
               {record.note}
               {record.lead}
               {record.aside}
@@ -107,7 +113,7 @@ export function ListAndRecord(props: ListAndRecordProps) {
         <View role="region" aria-label={record?.title ?? "Record"} className="min-w-0 flex-1">
           {recordState ??
             (record ? (
-              <ScrollView key={record.code} contentContainerClassName="gap-4 p-6 pt-5">
+              <ScrollView key={record.id ?? record.code} contentContainerClassName="gap-4 p-6 pt-5">
                 <RecordHead record={record} />
                 {hasAside ? null : record.note}
                 {record.lead}
@@ -120,7 +126,7 @@ export function ListAndRecord(props: ListAndRecordProps) {
         </View>
         {hasAside ? (
           <View role="complementary" aria-label="Details" className="w-[280px] border-l border-line">
-            <ScrollView key={record.code} contentContainerClassName="gap-4 p-5">
+            <ScrollView key={record.id ?? record.code} contentContainerClassName="gap-4 p-5">
               {record.note}
               {record.aside}
             </ScrollView>
@@ -135,14 +141,14 @@ const isMain = (action: PageAction) => action.kind === "main" || action.kind ===
 
 /** On a PC the small buttons stand with the record, and its main one in the top bar. */
 function RecordHead({ record }: { record: RecordView }) {
-  const { code, title, place, status } = record;
+  const { code, title, place, when, status } = record;
   const small = actionsFor("pc", record.actions).filter((action) => !isMain(action));
   const menu = small.filter((action) => action.kind === "menu");
   return (
     <View className="flex-row items-start gap-2">
       <View className="min-w-0 flex-1">
         <Text kind="help" tone="faint">
-          {[code, place].filter(Boolean).join(" · ")}
+          {[code, place, code ? null : when].filter(Boolean).join(" · ")}
         </Text>
         <View className="flex-row flex-wrap items-center gap-x-3 gap-y-1">
           <Text kind="title" role="heading" aria-level={2}>
@@ -156,7 +162,7 @@ function RecordHead({ record }: { record: RecordView }) {
         .map(({ label, icon, onPress, isOn }) => (
           <IconButton key={label} icon={icon} label={label} onPress={onPress} isOn={isOn} />
         ))}
-      {menu.length ? <MenuButton label={code} items={menu.map(toMenuItem)} /> : null}
+      {menu.length ? <MenuButton label={code ?? title} items={menu.map(toMenuItem)} /> : null}
     </View>
   );
 }

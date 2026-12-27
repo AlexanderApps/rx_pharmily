@@ -3,6 +3,7 @@ import type { DonationStatus } from "@/features/donations/types/donation.types";
 import type { MediscopeStatus } from "@/features/mediscope/types/mediscope.types";
 import type { KycStatus } from "@/features/profile/types/profile.types";
 import type { RxRfqResponseStatusType, RxRfqStatusType } from "@/features/rxrfqs/types/rxrfqs.types";
+import type { ApplicationStatus, ShownJobStatus } from "@/features/rxjobs/types/rxjobs.types";
 import type { IconName } from "./icon";
 import type { TagTone } from "./tag";
 
@@ -26,7 +27,6 @@ const closed = idle("Closed", "lock-outline");
 const cancelled = idle("Cancelled", "cancel");
 const expired = bad("Expired", "clock-alert-outline");
 
-type ApplicationStatus = "submitted" | "reviewing" | "shortlisted" | "hired" | "rejected";
 type RequestStatus = "pending" | "approved" | "accepted" | "rejected" | "merged";
 
 /**
@@ -75,8 +75,22 @@ export const STATUS_WORDS = {
     reviewing: waiting("Reviewing"),
     shortlisted: good("Shortlisted", "star-outline"),
     hired: good("Hired"),
-    rejected: bad("Rejected"),
+    rejected: bad("Not selected"),
   } satisfies Record<ApplicationStatus, StatusWord>,
+  /** The same, for whoever posted the job. */
+  applicant: {
+    submitted: { ...sent(), label: "New", icon: "circle-medium" },
+    reviewing: waiting("Reviewing"),
+    shortlisted: good("Shortlisted", "star-outline"),
+    hired: good("Hired"),
+    rejected: bad("Not selected"),
+  } satisfies Record<ApplicationStatus, StatusWord>,
+  job: {
+    open: open(),
+    closed,
+    cancelled,
+    expired,
+  } satisfies Record<ShownJobStatus, StatusWord>,
   ad: {
     pending: waiting(),
     approved: good("Live"),

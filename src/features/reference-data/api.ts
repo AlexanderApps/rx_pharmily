@@ -4,7 +4,7 @@ import { supabase } from "@/lib/supabase";
 import type { Option } from "@/shared/ui/options";
 
 /** Lists the admins keep: regions, categories and the like, by name. */
-type NameList = "regions" | "rxrfq_categories" | "facility_types" | "units_of_measurement";
+type NameList = "regions" | "rxrfq_categories" | "facility_types" | "units_of_measurement" | "job_categories";
 
 const HOUR = 60 * 60_000;
 

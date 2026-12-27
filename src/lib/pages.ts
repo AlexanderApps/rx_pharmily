@@ -17,8 +17,8 @@ export interface Page<T> {
  * Keeps rows older than the cursor, newest first. Going by position ("rows 31 to 60")
  * would repeat a row each time someone posts while the list is open.
  */
-export function olderThan({ createdAt, id }: Cursor): string {
-  return `created_at.lt."${createdAt}",and(created_at.eq."${createdAt}",id.lt."${id}")`;
+export function olderThan({ createdAt, id }: Cursor, column = "created_at"): string {
+  return `${column}.lt."${createdAt}",and(${column}.eq."${createdAt}",id.lt."${id}")`;
 }
 
 /** Ask for PAGE_SIZE + 1 rows: the extra one only says whether there is more. */
