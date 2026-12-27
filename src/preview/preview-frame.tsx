@@ -17,7 +17,7 @@ const NAV = navFor({
   hasFeature: () => true,
   hasCommunity: true,
   isAdmin: true,
-  counts: { rfqs: 4, mediscope: 2, kyc: 5, facilities: 4 },
+  waits: { rfqs: { count: 4, note: "4 waiting" }, mediscope: { count: 2, note: "2 waiting" }, kyc: { count: 5, note: "5 waiting" }, facilities: { count: 4, note: "4 waiting" } },
 }).map((group) => ({ ...group, items: group.items.map((item) => ({ ...item, href: at(item.href) })) }));
 
 const LINKS = Object.fromEntries(

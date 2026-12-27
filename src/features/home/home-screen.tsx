@@ -3,6 +3,8 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { MARKETPLACE_APPS, TOOL_APPS } from "@/features/account/apps";
 import { VerificationBanner } from "@/features/account/verification-banner";
+import { AdCard } from "@/features/ads/ad-card";
+import { useLiveAds, type LiveAd } from "@/features/ads/live-ads";
 import { can, canSee, useMe } from "@/features/auth/me";
 import { useMine } from "@/features/auth/mine";
 import { usePagedList } from "@/shared/hooks/use-paged-list";
@@ -10,23 +12,27 @@ import { useFrame } from "@/shared/layout/frame-context";
 import { Page } from "@/shared/layout/page";
 import { useLayout } from "@/shared/layout/use-layout";
 import { Shortcut } from "@/shared/ui/app-grid";
+import { AppLabel } from "@/shared/ui/app-label";
 import type { FactProps } from "@/shared/ui/fact";
 import { Icon } from "@/shared/ui/icon";
 import { MarketCard } from "@/shared/ui/market-card";
 import { PagedListView } from "@/shared/ui/paged-list-view";
 import type { StateViewProps } from "@/shared/ui/state-view";
+import { Tag } from "@/shared/ui/tag";
 import { Text } from "@/shared/ui/text";
 import { ViewTabs } from "@/shared/ui/view-tabs";
 import { timeAgo } from "@/shared/utils/time-ago";
+import { AdsBar } from "./ads-bar";
 import { CommunityCard } from "./community-card";
 import { fetchMarket, MARKET_SECTIONS, marketKey, type MarketApp, type MarketEntry } from "./market";
 import { MarketTable } from "./market-table";
 import { useWaitingForMe } from "./waiting";
-import { WaitingLine, WaitingStrip } from "./waiting-strip";
+import { WaitingLine } from "./waiting-line";
+import { withAds } from "./with-ads";
 
 type Shown = MarketApp | "all";
 
-/** What waits for this person, and what others in the network need. */
+/** What others in the network need, with the live ads. */
 export function HomeScreen() {
   return useLayout() === "phone" ? <PhoneHome /> : <PcHome />;
 }
@@ -54,13 +60,15 @@ function PhoneHome() {
   const me = useMe();
   const { links } = useFrame();
   const waiting = useWaitingForMe();
+  const { ads } = useLiveAds();
   const { list, empty } = useMarket("all");
   const shortcuts = [...MARKETPLACE_APPS, ...TOOL_APPS].filter((app) => canSee(me, app.feature)).slice(0, 5);
   return (
     <Page isTab title="RxPharmily" subtitle="What's happening in your network">
       <PagedListView
-        list={list}
-        keyOf={(entry) => `${entry.app} ${entry.id}`}
+        list={{ ...list, items: withAds(list.items, ads, list.hasMore) }}
+        count={list.items.length}
+        keyOf={({ entry, ad }) => (ad ? `ad ${ad.id}` : `${entry.app} ${entry.id}`)}
         empty={empty}
         header={
           <View className="-mx-4 gap-4 border-b border-line px-4 pb-4 pt-4">
@@ -81,18 +89,40 @@ function PhoneHome() {
             <WaitingLine waiting={waiting} />
           </View>
         }
-        renderItem={(entry) => (
-          <MarketCard
-            app={entry.app}
-            title={entry.title}
-            place={[entry.who, entry.place].filter(Boolean).join(", ")}
-            facts={factsOf(entry)}
-            age={timeAgo(entry.createdAt)}
-            href={entry.href}
-          />
-        )}
+        renderItem={({ entry, ad }) =>
+          ad ? (
+            <AdInFeed ad={ad} />
+          ) : (
+            <MarketCard
+              app={entry.app}
+              title={entry.title}
+              place={[entry.who, entry.place].filter(Boolean).join(", ")}
+              facts={factsOf(entry)}
+              age={timeAgo(entry.createdAt)}
+              href={entry.href}
+            />
+          )
+        }
       />
     </Page>
+  );
+}
+
+/** Its label says that it is an ad, the way the others say what they are. */
+function AdInFeed({ ad }: { ad: LiveAd }) {
+  return (
+    <View className="pt-2.5">
+      <AdCard
+        ad={ad}
+        tag={ad.isFeatured ? <Tag label="Featured" tone="blue" icon="star-outline" /> : undefined}
+        note={ad.advertiser}
+        foot={ad.text}
+        href={`/ads/record?id=${ad.id}` as Href}
+      />
+      <View className="pointer-events-none absolute left-3.5 top-0">
+        <AppLabel app="ad" />
+      </View>
+    </View>
   );
 }
 
@@ -104,7 +134,6 @@ const factsOf = ({ note, noteIcon, closes }: MarketEntry): FactProps[] => [
 function PcHome() {
   const me = useMe();
   const isTablet = useLayout() === "tablet";
-  const waiting = useWaitingForMe();
   const [shown, setShown] = useState<Shown>("all");
   const { sections, list, empty } = useMarket(shown);
   return (
@@ -119,7 +148,7 @@ function PcHome() {
     >
       <View className="min-h-0 flex-1 gap-4 p-6 pt-5">
         <VerificationBanner />
-        <WaitingStrip waiting={waiting} />
+        <AdsBar />
         <View className="min-h-0 flex-1 flex-row gap-4">
           <View className="min-w-0 flex-1 overflow-hidden rounded-xl border border-line bg-surface">
             <View className="min-h-[50px] flex-row items-center gap-3 py-2 pl-[18px] pr-3">

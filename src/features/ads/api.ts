@@ -80,7 +80,7 @@ interface PlanRow {
   plan_price: number | string;
 }
 
-interface ListRow extends PlanRow {
+export interface ListRow extends PlanRow {
   id: string;
   title: string;
   category: AdCategory;
@@ -89,7 +89,7 @@ interface ListRow extends PlanRow {
   media: MediaRow[];
 }
 
-const LIST_COLUMNS = `id, title, category, created_at, plan_id, plan_name, plan_duration_days, plan_price, media:ad_media(${MEDIA_COLUMNS})`;
+export const LIST_COLUMNS = `id, title, category, created_at, plan_id, plan_name, plan_duration_days, plan_price, media:ad_media(${MEDIA_COLUMNS})`;
 
 export const toListItem = (row: ListRow): AdListItem => ({
   id: row.id,

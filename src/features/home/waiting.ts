@@ -3,11 +3,11 @@ import dayjs from "dayjs";
 import type { Href } from "expo-router";
 import { useMe } from "@/features/auth/me";
 import { useMine } from "@/features/auth/mine";
-import { donationKeys, donationTitle, fetchMyDonations, type MyDonation } from "@/features/donations/api";
+import { donationKeys, fetchMyDonations, type MyDonation } from "@/features/donations/api";
 import { fetchMySearches, mediscopeKeys, type SearchListItem } from "@/features/mediscope/api";
 import { fetchMyJobs, jobKeys, type MyJob } from "@/features/rxjobs/api";
 import { fetchMyRequests, rxRfqKeys, type RxRfqListItem } from "@/features/rxrfqs/api";
-import type { NavCount } from "@/shared/layout/nav";
+import type { NavCount, Waits } from "@/shared/layout/nav";
 import { closesIn } from "@/shared/utils/time-left";
 import type { MarketApp } from "./market";
 
@@ -15,12 +15,9 @@ import type { MarketApp } from "./market";
 export interface Waiting {
   app: MarketApp;
   count: number;
-  /** "Quotes to compare" */
-  label: string;
-  note: string;
   /** It closes within a day. */
   isSoon: boolean;
-  /** The same in one line, for a phone. */
+  /** What it is: "3 quotes on 2 requests". */
   line: string;
   href: Href;
 }
@@ -46,15 +43,12 @@ export function quotesWaiting(requests: RxRfqListItem[]): Waiting | null {
   if (!open.length) return null;
   const count = total(open, (one) => one.quoteCount);
   const soon = open.find((one) => one.status === "published" && closesIn(one.deadline).isSoon);
-  const closing = soon && `${soon.code} closes ${lower(closesIn(soon.deadline).end)}`;
   return {
     app: "rfq",
     count,
-    label: count === 1 ? "Quote to look at" : "Quotes to compare",
-    note: closing ?? (open.length === 1 ? open[0].title : `On ${open.length} requests`),
     isSoon: !!soon,
     line: soon
-      ? `${closing?.split(",")[0]}, ${some(soon.quoteCount, "quote", "quotes")} in`
+      ? `${soon.code} closes ${lower(closesIn(soon.deadline).end).split(",")[0]}, ${some(soon.quoteCount, "quote", "quotes")} in`
       : open.length === 1
         ? `${some(count, "quote", "quotes")} on ${open[0].code}`
         : `${count} quotes on ${open.length} requests`,
@@ -69,8 +63,6 @@ export function answersWaiting(searches: SearchListItem[]): Waiting | null {
   return {
     app: "mediscope",
     count,
-    label: count === 1 ? "MediScope answer" : "MediScope answers",
-    note: open.length === 1 ? open[0].product : `On ${open.length} searches`,
     isSoon: false,
     line: open.length === 1 ? `${some(count, "answer", "answers")} for ${open[0].product}` : `${count} answers on ${open.length} searches`,
     href: mineIn("mediscope", open),
@@ -84,8 +76,6 @@ export function claimsWaiting(donations: MyDonation[]): Waiting | null {
   return {
     app: "donation",
     count,
-    label: count === 1 ? "Donation claim" : "Donation claims",
-    note: open.length === 1 ? donationTitle(open[0]) : "Waiting for your approval",
     isSoon: false,
     line: `${some(count, "claim", "claims")} waiting for your approval`,
     href: mineIn("donations", open),
@@ -99,8 +89,6 @@ export function applicantsWaiting(jobs: MyJob[]): Waiting | null {
   return {
     app: "job",
     count,
-    label: count === 1 ? "New applicant" : "New applicants",
-    note: open.length === 1 ? open[0].title : `For ${open.length} jobs`,
     isSoon: false,
     line: `${some(count, "new applicant", "new applicants")} for ${open.length === 1 ? open[0].title : `${open.length} jobs`}`,
     href: mineIn("jobs", open),
@@ -110,7 +98,7 @@ export function applicantsWaiting(jobs: MyJob[]): Waiting | null {
 const options = { refetchInterval: LOOK_AGAIN };
 
 /**
- * What waits for this person, for the top of Home and the numbers in the sidebar. Each is kept
+ * What waits for this person, for Home on a phone and the numbers in the sidebar. Each is kept
  * under its own section, so awarding or approving something there counts it again here.
  */
 export function useWaitingForMe(): Waiting[] {
@@ -144,8 +132,8 @@ export function useWaitingForMe(): Waiting[] {
   return [quotes, answers, claims, applicants].flatMap(({ data }) => data ?? []);
 }
 
-/** The two that have a number in the sidebar. */
-export function countsOf(waiting: Waiting[]): Partial<Record<NavCount, number>> {
-  const countIn = (app: MarketApp) => waiting.find((one) => one.app === app)?.count;
-  return { rfqs: countIn("rfq"), mediscope: countIn("mediscope") };
-}
+const IN_NAV: Record<MarketApp, NavCount> = { rfq: "rfqs", mediscope: "mediscope", donation: "donations", job: "jobs" };
+
+/** For the sidebar: each section's number, and what it stands for. */
+export const waitsOf = (waiting: Waiting[]): Waits =>
+  Object.fromEntries(waiting.map(({ app, count, line }) => [IN_NAV[app], { count, note: line }]));

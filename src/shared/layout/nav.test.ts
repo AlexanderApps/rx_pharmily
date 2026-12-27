@@ -22,9 +22,10 @@ it("leaves out what a person's role doesn't include, and a group with nothing in
 });
 
 it("gives admins the review queues with what is waiting", () => {
-  const review = navFor({ hasFeature: () => true, hasCommunity: true, isAdmin: true, counts: { kyc: 5 } }).at(-1);
+  const review = navFor({ hasFeature: () => true, hasCommunity: true, isAdmin: true, waits: { kyc: { count: 5, note: "5 to check" } } }).at(-1);
   expect(review?.label).toBe("Review");
   expect(review?.items.map((item) => item.count)).toEqual([5, undefined, undefined]);
+  expect(review?.items[0].countNote).toBe("5 to check");
 });
 
 it.each([

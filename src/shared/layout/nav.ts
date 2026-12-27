@@ -7,6 +7,8 @@ export interface NavItem {
   href: Href;
   /** Work waiting on this person, such as open requests to answer. */
   count?: number;
+  /** What the number stands for: "3 quotes on 2 requests". */
+  countNote?: string;
 }
 
 export interface NavGroup {
@@ -28,14 +30,15 @@ export type Feature =
   | "RxVital"
   | "RxHelp";
 
-export type NavCount = "rfqs" | "mediscope" | "kyc" | "facilities";
+export type NavCount = "rfqs" | "mediscope" | "donations" | "jobs" | "kyc" | "facilities";
+export type Waits = Partial<Record<NavCount, { count: number; note: string }>>;
 
 interface NavOptions {
   hasFeature: (feature: Feature) => boolean;
   /** Verified professionals, and people whose documents are being checked. */
   hasCommunity: boolean;
   isAdmin: boolean;
-  counts?: Partial<Record<NavCount, number>>;
+  waits?: Waits;
 }
 
 interface Entry {
@@ -49,8 +52,8 @@ interface Entry {
 const MARKETPLACE: Entry[] = [
   { label: "RxRFQs", icon: "file-document-outline", path: "/rfqs", feature: "RxRFQ", count: "rfqs" },
   { label: "MediScope", icon: "heart-search", path: "/mediscope", feature: "MediScope", count: "mediscope" },
-  { label: "Donations", icon: "hand-heart-outline", path: "/donations", feature: "Donations" },
-  { label: "RxJobs", icon: "briefcase-outline", path: "/jobs", feature: "Jobs" },
+  { label: "Donations", icon: "hand-heart-outline", path: "/donations", feature: "Donations", count: "donations" },
+  { label: "RxJobs", icon: "briefcase-outline", path: "/jobs", feature: "Jobs", count: "jobs" },
   { label: "RxAds", icon: "bullhorn-outline", path: "/ads", feature: "Ads" },
 ];
 
@@ -69,7 +72,7 @@ const REVIEW: Entry[] = [
 ];
 
 /** The sidebar for one person. A group with nothing in it is left out. */
-export function navFor({ hasFeature, hasCommunity, isAdmin, counts = {} }: NavOptions): NavGroup[] {
+export function navFor({ hasFeature, hasCommunity, isAdmin, waits = {} }: NavOptions): NavGroup[] {
   const items = (entries: Entry[]): NavItem[] =>
     entries
       .filter(({ feature }) => !feature || hasFeature(feature))
@@ -77,7 +80,8 @@ export function navFor({ hasFeature, hasCommunity, isAdmin, counts = {} }: NavOp
         label,
         icon,
         href: path as Href,
-        count: count ? counts[count] : undefined,
+        count: count && waits[count]?.count,
+        countNote: count && waits[count]?.note,
       }));
 
   const groups: NavGroup[] = [

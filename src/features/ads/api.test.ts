@@ -4,6 +4,7 @@ import { queryClient } from "@/lib/query-client";
 import { afterReaction, fetchAds, saveAd, shownStatus, toAd, toMyAd } from "./api";
 import { websiteOf } from "@/shared/utils/website";
 import { draftOf, needsFda, newDraft, whatIsMissing, withPlan, type Draft } from "./draft";
+import { fetchLiveAds, inTurn } from "./live-ads";
 import { footOf } from "./my-ad-foot";
 
 type Row = Record<string, unknown>;
@@ -126,6 +127,24 @@ describe("reading", () => {
     // The mark is not sent to the database.
     expect(JSON.stringify(mockCalls)).not.toContain("others:");
     expect(names()).toEqual(["read ads"]);
+  });
+});
+
+describe("on Home", () => {
+  it("asks for every ad that is on air, with its words", async () => {
+    mockRows = () => [row];
+    mockCalls.length = 0;
+    expect(await fetchLiveAds(signal)).toMatchObject([{ id: "a1", advertiser: "Kojo Annan", text: "Fits in a drawer", isFeatured: true }]);
+    expect(JSON.stringify(mockCalls)).toContain("eq status approved");
+    expect(JSON.stringify(mockCalls)).toContain("gt expires_at");
+  });
+
+  it("lets featured ads go first, and starts each group somewhere else", () => {
+    const ads = ["f1", "o1", "o2", "f2", "o3"].map((id) => ({ id, isFeatured: id.startsWith("f") }));
+    const ids = (start: number) => inTurn(ads, start).map(({ id }) => id);
+    expect(ids(0)).toEqual(["f1", "f2", "o1", "o2", "o3"]);
+    expect(ids(0.5)).toEqual(["f2", "f1", "o2", "o3", "o1"]);
+    expect(ids(0.999)).toEqual(["f2", "f1", "o3", "o1", "o2"]);
   });
 });
 

@@ -69,16 +69,17 @@ export function Sidebar() {
   );
 }
 
-function SidebarItem({ label, icon, href, count, isHere, isSmall }: NavItem & { isHere: boolean; isSmall: boolean }) {
+function SidebarItem({ label, icon, href, count, countNote, isHere, isSmall }: NavItem & { isHere: boolean; isSmall: boolean }) {
+  const note = count ? countNote : undefined;
   return (
     <Link href={href} asChild>
       <Pressable
         role="link"
-        aria-label={count ? `${label}, ${count} waiting` : label}
+        aria-label={note ? `${label}, ${note}` : label}
         className={`h-[34px] flex-row items-center gap-2.5 rounded-md ${isSmall ? "justify-center" : "px-2.5"} ${isHere ? "bg-tint" : "hover:bg-sunken active:bg-press"}`}
         {...webProps({
           "aria-current": isHere ? "page" : undefined,
-          dataSet: { tip: isSmall ? label : undefined, side: "right" },
+          dataSet: { tip: isSmall ? [label, note].filter(Boolean).join(": ") : note, side: "right" },
         })}
       >
         <View>

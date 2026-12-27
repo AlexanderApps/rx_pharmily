@@ -1,7 +1,7 @@
 import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { run, runCounted } from "@/lib/run";
 import { supabase } from "@/lib/supabase";
-import type { NavCount } from "@/shared/layout/nav";
+import type { Waits } from "@/shared/layout/nav";
 
 /** How many wait, and since when the longest one does. */
 export interface Queue {
@@ -155,9 +155,11 @@ const useSideQueues = (enabled: boolean) =>
   });
 
 /** The numbers in the sidebar. */
-export function useWaitingCounts(isAdmin: boolean): Partial<Record<NavCount, number>> {
+export function useAdminWaits(isAdmin: boolean): Waits {
   const { data } = useSideQueues(isAdmin);
-  return isAdmin && data ? { kyc: data.kyc.count, facilities: data.facilities.count } : {};
+  if (!isAdmin || !data) return {};
+  const waitOf = ({ count }: Queue) => ({ count, note: `${count} waiting` });
+  return { kyc: waitOf(data.kyc), facilities: waitOf(data.facilities) };
 }
 
 /** Every queue, for the admin hub. */
