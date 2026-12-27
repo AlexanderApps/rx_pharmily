@@ -5,7 +5,7 @@ import { Text } from "./text";
 interface MessageBubbleProps {
   text: string;
   isMine: boolean;
-  /** Who wrote it, for the ones that aren't mine. */
+  /** Who wrote it. Over it, or for one on my side after the time. */
   sender?: string;
   at: string;
 }
@@ -25,7 +25,7 @@ export function MessageBubble({ text, isMine, sender, at }: MessageBubbleProps) 
         </Text>
       </View>
       <Text kind="small" tone="faint" className="px-1">
-        {formatDayAndTime(at)}
+        {[formatDayAndTime(at), isMine ? sender : null].filter(Boolean).join(" · ")}
       </Text>
     </View>
   );

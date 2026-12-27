@@ -13,13 +13,13 @@ import { StateView } from "@/shared/ui/state-view";
 export function OtherScreen() {
   const pathname = usePathname();
   const params = useGlobalSearchParams();
-  const { isAdmin } = useMe();
+  const { isAdmin, isSuperadmin } = useMe();
   const { links } = useFrame();
   const moved = movedHref(pathname, params);
   if (moved) return <Redirect href={moved} />;
 
   const goHome = { label: "Go to Home", kind: "outline", onPress: () => router.replace(links.home) } as const;
-  const section = isAdmin ? adminPageAt(pathname) : undefined;
+  const section = isAdmin ? adminPageAt(pathname, isSuperadmin) : undefined;
   return (
     <Page title={section?.label ?? "Page not found"} back={section ? ADMIN_HUB : { label: "Home", href: links.home }}>
       {section ? (

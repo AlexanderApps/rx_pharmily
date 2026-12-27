@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { View } from "react-native";
 import { placeHref } from "@/features/facilities/place-href";
 import { DocumentRow } from "@/features/media/document-row";
-import { PersonLink } from "@/features/people/person-link";
 import { toAppError } from "@/lib/app-error";
 import { confirm } from "@/shared/hooks/use-confirm";
 import type { RecordView } from "@/shared/layout/list-and-record";
@@ -20,15 +19,15 @@ import { Tag } from "@/shared/ui/tag";
 import { Text } from "@/shared/ui/text";
 import { TextLink } from "@/shared/ui/text-link";
 import { formatDate, formatShortDate, whenInText } from "@/shared/utils/format-date";
+import { firstNameOf } from "@/shared/utils/format";
+import { PressedName } from "../pressed-name";
 import { useDecision } from "../use-decision";
 import { decideRequest, useRequestCase, type RequestCase } from "./api";
 import { isWaiting, KINDS, type RequestKind } from "./kinds";
 
-const firstName = (name: string) => name.split(" ")[0];
-
 /** What a yes does, before anyone presses it. */
 function effectOf({ kind, asker, place }: RequestCase): string {
-  const name = firstName(asker.name);
+  const name = firstNameOf(asker.name);
   if (kind === "new_facility" || kind === "new_organization") {
     return `${name} runs it from then on, and sends its papers for KYC review.`;
   }
@@ -56,20 +55,31 @@ export function useRequestRecord(
   const isWide = layout === "pc" || layout === "large";
   const { data: found, error, refetch } = useRequestCase(kind, id);
   const isOwner = kind === "owner";
+  const canDecide = !!kind && !!found && isWaiting(kind, found.status);
+  const save = (isApproved: boolean) => (note: string) => decideRequest(kind!, id!, isApproved, note);
   const { decision, asks } = useDecision({
     id: `${kind} ${id}`,
-    noteLabel: isOwner ? "Why you decide this" : `Note to ${found ? firstName(found.asker.name) : "them"}`,
-    isNoteForBoth: isOwner,
-    yes: kind === "change" ? "Apply" : isOwner ? "Change owner" : "Approve",
-    check: () =>
-      !isOwner ||
-      confirm({
-        title: `Make ${found?.asker.name} the owner?`,
-        message: `${found?.owners?.map(({ name }) => name).join(" and ") || "Whoever runs it now"} becomes a member of ${found?.title}. You can't undo this here.`,
-        confirmLabel: "Change owner",
-      }),
-    decide: (isApproved, note) => decideRequest(kind!, id!, isApproved, note),
-    said: (isApproved) => (found ? saidOf(found, isApproved) : "Saved"),
+    noteLabel: isOwner ? "Why you decide this" : `Note to ${found ? firstNameOf(found.asker.name) : "them"}`,
+    answers: canDecide
+      ? [
+          { label: "Reject", kind: "danger", needsNote: true, save: save(false), said: saidOf(found, false) },
+          {
+            label: kind === "change" ? "Apply" : isOwner ? "Change owner" : "Approve",
+            kind: "main",
+            needsNote: isOwner,
+            check: isOwner
+              ? () =>
+                  confirm({
+                    title: `Make ${found.asker.name} the owner?`,
+                    message: `${found.owners?.map(({ name }) => name).join(" and ") || "Whoever runs it now"} becomes a member of ${found.title}. You can't undo this here.`,
+                    confirmLabel: "Change owner",
+                  })
+              : undefined,
+            save: save(true),
+            said: saidOf(found, true),
+          },
+        ]
+      : [],
     onDecided,
   });
 
@@ -78,7 +88,6 @@ export function useRequestRecord(
     return { record: null, state: error ? <ErrorView error={toAppError(error)} onRetry={() => void refetch()} /> : <RecordSkeleton /> };
   }
   const { label } = KINDS[kind];
-  const canDecide = isWaiting(kind, found.status);
   const asked = `asked ${whenInText(found.sentAt)}`;
   const about = (
     <>
@@ -112,7 +121,7 @@ export function useRequestRecord(
           ) : null}
         </>
       ),
-      decision: canDecide ? decision : undefined,
+      decision,
       followKey: asks,
     },
   };
@@ -122,13 +131,7 @@ function factsOf({ kind, asker, decidedAt, decidedBy, memberSince }: RequestCase
   return [
     {
       label: "Asked by",
-      value: (
-        <PersonLink id={asker.id} name={asker.name}>
-          <Text tone="primary" numberOfLines={2} className="text-right font-semibold web:md:text-label">
-            {asker.name}
-          </Text>
-        </PersonLink>
-      ),
+      value: <PressedName id={asker.id} name={asker.name} />,
     },
     { label: "Works as", value: asker.profession },
     { label: "Verified", value: asker.isVerified ? "Yes" : "No" },

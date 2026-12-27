@@ -1,81 +1,83 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { View } from "react-native";
-import { toAppError } from "@/lib/app-error";
-import { toast } from "@/shared/hooks/use-toast";
 import { Button } from "@/shared/ui/button";
 import { TextField } from "@/shared/ui/text-field";
-import { refreshAdmin } from "./queues";
+import { useAct } from "./use-act";
+
+export interface Answer {
+  /** "Approve" */
+  label: string;
+  /** Red for a no. An outline one stands over the others: it changes nothing for the person. */
+  kind: "main" | "danger" | "outline";
+  /** They read the note, so this one can't do without it. */
+  needsNote?: boolean;
+  /** Asks, or says what is missing. False stops it. */
+  check?: () => boolean | Promise<boolean>;
+  save: (note: string) => Promise<unknown>;
+  /** "Hilltop Pharmacy is here now" */
+  said: string;
+}
 
 interface DecisionOptions {
   /** Which record it is about. What was typed for another one is left behind. */
   id: string;
   /** Who reads the note: "Note to Esi". */
-  noteLabel: string;
-  /** A no always needs a reason. Some need one for a yes too. */
-  isNoteForBoth?: boolean;
-  yes: string;
-  no?: string;
-  /** Asks, or says what is missing. False stops it. */
-  check?: () => boolean | Promise<boolean>;
-  decide: (isApproved: boolean, note: string) => Promise<unknown>;
-  /** "Hilltop Pharmacy is here now" */
-  said: (isApproved: boolean) => string;
+  noteLabel?: string;
+  answers: Answer[];
+  /** Over the answers, for what decides nothing: a button to write to them. */
+  extra?: ReactNode;
   /** Shows the next one. */
   onDecided: () => void;
 }
 
-// The server's own words are for people here: that someone else was first, for example.
-const FOR_PEOPLE = /decided already|not here any more|isn't verified any more|in another organization already/;
-
-/** A yes or a no with a note, for one record at a time. */
-export function useDecision(options: DecisionOptions): { decision: { note: ReactNode; buttons: ReactNode }; asks: number } {
-  const { id, noteLabel, isNoteForBoth = false, yes, no = "Reject", check, decide, said, onDecided } = options;
-  const client = useQueryClient();
+/** What an admin can answer, with a note, for one record at a time. */
+export function useDecision({ id, noteLabel = "Note", answers, extra, onDecided }: DecisionOptions): { decision?: { note?: ReactNode; buttons: ReactNode }; asks: number } {
+  const act = useAct();
   const [typed, setTyped] = useState({ id, note: "", asks: 0 });
   const { note, asks } = typed.id === id ? typed : { note: "", asks: 0 };
-  const isMissing = asks > 0 && !note.trim();
+  if (!answers.length) return { asks: 0 };
 
-  const answer = async (isApproved: boolean) => {
-    if ((!isApproved || isNoteForBoth) && !note.trim()) {
+  const give = async ({ needsNote, check, save, said }: Answer) => {
+    if (needsNote && !note.trim()) {
       setTyped({ id, note, asks: asks + 1 });
       return;
     }
-    if (isApproved && check && !(await check())) return;
-    try {
-      await decide(isApproved, note.trim());
-    } catch (error) {
-      const { message, detail } = toAppError(error);
-      const isKnown = FOR_PEOPLE.test(detail);
-      toast.error(isKnown ? detail : `Not saved. ${message}`);
-      if (isKnown) await refreshAdmin(client);
-      return;
-    }
-    toast.success(said(isApproved));
-    onDecided();
-    void refreshAdmin(client);
+    if (check && !(await check())) return;
+    await act(() => save(note.trim()), said, onDecided);
   };
 
+  const needing = answers.filter(({ needsNote }) => needsNote);
+  const isAlways = needing.length === answers.length;
+  const button = (answer: Answer) => (
+    <Button key={answer.label} kind={answer.kind} label={answer.label} busyLabel="Saving" isWide onPress={() => give(answer)} />
+  );
+  const quiet = answers.filter(({ kind }) => kind === "outline");
+  const loud = answers.filter(({ kind }) => kind !== "outline");
   return {
     asks,
     decision: {
-      note: (
+      note: needing.length ? (
         <TextField
           label={noteLabel}
-          placeholder={isNoteForBoth ? "Needed either way" : "Needed for a no"}
-          error={isMissing ? "Say why first." : undefined}
-          isOptional={!isNoteForBoth}
+          placeholder={isAlways ? "Needed" : `Needed for “${needing.map(({ label }) => label).join("” or “")}”`}
+          error={asks > 0 && !note.trim() ? "Say why first." : undefined}
+          isOptional={!isAlways}
           isLong
           isLow
           maxLength={500}
           value={note}
           onChange={(text) => setTyped({ id, note: text, asks })}
         />
-      ),
+      ) : undefined,
       buttons: (
-        <View className="flex-row gap-2.5">
-          <Button kind="danger" label={no} busyLabel="Saving" isWide onPress={() => answer(false)} />
-          <Button label={yes} busyLabel="Saving" isWide onPress={() => answer(true)} />
+        <View className="gap-2.5">
+          {extra}
+          {quiet.map((answer) => (
+            <View key={answer.label} className="flex-row">
+              {button(answer)}
+            </View>
+          ))}
+          {loud.length ? <View className="flex-row gap-2.5">{loud.map(button)}</View> : null}
         </View>
       ),
     },

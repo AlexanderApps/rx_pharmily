@@ -23,8 +23,8 @@ const PAGES: Record<string, string> = {
   "/help/consult-details": "/help/record?type=advice",
   "/help/question-details": "/help/record?type=question",
   "/rxlink/request-details": "/rxlink/record",
-  "/admin/rxlink-requests": "/admin/rxlink",
-  "/admin/reports": "/admin/help?type=report",
+  "/admin/rxlink-requests": "/admin/rxlink/record",
+  "/admin/reports": "/admin/help/record?type=report",
   // Only sent about something they suggested.
   "/formulary": "/formulary?view=mine",
   "/profile": "/profile",
@@ -59,6 +59,7 @@ const MOVED: Record<string, string> = {
   "/admin/facility-org-requests": "/admin/facilities",
   "/admin/profile-update-requests": "/admin/facilities",
   "/admin/ownership-transfer-requests": "/admin/facilities",
+  "/admin/ads-moderation": "/admin/ads",
 };
 
 function withId(page: string, params: OldLink["params"]): Href {
@@ -68,8 +69,8 @@ function withId(page: string, params: OldLink["params"]): Href {
 
 /** The same address is for whoever asked and for the admin who answers. The server says which. */
 const FOR_ADMINS: Record<string, string> = {
-  "/help/question-details": "/admin/help?type=question",
-  "/help/consult-details": "/admin/help?type=advice",
+  "/help/question-details": "/admin/help/record?type=question",
+  "/help/consult-details": "/admin/help/record?type=advice",
 };
 
 /** Where a notification goes. One without an address, or with an unknown one, opens the list. */

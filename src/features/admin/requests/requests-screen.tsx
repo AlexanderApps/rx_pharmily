@@ -6,19 +6,18 @@ import { refreshPlaces } from "@/features/facilities/place";
 import { usePagedList } from "@/shared/hooks/use-paged-list";
 import { ListAndRecord } from "@/shared/layout/list-and-record";
 import { useLayout } from "@/shared/layout/use-layout";
-import { Button } from "@/shared/ui/button";
 import { IconTile } from "@/shared/ui/icon-tile";
 import { ListRow } from "@/shared/ui/list-row";
 import { PagedListView } from "@/shared/ui/paged-list-view";
 import type { StateViewProps } from "@/shared/ui/state-view";
 import { statusWord } from "@/shared/ui/status-words";
 import { Tag } from "@/shared/ui/tag";
-import { Text } from "@/shared/ui/text";
 import { ViewTabs } from "@/shared/ui/view-tabs";
 import { formatShortDate } from "@/shared/utils/format-date";
 import { waitingFor } from "@/shared/utils/time-ago";
 import { nextAfter, takeOut } from "../after";
 import { ADMIN_HUB } from "../pages";
+import { QueueFoot } from "../queue-foot";
 import { fetchRequests, requestHref, requestKeys, type RequestItem } from "./api";
 import { KINDS, requestKind, type RequestGroup } from "./kinds";
 import { useRequestRecord } from "./use-request-record";
@@ -103,12 +102,7 @@ function RequestList({ isOnRecord }: { isOnRecord: boolean }) {
               />
             )}
           />
-          <View className="flex-row items-center gap-3 border-t border-line px-4 py-2.5">
-            <Text kind="help" tone="faint" className="min-w-0 flex-1">
-              {isDone ? "Decided, the latest first." : "After each decision, the next one opens."}
-            </Text>
-            <Button kind="link" label={isDone ? "See what waits" : "See decided"} onPress={() => show(() => setIsDone(!isDone))} />
-          </View>
+          <QueueFoot isDone={isDone} seeDone="See decided" onChange={() => show(() => setIsDone(!isDone))} />
         </View>
       }
       record={record}

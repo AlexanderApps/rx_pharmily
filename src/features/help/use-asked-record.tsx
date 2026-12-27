@@ -1,16 +1,15 @@
 import { useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { View } from "react-native";
 import { useMe } from "@/features/auth/me";
+import { Talk } from "@/features/talk/talk";
+import { Write } from "@/features/talk/write";
 import { toAppError } from "@/lib/app-error";
 import { confirm } from "@/shared/hooks/use-confirm";
 import { toast } from "@/shared/hooks/use-toast";
 import type { RecordView } from "@/shared/layout/list-and-record";
 import type { PageAction } from "@/shared/layout/page-info";
 import { useLayout } from "@/shared/layout/use-layout";
-import { Avatar } from "@/shared/ui/avatar";
 import { Banner } from "@/shared/ui/banner";
-import { Card } from "@/shared/ui/card";
 import { DetailRows } from "@/shared/ui/detail-rows";
 import { RecordSkeleton } from "@/shared/ui/skeleton";
 import { ErrorView } from "@/shared/ui/state-view";
@@ -18,7 +17,8 @@ import { statusWord } from "@/shared/ui/status-words";
 import { Tag } from "@/shared/ui/tag";
 import { Text } from "@/shared/ui/text";
 import { whenInText, whenLabel } from "@/shared/utils/format-date";
-import { cancelAdvice, OPEN_ADVICE, refreshAsked, useAsked, type Answer, type Asked } from "./api";
+import { cancelAdvice, OPEN_ADVICE, refreshAsked, useAsked, writeAboutAdvice, type Asked } from "./api";
+import { AnswerCard } from "./answer-card";
 import { EmergencyNote } from "./emergency";
 import { ASKED, type AskedType } from "./words";
 
@@ -71,8 +71,15 @@ export function useAskedRecord(
 
   const { title, status, text, answers, facts, meetsAt, createdAt } = asked;
   const isMedicine = type === "question";
+  const isAdvice = type === "advice";
+  const isOpen = isAdvice && OPEN_ADVICE.includes(status);
+  // What they asked is the first thing said in it.
+  const messages = [
+    { id: asked.id, text, isMine: true, createdAt },
+    ...answers.map((one) => ({ ...one, isMine: one.senderId === me.id, name: one.senderId === me.id ? undefined : `${one.name}, adviser` })),
+  ];
   const actions: PageAction[] = [
-    ...(type === "advice" && OPEN_ADVICE.includes(status)
+    ...(isOpen
       ? [{ label: "Cancel request", icon: "cancel", kind: "menu", isDanger: true, onPress: () => void cancel() } as const]
       : []),
     ...(isMedicine && onAsk ? [{ label: "Ask something else", icon: "plus", kind: "outline", onPhone: "bar", onPress: onAsk } as const] : []),
@@ -99,13 +106,31 @@ export function useAskedRecord(
           {isMedicine ? <EmergencyNote /> : null}
         </>
       ),
-      body: (
+      note: isAdvice && where && !isPhone ? <Text tone="quiet">{where}</Text> : undefined,
+      foot: isOpen ? (
+        <Write
+          key={asked.id}
+          label="Write back"
+          onSend={async (messageId, words) => {
+            await writeAboutAdvice(messageId, asked.id, words);
+            await refreshAsked(client, me.id);
+          }}
+        />
+      ) : undefined,
+      followKey: isAdvice ? messages.length : undefined,
+      body: isAdvice ? (
+        <>
+          {isPhone ? <DetailRows details={details} /> : null}
+          <Talk messages={messages} />
+          {isPhone && where ? <Banner tone="grey" icon="information-outline" text={where} /> : null}
+        </>
+      ) : (
         <>
           <Text selectable className="max-w-[720px]">
             {text}
           </Text>
           {answers.map((one) => (
-            <AnswerCard key={one.id} answer={one} role={isMedicine ? "Pharmacist" : "Adviser"} />
+            <AnswerCard key={one.id} answer={one} />
           ))}
           {where ? <Banner tone="grey" icon="information-outline" text={where} /> : null}
           {isMedicine && answers.length ? (
@@ -117,23 +142,4 @@ export function useAskedRecord(
       ),
     },
   };
-}
-
-function AnswerCard({ answer: { name, text, createdAt }, role }: { answer: Answer; role: string }) {
-  return (
-    <Card className="gap-2 p-4">
-      <View className="flex-row items-center gap-2.5">
-        <Avatar name={name} />
-        <View className="min-w-0 flex-1">
-          <Text kind="strong">{name}</Text>
-          <Text kind="help" tone="faint">
-            {role} · {whenInText(createdAt)}
-          </Text>
-        </View>
-      </View>
-      <Text tone="quiet" selectable>
-        {text}
-      </Text>
-    </Card>
-  );
 }

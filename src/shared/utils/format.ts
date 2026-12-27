@@ -21,3 +21,6 @@ export function parseAmount(text: string): number | null {
   if (!/^\d+(\.\d*)?$|^\.\d+$/.test(plain)) return null;
   return Math.round(Number(plain) * 100) / 100;
 }
+
+/** "Esi" for "Esi Mensah", in a line that says what happens to them. */
+export const firstNameOf = (fullName: string): string => fullName.trim().split(/\s+/)[0];

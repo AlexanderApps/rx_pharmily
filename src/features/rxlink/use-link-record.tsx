@@ -1,22 +1,21 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { View } from "react-native";
 import { useMe } from "@/features/auth/me";
+import { Talk } from "@/features/talk/talk";
+import { Write } from "@/features/talk/write";
 import { toAppError } from "@/lib/app-error";
 import { confirm } from "@/shared/hooks/use-confirm";
 import { toast } from "@/shared/hooks/use-toast";
 import type { RecordView } from "@/shared/layout/list-and-record";
 import { useLayout } from "@/shared/layout/use-layout";
 import { Button } from "@/shared/ui/button";
-import { MessageBubble } from "@/shared/ui/message-bubble";
-import { MessageField } from "@/shared/ui/message-field";
 import { RecordSkeleton } from "@/shared/ui/skeleton";
 import { ErrorView } from "@/shared/ui/state-view";
 import { StatusTag } from "@/shared/ui/status-tag";
 import { Text } from "@/shared/ui/text";
-import { newId } from "@/shared/utils/new-id";
 import { timeAgoInText } from "@/shared/utils/time-ago";
-import { closeLinkRequest, isOpenRequest, refreshLinks, sendLinkMessage, useLinkRequest, type LinkRequest } from "./api";
+import { closeLinkRequest, isOpenRequest, refreshLinks, sendLinkMessage, useLinkRequest } from "./api";
 import { RequestPhotos } from "./photos";
 import type { RxLinkStatus } from "./types/rxlink.types";
 
@@ -79,7 +78,7 @@ export function useLinkRecord(id: string | undefined): { record: RecordView | nu
       note: isPhone && isOpen ? undefined : meaning,
       aside: (
         <>
-          <RequestPhotos photos={photos} />
+          <RequestPhotos photos={photos} title="Your photos" note="Only you and the admins can open these." />
           {isOpen && !isPhone ? (
             <View className="gap-1">
               <Text kind="strong" role="heading" aria-level={3}>
@@ -93,60 +92,18 @@ export function useLinkRecord(id: string | undefined): { record: RecordView | nu
           ) : null}
         </>
       ),
-      body: <Messages request={request} />,
-      foot: isOpen ? <Write key={request.id} request={request} /> : undefined,
+      body: <Talk messages={messages.map((one) => ({ ...one, name: one.isMine ? undefined : "RxPharmily" }))} />,
+      foot: isOpen ? (
+        <Write
+          key={request.id}
+          label="Add something, or answer"
+          onSend={async (messageId, text) => {
+            await sendLinkMessage(messageId, request.id, me.id, text);
+            await refreshLinks(client);
+          }}
+        />
+      ) : undefined,
       followKey: messages.length,
     },
   };
-}
-
-function Messages({ request: { messages } }: { request: LinkRequest }) {
-  return (
-    <View className="flex-1 gap-3.5 web:md:justify-end">
-      {messages.map(({ id, text, isMine, createdAt }) => (
-        <MessageBubble key={id} text={text} isMine={isMine} sender="RxPharmily" at={createdAt} />
-      ))}
-    </View>
-  );
-}
-
-function Write({ request }: { request: LinkRequest }) {
-  const { id: userId } = useMe();
-  const client = useQueryClient();
-  const [text, setText] = useState("");
-  // The same for every try at this message, so that it can't arrive twice.
-  const [nextId, setNextId] = useState(newId);
-  const [isSending, setIsSending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const send = async () => {
-    setIsSending(true);
-    setError(null);
-    try {
-      await sendLinkMessage(nextId, request.id, userId, text);
-      setText("");
-      setNextId(newId());
-      await refreshLinks(client);
-    } catch (failure) {
-      setError(`Not sent. ${toAppError(failure).message}`);
-    } finally {
-      setIsSending(false);
-    }
-  };
-  return (
-    <View className="gap-1.5">
-      {error ? (
-        <Text kind="help" tone="red" role="alert" className="pl-1">
-          {error}
-        </Text>
-      ) : null}
-      <MessageField
-        label="Add something, or answer"
-        value={text}
-        onChange={setText}
-        onSend={send}
-        isReady={!!text.trim() && !isSending}
-        maxLength={2000}
-      />
-    </View>
-  );
 }

@@ -27,5 +27,8 @@ export const PLANS: Plan[] = [
 /** From this many days on an ad comes before the others. */
 export const FEATURED_DAYS = 30;
 
+/** "30 days, featured" */
+export const planText = (days: number) => `${days} days${days >= FEATURED_DAYS ? ", featured" : ""}`;
+
 export const moneyText = (amount: number, currency = "GHS") =>
   `${currency} ${amount.toLocaleString("en", { minimumFractionDigits: Number.isInteger(amount) ? 0 : 2 })}`;

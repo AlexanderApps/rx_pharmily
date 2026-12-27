@@ -14,8 +14,15 @@ interface Photo {
   place: string;
 }
 
+interface RequestPhotosProps {
+  photos: Photo[];
+  title: string;
+  /** Who can open them, or what they are for. */
+  note: string;
+}
+
 /** The photos of a request. Pressing one shows it whole. */
-export function RequestPhotos({ photos }: { photos: Photo[] }) {
+export function RequestPhotos({ photos, title, note }: RequestPhotosProps) {
   const [open, setOpen] = useState<number | null>(null);
   // It stays while the sheet slides away.
   const [last, setLast] = useState(0);
@@ -24,7 +31,7 @@ export function RequestPhotos({ photos }: { photos: Photo[] }) {
   return (
     <View className="gap-2">
       <Text kind="strong" role="heading" aria-level={3}>
-        Your photos
+        {title}
       </Text>
       <View className="flex-row flex-wrap gap-2 web:md:grid web:md:grid-cols-[repeat(auto-fill,minmax(84px,1fr))]">
         {photos.map((photo, index) => (
@@ -43,7 +50,7 @@ export function RequestPhotos({ photos }: { photos: Photo[] }) {
         ))}
       </View>
       <Text kind="help" tone="faint">
-        Only you and the admins can open these.
+        {note}
       </Text>
       <Sheet title={nameOf(last)} isOpen={open !== null} onClose={() => setOpen(null)} isWide>
         {open === null ? null : <PrivatePhoto bucket={BUCKET} place={photos[open]?.place ?? null} title={nameOf(open)} />}

@@ -15,8 +15,8 @@ it.each([
   ["/profile/facility-profile", { id: "a b" }, "/facilities/record?id=a%20b"],
   ["/formulary", null, "/formulary?view=mine"],
   ["/help/question-details", { id: "7" }, "/help/record?type=question&id=7"],
-  ["/help/question-details", { id: "7", for: "admin" }, "/admin/help?type=question&id=7"],
-  ["/admin/reports", { id: "7" }, "/admin/help?type=report&id=7"],
+  ["/help/question-details", { id: "7", for: "admin" }, "/admin/help/record?type=question&id=7"],
+  ["/admin/reports", { id: "7" }, "/admin/help/record?type=report&id=7"],
   ["/somewhere/else", { id: "1" }, "/notifications"],
   [null, null, "/notifications"],
 ])("a notification for %s opens %s", (pathname, params, href) => {

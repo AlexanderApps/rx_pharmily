@@ -9,7 +9,7 @@ it("reads a question with its one answer, however the server gives it", () => {
   const row = { ...base, category: "Drug Interaction" as const, medication_name: " Metformin ", question: "Can I take\nboth?", status: "answered" as const };
   const asked = fullQuestion({ ...row, answers: answer });
   expect(asked).toMatchObject({ title: "Metformin", note: "Can I take both?", text: "Can I take\nboth?" });
-  expect(asked.answers).toEqual([{ id: "a", name: "Efua Owusu", text: "It depends.", createdAt: answer.created_at }]);
+  expect(asked.answers).toEqual([{ id: "a", name: "Efua Owusu", text: "It depends.", createdAt: answer.created_at, senderId: null }]);
   expect(fullQuestion({ ...row, answers: [answer] }).answers).toEqual(asked.answers);
   expect(fullQuestion({ ...row, medication_name: null, answers: null })).toMatchObject({ title: "Can I take", note: "Mixing medicines", answers: [] });
 });

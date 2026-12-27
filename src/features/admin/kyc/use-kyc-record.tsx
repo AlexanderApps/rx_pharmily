@@ -46,28 +46,33 @@ export function useKycRecord(owner: Owner | undefined, { place, onDecided }: Kyc
   const checks = CHECKS[owner?.type ?? "user"];
   const profession = chosen ?? guessProfession(found?.role ?? null, found?.profession ?? null);
   const name = found?.name ?? "";
+  const isWaiting = found?.status === "pending";
+  const isReady = async () => {
+    if (found?.type === "user" && !profession) {
+      change({ isAsked: true });
+      return false;
+    }
+    const left = checks.filter((check) => !ticked.includes(check));
+    return (
+      !left.length ||
+      confirm({
+        title: "Approve without every check?",
+        message: `Not ticked: ${left.map((check) => check[0].toLowerCase() + check.slice(1)).join(", ")}.`,
+        confirmLabel: "Approve",
+        cancelLabel: "Go back",
+      })
+    );
+  };
+  const save = (isApproved: boolean) => (note: string) => decideKyc(owner!, isApproved, note, found?.type === "user" ? profession : null);
   const { decision, asks } = useDecision({
     id: key,
     noteLabel: `Note to ${found?.type === "user" ? "the person" : "its owner"}`,
-    yes: "Approve",
-    check: async () => {
-      if (found?.type === "user" && !profession) {
-        change({ isAsked: true });
-        return false;
-      }
-      const left = checks.filter((check) => !ticked.includes(check));
-      return (
-        !left.length ||
-        confirm({
-          title: "Approve without every check?",
-          message: `Not ticked: ${left.map((check) => check[0].toLowerCase() + check.slice(1)).join(", ")}.`,
-          confirmLabel: "Approve",
-          cancelLabel: "Go back",
-        })
-      );
-    },
-    decide: (isApproved, note) => decideKyc(owner!, isApproved, note, found?.type === "user" ? profession : null),
-    said: (isApproved) => (isApproved ? `${name} is verified` : `${name} hears what to change`),
+    answers: isWaiting
+      ? [
+          { label: "Reject", kind: "danger", needsNote: true, save: save(false), said: `${name} hears what to change` },
+          { label: "Approve", kind: "main", check: isReady, save: save(true), said: `${name} is verified` },
+        ]
+      : [],
     onDecided,
   });
 
@@ -75,7 +80,6 @@ export function useKycRecord(owner: Owner | undefined, { place, onDecided }: Kyc
   if (!found) {
     return { record: null, state: error ? <ErrorView error={toAppError(error)} onRetry={() => void refetch()} /> : <RecordSkeleton /> };
   }
-  const isWaiting = found.status === "pending";
   return {
     record: {
       id: key,
@@ -114,7 +118,7 @@ export function useKycRecord(owner: Owner | undefined, { place, onDecided }: Kyc
       ) : found.reason ? (
         <Banner tone="red" icon="message-text-outline" title="What they read." text={found.reason} />
       ) : null,
-      decision: isWaiting ? decision : undefined,
+      decision,
       followKey: asks,
     },
   };

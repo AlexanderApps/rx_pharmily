@@ -4,6 +4,7 @@ import type { DonationStatus } from "@/features/donations/types/donation.types";
 import type { ConsultStatus, PharmacistQuestionStatus, ReportStatus } from "@/features/help/types/help.types";
 import type { MediscopeStatus } from "@/features/mediscope/types/mediscope.types";
 import type { KycStatus } from "@/features/profile/types/profile.types";
+import type { TransactionStatus } from "@/features/payments/types/payments.types";
 import type { RxRfqResponseStatusType, RxRfqStatusType } from "@/features/rxrfqs/types/rxrfqs.types";
 import type { RxLinkStatus } from "@/features/rxlink/types/rxlink.types";
 import type { ApplicationStatus, ShownJobStatus } from "@/features/rxjobs/types/rxjobs.types";
@@ -138,6 +139,11 @@ export const STATUS_WORDS = {
     ended: idle("Ended", "clock-check-outline"),
     closed,
   } satisfies Record<ShownAdStatus, StatusWord>,
+  payment: {
+    pending: waiting(),
+    paid: good("Paid"),
+    cancelled,
+  } satisfies Record<TransactionStatus, StatusWord>,
   kyc: {
     unverified: idle("Not verified", "circle-outline"),
     pending: waiting("Being checked"),

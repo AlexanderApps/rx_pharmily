@@ -42,9 +42,12 @@ it.each([
 ])("has waited since %s for %s", (since, words) => expect(waitingFor(since, new Date("2026-12-27T12:00:00Z"))).toBe(words));
 
 it("knows the admin pages by their address", () => {
-  expect(adminPageAt("/admin/rxlink")?.label).toBe("RxLink");
-  expect(adminPageAt("/admin")?.label).toBe("Admin hub");
-  expect(adminPageAt("/admin/nothing")).toBeUndefined();
+  expect(adminPageAt("/admin/rxlink", true)?.label).toBe("RxLink");
+  expect(adminPageAt("/admin", true)?.label).toBe("Admin hub");
+  expect(adminPageAt("/admin/nothing", true)).toBeUndefined();
+  expect(adminPageAt("/admin/rxlink", false)?.label).toBe("RxLink");
+  expect(adminPageAt("/admin/payments", false)).toBeUndefined();
+  expect(adminPageAt("/admin/roles", false)).toBeUndefined();
 });
 
 describe("after a decision", () => {

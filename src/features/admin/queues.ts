@@ -1,5 +1,5 @@
 import { useQuery, type QueryClient } from "@tanstack/react-query";
-import { runCounted } from "@/lib/run";
+import { run, runCounted } from "@/lib/run";
 import { supabase } from "@/lib/supabase";
 import type { NavCount } from "@/shared/layout/nav";
 
@@ -78,15 +78,53 @@ const fetchFacilities = async (signal: AbortSignal): Promise<Queue> =>
     ]),
   );
 
+type Count = { count: "exact" };
+
+/** Requests for advice where nobody has answered the last message, the longest waiting first. */
+export const adviceThatWaits = (columns: string, options?: Count) =>
+  supabase
+    .from("consult_requests")
+    .select(columns, options)
+    .in("status", ["pending", "accepted"])
+    .not("waits_since", "is", null)
+    .order("waits_since");
+
+/** The same for RxLink. One that either side closed doesn't wait. */
+export const linksThatWait = (columns: string, options?: Count) =>
+  supabase
+    .from("rxlink_requests")
+    .select(columns, options)
+    .in("status", ["pending", "acknowledged", "responded"])
+    .not("waits_since", "is", null)
+    .is("requester_closed_at", null)
+    .is("admin_closed_at", null)
+    .order("waits_since");
+
+/** An ad counts once, however many people reported it. */
+async function fetchReportedAds(signal: AbortSignal): Promise<Queue> {
+  const rows = await run<{ ad_id: string; created_at: string }[]>(
+    "reported ads waiting",
+    supabase
+      .from("ad_reports")
+      .select("ad_id, created_at, ad:ads!ad_id!inner(id)")
+      .eq("status", "open")
+      .is("ad.deleted_at", null)
+      .order("created_at")
+      .limit(500)
+      .abortSignal(signal),
+  );
+  return { count: new Set(rows.map((row) => row.ad_id)).size, oldest: rows[0]?.created_at ?? null };
+}
+
 type OtherQueue = Exclude<QueueName, "kyc" | "facilities">;
 
 const OTHERS: Record<OtherQueue, (signal: AbortSignal) => Promise<Queue>[]> = {
   help: (signal) => [
     first("questions", rowsOf("pharmacist_questions").eq("status", "pending"), signal),
-    first("advice", rowsOf("consult_requests").eq("status", "pending"), signal),
+    look("advice", adviceThatWaits("since:waits_since", counted).limit(1).abortSignal(signal) as unknown as Counted),
     first("reports", rowsOf("report_tickets").in("status", ["submitted", "in_review"]), signal),
   ],
-  rxlink: (signal) => [first("rxlink", rowsOf("rxlink_requests").in("status", ["pending", "acknowledged"]), signal)],
+  rxlink: (signal) => [look("rxlink", linksThatWait("since:waits_since", counted).limit(1).abortSignal(signal) as unknown as Counted)],
   ads: (signal) => [
     // One that isn't paid yet waits for its advertiser, not for an admin.
     first(
@@ -94,7 +132,7 @@ const OTHERS: Record<OtherQueue, (signal: AbortSignal) => Promise<Queue>[]> = {
       rowsOf("ads", "since:created_at, payment:payments!payment_id!inner(status)").eq("status", "pending").eq("payment.status", "paid").is("deleted_at", null),
       signal,
     ),
-    first("reported ads", rowsOf("ad_reports").eq("status", "open"), signal),
+    fetchReportedAds(signal),
   ],
   formulary: (signal) => [first("suggestions", rowsOf("formulary_requests").in("status", ["pending", "approved"]), signal)],
   payments: (signal) => [first("payments", rowsOf("payments").eq("status", "pending"), signal)],

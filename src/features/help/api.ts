@@ -56,6 +56,8 @@ export interface Answer {
   name: string;
   text: string;
   createdAt: string;
+  /** Empty for the ones that were written before the database kept it, all by admins. */
+  senderId: string | null;
 }
 
 export interface Asked extends AskedItem {
@@ -73,9 +75,10 @@ interface AnswerRow {
   created_at: string;
   pharmacist_name?: string;
   consultant_name?: string;
+  sender_id?: string | null;
 }
 
-interface QuestionRow {
+export interface QuestionRow {
   id: string;
   category: PharmacistQuestionCategory;
   medication_name: string | null;
@@ -86,7 +89,7 @@ interface QuestionRow {
   answers?: AnswerRow | AnswerRow[] | null;
 }
 
-interface AdviceRow {
+export interface AdviceRow {
   id: string;
   code: string;
   category: ConsultCategory;
@@ -99,7 +102,7 @@ interface AdviceRow {
   answers?: AnswerRow[];
 }
 
-interface ReportRow {
+export interface ReportRow {
   id: string;
   type: ReportType;
   subject: string;
@@ -111,7 +114,7 @@ interface ReportRow {
 
 const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
 
-const toQuestion = (row: QuestionRow): AskedItem => ({
+export const toQuestion = (row: QuestionRow): AskedItem => ({
   type: "question",
   id: row.id,
   title: row.medication_name?.trim() || titleOf(row.question, "Your question"),
@@ -120,7 +123,7 @@ const toQuestion = (row: QuestionRow): AskedItem => ({
   createdAt: row.created_at,
 });
 
-const toAdvice = (row: AdviceRow): AskedItem => ({
+export const toAdvice = (row: AdviceRow): AskedItem => ({
   type: "advice",
   id: row.id,
   title: row.subject,
@@ -129,7 +132,7 @@ const toAdvice = (row: AdviceRow): AskedItem => ({
   createdAt: row.created_at,
 });
 
-const toReport = (row: ReportRow): AskedItem => ({
+export const toReport = (row: ReportRow): AskedItem => ({
   type: "report",
   id: row.id,
   title: row.subject,
@@ -140,7 +143,7 @@ const toReport = (row: ReportRow): AskedItem => ({
 
 const toAnswers = (rows: AnswerRow | AnswerRow[] | null | undefined): Answer[] =>
   (Array.isArray(rows) ? rows : rows ? [rows] : [])
-    .map((row) => ({ id: row.id, name: row.pharmacist_name ?? row.consultant_name ?? "RxPharmily", text: row.message, createdAt: row.created_at }))
+    .map((row) => ({ id: row.id, name: row.pharmacist_name ?? row.consultant_name ?? "RxPharmily", text: row.message, createdAt: row.created_at, senderId: row.sender_id ?? null }))
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 
 export const fullQuestion = (row: QuestionRow): Asked => ({
@@ -181,7 +184,16 @@ const QUESTION = "id, category, medication_name, question, status, created_at";
 const ADVICE = "id, code, category, subject, description, preferred_format, status, scheduled_at, created_at";
 const REPORT = "id, type, subject, description, reported_user, status, created_at";
 
-const TABLES: Record<AskedType, string> = { question: "pharmacist_questions", advice: "consult_requests", report: "report_tickets" };
+export const OPEN_ADVICE: readonly string[] = ["pending", "accepted"] satisfies ConsultStatus[];
+
+/** With what was written back. */
+export const FULL_COLUMNS: Record<AskedType, string> = {
+  question: `${QUESTION}, answers:pharmacist_answers(id, pharmacist_name, message, created_at)`,
+  advice: `${ADVICE}, answers:consult_responses(id, consultant_name, message, created_at, sender_id)`,
+  report: REPORT,
+};
+
+export const TABLES: Record<AskedType, string> = { question: "pharmacist_questions", advice: "consult_requests", report: "report_tickets" };
 
 export const helpKeys = {
   all: (userId: string) => ["help", userId] as const,
@@ -231,17 +243,19 @@ export const useAsked = (userId: string, type: AskedType, id: string | undefined
   useQuery({
     queryKey: helpKeys.one(userId, type, id ?? ""),
     queryFn: async ({ signal }): Promise<Asked> => {
-      const one = async <Row,>(columns: string, map: (row: Row) => Asked) => {
-        const query = supabase.from(TABLES[type]).select(columns).eq("id", id ?? "").eq("created_by", userId).limit(1);
+      const one = async <Row,>(map: (row: Row) => Asked) => {
+        const query = supabase.from(TABLES[type]).select(FULL_COLUMNS[type]).eq("id", id ?? "").eq("created_by", userId).limit(1);
         const [row] = await run<Row[]>(type, query.abortSignal(signal).overrideTypes<Row[], { merge: false }>());
         if (!row) throw new AppError("not-found", `${type}: no such record`);
         return map(row);
       };
-      if (type === "question") return one(`${QUESTION}, answers:pharmacist_answers(id, pharmacist_name, message, created_at)`, fullQuestion);
-      if (type === "advice") return one(`${ADVICE}, answers:consult_responses(id, consultant_name, message, created_at)`, fullAdvice);
-      return one(REPORT, fullReport);
+      if (type === "question") return one(fullQuestion);
+      if (type === "advice") return one(fullAdvice);
+      return one(fullReport);
     },
     enabled: !!id,
+    // Someone may be answering right now.
+    refetchInterval: ({ state }) => (type === "advice" && OPEN_ADVICE.includes(state.data?.status ?? "") ? 30_000 : false),
   });
 
 export const refreshAsked = (client: QueryClient, userId: string) => client.invalidateQueries({ queryKey: helpKeys.all(userId) });
@@ -277,6 +291,8 @@ export const sendReport = (id: string, userId: string, about: ReportType, subjec
     created_by: userId,
   });
 
-export const OPEN_ADVICE: readonly string[] = ["pending", "accepted"] satisfies ConsultStatus[];
+/** The server signs it with the name of whoever writes. */
+export const writeAboutAdvice = (id: string, requestId: string, text: string) =>
+  addRow("consult_responses", "write about advice", { id, request_id: requestId, message: text });
 
 export const cancelAdvice = (id: string) => changeRow("consult_requests", "cancel advice", id, { status: "cancelled" }, OPEN_ADVICE);
