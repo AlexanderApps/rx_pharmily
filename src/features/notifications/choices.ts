@@ -9,6 +9,8 @@ export interface Choice {
   help: string;
   /** What it switches. More than one where nobody would want only half. */
   kinds: NotificationCategory[];
+  /** Nobody else gets these. */
+  isForAdmins?: boolean;
 }
 
 export interface ChoiceGroup {
@@ -92,8 +94,8 @@ export const CHOICES: ChoiceGroup[] = [
     icon: "pill",
     feature: "RxLink",
     choices: [
-      { label: "New RxLink request", help: "A facility sends a patient's request", kinds: ["rxlink_new_entry"] },
-      { label: "Answer to my request", help: "The other facility replies", kinds: ["rxlink_response_received"] },
+      { label: "Answer to my request", help: "We found it, or need to know more", kinds: ["rxlink_response_received"] },
+      { label: "New RxLink request", help: "Someone looks for a medicine", kinds: ["rxlink_new_entry"], isForAdmins: true },
     ],
   },
   {

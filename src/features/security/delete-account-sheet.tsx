@@ -135,7 +135,7 @@ function WhatHappens({ closing: { closes, ads } }: { closing: Closing }) {
   return (
     <View className="gap-2.5">
       <Line icon="close-circle-outline" text="Your name, photo, phone, email, licence and documents are removed." />
-      <Line icon="close-circle-outline" text="So are your posts, comments, job applications, cover letters, bookmarks and vitals." />
+      <Line icon="close-circle-outline" text="So are your posts, comments, job applications, cover letters, vitals, and what you asked in RxLink and RxHelp." />
       {closes.length ? (
         <Line
           icon="close-circle-outline"

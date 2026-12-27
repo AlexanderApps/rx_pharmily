@@ -36,7 +36,10 @@ export function NoticeSettingsScreen() {
     onSettled: refresh,
   });
 
-  const groups = CHOICES.filter(({ feature }) => !feature || me.features.includes(feature));
+  const groups = CHOICES.filter(({ feature }) => !feature || me.features.includes(feature)).map((group) => ({
+    ...group,
+    choices: group.choices.filter(({ isForAdmins }) => !isForAdmins || me.isAdmin),
+  }));
   const isOn = (kinds: string[]) => !kinds.every((kind) => hidden?.includes(kind));
   const all = groups.flatMap((group) => group.choices.flatMap((choice) => choice.kinds));
   const areAllOff = !isOn(all);

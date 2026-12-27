@@ -15,7 +15,7 @@ export const DELETE_ACCOUNT: LegalText = {
     {
       heading: "What is removed",
       body: [
-        "Your name, photo, phone number, email address, licence number, location and the documents you sent for verification. Your posts, comments, job applications, cover letters, bookmarks, notifications and vitals. Your ads stop.",
+        "Your name, photo, phone number, email address, licence number, location and the documents you sent for verification. Your posts, comments, job applications, cover letters, bookmarks, notifications and vitals. Your RxLink requests with their photos, and your questions in RxHelp. Your ads stop.",
         "A facility or organization that you run, and where nobody else is, closes with your account. If others are still there, one of them takes it over first.",
       ],
     },

@@ -584,7 +584,7 @@ async function handleRxlinkResponses(payload: WebhookPayload) {
 
   await insertNotification(
     request.created_by,
-    record.responder_id,
+    record.sender_id,
     "rxlink_response_received",
     "New response on your RxLink request",
     `An admin responded to your request ${request.code}.`,
