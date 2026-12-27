@@ -1,5 +1,6 @@
 import type { AuthError, Session } from "@supabase/supabase-js";
 import { create } from "zustand";
+import { clearOutbox } from "@/features/chat/outbox";
 import { removePushDevice } from "@/features/notifications/push";
 import { toAppError } from "@/lib/app-error";
 import { queryClient } from "@/lib/query-client";
@@ -29,7 +30,10 @@ export function startSession(): () => void {
   const { data } = supabase.auth.onAuthStateChange((_event, session) => {
     const previous = useSessionStore.getState().session?.user.id;
     // Someone else on the same phone must never see the last person's lists.
-    if (previous && previous !== session?.user.id) queryClient.clear();
+    if (previous && previous !== session?.user.id) {
+      queryClient.clear();
+      clearOutbox();
+    }
     if (previous) forgetOpenedPage();
     useSessionStore.setState({ session, isReady: true, ...(session ? { didLogOut: false } : {}) });
   });

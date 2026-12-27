@@ -53,7 +53,7 @@ const GONE: StatusWord = { label: "Not shown", tone: "grey", icon: "eye-off-outl
 const where = (...parts: string[]) => parts.filter(Boolean).join(", ");
 
 /** Each section's records as they are now, by id. */
-const LIVE: Record<BookmarkContentType, (ids: string[], signal: AbortSignal) => Promise<[string, Live][]>> = {
+export const LIVE: Record<BookmarkContentType, (ids: string[], signal: AbortSignal) => Promise<[string, Live][]>> = {
   rxrfq: async (ids, signal) =>
     (await fetchRequestsById(ids, signal)).map((one) => [
       one.id,

@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { canSee, hasProfessionalPages, useMe } from "@/features/auth/me";
 import { signOut } from "@/features/auth/session-store";
+import { SendInChatSheet } from "@/features/chat/send-in-chat-sheet";
+import { useChats, useLiveChats } from "@/features/chat/use-chats";
 import { addPushDevice, useOpenedPush } from "@/features/notifications/push";
 import { useLiveNotices, useNotices } from "@/features/notifications/use-notices";
 import { AppFrame } from "@/shared/layout/app-frame";
@@ -15,8 +17,10 @@ export function SignedInFrame({ children }: { children: ReactNode }) {
   const me = useMe();
   const counts = useWaitingCounts(me.isAdmin);
   const { list, newCount, readOne, readAll } = useNotices();
+  const { newCount: unreadChats } = useChats();
   const [text, setText] = useState("");
   useLiveNotices();
+  useLiveChats();
   useOpenedPush();
   useEffect(() => void addPushDevice(), [me.id]);
 
@@ -30,7 +34,7 @@ export function SignedInFrame({ children }: { children: ReactNode }) {
   const value: FrameValue = {
     person: { name: me.fullName, facility: me.facilities[0]?.name, color: me.color, imageUrl: me.imageUrl },
     nav,
-    unreadChats: 0,
+    unreadChats,
     notices: {
       items: list.items.map(({ body, createdAt, ...notice }) => ({
         ...notice,
@@ -44,5 +48,10 @@ export function SignedInFrame({ children }: { children: ReactNode }) {
     onSignOut: () => void signOut(),
     links: FRAME_LINKS,
   };
-  return <AppFrame value={value}>{children}</AppFrame>;
+  return (
+    <AppFrame value={value}>
+      {children}
+      <SendInChatSheet />
+    </AppFrame>
+  );
 }

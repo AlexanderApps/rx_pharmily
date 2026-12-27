@@ -35,6 +35,7 @@ const MOVED: Record<string, string> = {
   "/login": "/sign-in",
   "/signup": "/sign-up",
   "/services": "/apps",
+  "/chat/thread": "/chat/record",
   "/posts": "/community",
   "/help/eula": "/terms",
   "/help/privacy-policy": "/privacy",
