@@ -575,3 +575,75 @@ $$;
 
 revoke all on function public.erp_rfq_action(uuid, text, uuid, timestamptz) from public, anon;
 grant execute on function public.erp_rfq_action(uuid, text, uuid, timestamptz) to authenticated;
+
+-- ----------------------------------------------------------------------------
+-- Lines added to an RxRFQ already published (a product RxPharmily added after
+-- a formulary request), only while nobody has responded: a response always
+-- answers the lines it saw.
+-- p_items: [{product_id, quantity, uom?, allow_alternatives?, comment?}]
+-- Returns {id, item_ids} with the new lines' ids in the order sent.
+-- ----------------------------------------------------------------------------
+create or replace function public.erp_add_rfq_items(p_rfq_id uuid, p_items jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_facility uuid := public.erp_my_facility();
+  v_rfq public.rxrfqs%rowtype;
+  v_item_ids jsonb;
+  v_bad text;
+begin
+  if v_facility is null then
+    raise exception 'Only a facility''s ERP connector can do this.';
+  end if;
+  select * into v_rfq from public.rxrfqs where id = p_rfq_id for update;
+  if v_rfq.id is null or v_rfq.facility_id <> v_facility or v_rfq.deleted_at is not null then
+    raise exception 'That isn''t one of your facility''s RxRFQs.';
+  end if;
+  if v_rfq.is_removed then
+    raise exception 'This RxRFQ was removed by RxPharmily''s admins.';
+  end if;
+  if v_rfq.status <> 'published' or v_rfq.submission_deadline <= now() then
+    raise exception 'Lines can only be added to an open RxRFQ.';
+  end if;
+  if exists (select 1 from public.rxrfq_responses where rxrfq_id = p_rfq_id and submitted_at is not null
+               and not coalesce(is_removed, false)) then
+    raise exception 'A facility has already responded; send the new lines as a new RFQ.';
+  end if;
+  if jsonb_typeof(coalesce(p_items, '[]'::jsonb)) <> 'array' or jsonb_array_length(coalesce(p_items, '[]'::jsonb)) = 0
+     or jsonb_array_length(p_items) > 200 then
+    raise exception 'Send 1 to 200 lines as a list.';
+  end if;
+  select e->>'product_id' into v_bad
+    from jsonb_array_elements(p_items) e
+   where not exists (select 1 from public.products p where p.id::text = e->>'product_id' and p.deleted_at is null)
+      or coalesce((e->>'quantity')::numeric, 0) <= 0
+   limit 1;
+  if found then
+    raise exception 'Line % needs a product in the catalogue and a quantity above 0.', coalesce(v_bad, '?');
+  end if;
+
+  select coalesce(jsonb_agg(gen_random_uuid() order by n), '[]'::jsonb) into v_item_ids
+    from jsonb_array_elements(p_items) with ordinality t(e, n);
+  insert into public.rxrfq_items (id, rxrfq_id, product_id, quantity, uom, allow_alternatives, comment)
+  select (v_item_ids->>(n - 1)::int)::uuid, p_rfq_id, p.id, (e->>'quantity')::numeric,
+         coalesce(nullif(trim(e->>'uom'), ''), nullif(p.default_unit, ''), 'Unit'),
+         coalesce((e->>'allow_alternatives')::boolean, false),
+         nullif(trim(e->>'comment'), '')
+    from jsonb_array_elements(p_items) with ordinality t(e, n)
+    join public.products p on p.id::text = e->>'product_id';
+
+  update public.rxrfqs r
+     set product_count = (select count(*) from public.rxrfq_items i where i.rxrfq_id = r.id),
+         categories = (select coalesce(array_agg(distinct c), '{}') from (
+             select unnest(r.categories) c
+             union select p.category from public.rxrfq_items i join public.products p on p.id = i.product_id
+              where i.rxrfq_id = r.id and exists (select 1 from public.rxrfq_categories rc where rc.name = p.category)) x)
+   where r.id = p_rfq_id;
+  return jsonb_build_object('id', p_rfq_id, 'item_ids', v_item_ids);
+end;
+$$;
+revoke all on function public.erp_add_rfq_items(uuid, jsonb) from public, anon;
+grant execute on function public.erp_add_rfq_items(uuid, jsonb) to authenticated;
