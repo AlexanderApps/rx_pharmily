@@ -106,8 +106,8 @@ export function GuideTiles({ topics }: { topics: Topic[] }) {
       )}
       <Sheet title={last?.label ?? ""} isOpen={!!open} onClose={() => setOpen(null)}>
         <View role="list" className="gap-3 px-5 pb-3 pt-1">
-          {last?.lines.map((line) => (
-            <View key={line} role="listitem" className="flex-row gap-2.5">
+          {last?.lines.map((line, index) => (
+            <View key={index} role="listitem" className="flex-row gap-2.5">
               <View className="mt-[7px] h-1.5 w-1.5 rounded-full bg-primary" />
               <Text tone="quiet" className="min-w-0 flex-1">
                 {line}

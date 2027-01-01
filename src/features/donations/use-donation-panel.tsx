@@ -132,10 +132,11 @@ function commonActions(donation: Donation, me: Me): PageAction[] {
   ];
 }
 
+/** Some people give the same words twice. Once is enough. */
 const About = ({ donation }: { donation: Donation }) =>
   donation.note || donation.terms ? (
     <View className="gap-1">
-      {[donation.note, donation.terms].filter(Boolean).map((text) => (
+      {[...new Set([donation.note, donation.terms])].filter(Boolean).map((text) => (
         <Text key={text} tone="quiet" selectable>
           {text}
         </Text>

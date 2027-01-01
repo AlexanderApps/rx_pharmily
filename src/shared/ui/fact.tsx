@@ -26,7 +26,7 @@ export function Facts({ facts }: { facts: FactProps[] }) {
   return (
     <View className="flex-row flex-wrap items-center gap-x-3.5 gap-y-1">
       {facts.map((fact) => (
-        <Fact key={fact.label} {...fact} />
+        <Fact key={`${fact.icon} ${fact.label}`} {...fact} />
       ))}
     </View>
   );

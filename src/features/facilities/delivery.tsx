@@ -47,7 +47,7 @@ function Pills({ label, words }: { label: string; words: string[] }) {
       </Text>
       {words.length ? (
         <View className="flex-row flex-wrap gap-1.5">
-          {words.map((word) => (
+          {[...new Set(words)].map((word) => (
             <View key={word} className="rounded-full bg-sunken px-2.5 py-1">
               <Text kind="help" tone="quiet" className="font-medium">
                 {word}
