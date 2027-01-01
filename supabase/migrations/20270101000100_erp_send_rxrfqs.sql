@@ -159,8 +159,9 @@ grant execute on function public.erp_suggest_products(jsonb) to authenticated;
 --   facility_types?: [...], facility_ids?: [...]},
 --   items: [{product_id, quantity, uom?, allow_alternatives?, comment?}]}
 -- Made as a draft and then published, so notify-dispatch announces it exactly
--- as it does one published in the app. Sending the same source_ref again
--- returns the RxRFQ already made ("existing": true) and changes nothing.
+-- as it does one published in the app. Returns item_ids: the new lines' ids in the
+-- order sent. Sending the same source_ref again returns the RxRFQ already made
+-- ("existing": true, with its items) and changes nothing.
 create or replace function public.erp_create_rfq(p_rfq jsonb)
 returns jsonb
 language plpgsql
@@ -182,6 +183,7 @@ declare
   v_code text;
   v_bad text;
   v_categories text[];
+  v_item_ids jsonb;
 begin
   if v_facility is null then
     raise exception 'Only a facility''s ERP connector can publish an RxRFQ.';
@@ -194,7 +196,10 @@ begin
    where facility_id = v_facility and source_ref = v_ref and status <> 'cancelled' and deleted_at is null;
   if v_existing.id is not null then
     return jsonb_build_object('id', v_existing.id, 'code', v_existing.code, 'status', v_existing.status,
-                              'deadline', v_existing.submission_deadline, 'existing', true);
+                              'deadline', v_existing.submission_deadline, 'existing', true,
+                              'items', coalesce((select jsonb_agg(jsonb_build_object('id', i.id, 'product_id', i.product_id,
+                                                  'quantity', i.quantity)) from public.rxrfq_items i
+                                                 where i.rxrfq_id = v_existing.id), '[]'::jsonb));
   end if;
 
   if v_deadline is null or v_deadline <= now() then
@@ -290,12 +295,15 @@ begin
       (case when v_scope = 'All' then 'All' else 'Restricted' end)::rxrfq_visibility_scope,
       auth.uid(), jsonb_array_length(v_items), v_ref);
 
-  insert into public.rxrfq_items (rxrfq_id, product_id, quantity, uom, allow_alternatives, comment)
-  select v_id, p.id, (e->>'quantity')::numeric,
+  -- the ids are chosen here, in the order sent, so the ERP learns which line became which
+  select coalesce(jsonb_agg(gen_random_uuid() order by n), '[]'::jsonb) into v_item_ids
+    from jsonb_array_elements(v_items) with ordinality t(e, n);
+  insert into public.rxrfq_items (id, rxrfq_id, product_id, quantity, uom, allow_alternatives, comment)
+  select (v_item_ids->>(n - 1)::int)::uuid, v_id, p.id, (e->>'quantity')::numeric,
          coalesce(nullif(trim(e->>'uom'), ''), nullif(p.default_unit, ''), 'Unit'),
          coalesce((e->>'allow_alternatives')::boolean, false),
          nullif(trim(e->>'comment'), '')
-    from jsonb_array_elements(v_items) e
+    from jsonb_array_elements(v_items) with ordinality t(e, n)
     join public.products p on p.id::text = e->>'product_id';
 
   if v_scope = 'Region' then
@@ -314,8 +322,9 @@ begin
    where id = v_id
   returning * into v_row;
 
+  -- items: the new lines' ids, in the order of p_rfq->'items'
   return jsonb_build_object('id', v_row.id, 'code', v_row.code, 'status', v_row.status,
-                            'deadline', v_row.submission_deadline, 'existing', false);
+                            'deadline', v_row.submission_deadline, 'existing', false, 'item_ids', v_item_ids);
 end;
 $$;
 
